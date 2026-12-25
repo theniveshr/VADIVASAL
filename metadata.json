@@ -1,0 +1,6 @@
+{
+  "name": "VADIVASAL – Men's & Kids Wear",
+  "description": "Contemporary men's wear, kids' wear, and footwear e-commerce platform with Razorpay test-mode checkout, live order tracking, and a role-based admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
