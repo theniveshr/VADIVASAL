@@ -2602,6 +2602,59 @@
       "updatedAt": "2026-12-23T16:57:44.678Z"
     }
   ],
+  "returns": [],
+  "supportTickets": [],
+  "auditLogs": [
+    {
+      "id": "aud-22317f08178d",
+      "actorEmail": "arndas777@gmail.com",
+      "actorRole": "super_admin",
+      "action": "UPDATE_SETTINGS",
+      "targetType": "settings",
+      "targetId": "storeSettings",
+      "summary": "Updated store settings",
+      "createdAt": "2026-12-25T20:57:11.124Z"
+    },
+    {
+      "id": "aud-e905d9fc515a",
+      "actorEmail": "arndas777@gmail.com",
+      "actorRole": "super_admin",
+      "action": "UPDATE_ORDER_STATUS",
+      "targetType": "order",
+      "targetId": "VDV-2026-1004",
+      "summary": "Order VDV-2026-1004 → Confirmed",
+      "createdAt": "2026-12-25T20:56:21.524Z"
+    },
+    {
+      "id": "aud-618c375b0e03",
+      "actorEmail": "arndas777@gmail.com",
+      "actorRole": "super_admin",
+      "action": "UPDATE_ORDER_STATUS",
+      "targetType": "order",
+      "targetId": "VDV-2026-1004",
+      "summary": "Order VDV-2026-1004 → Packed",
+      "createdAt": "2026-12-25T20:56:20.191Z"
+    },
+    {
+      "id": "aud-41f79cdf4b78",
+      "actorEmail": "arndas777@gmail.com",
+      "actorRole": "super_admin",
+      "action": "UPDATE_ORDER_STATUS",
+      "targetType": "order",
+      "targetId": "VDV-2026-1004",
+      "summary": "Order VDV-2026-1004 → Packed",
+      "createdAt": "2026-12-25T20:56:17.691Z"
+    }
+  ],
+  "adminLoginHistory": [
+    {
+      "id": "log-88f1509708d8",
+      "email": "arndas777@gmail.com",
+      "role": "super_admin",
+      "timestamp": "2026-12-25T20:54:58.176Z"
+    }
+  ],
+  "readNotificationIds": [],
   "coupons": [
     {
       "id": "cpn-open1",
@@ -2821,59 +2874,14 @@
     "privacyPolicyText": "Customer contact details and order records are used solely for order fulfillment, support, and delivery updates. Passwords are encrypted server-side and payment card details are never stored.",
     "termsText": "Promotional ₹1, ₹49, and ₹99 campaigns are subject to active dates, limited stock, and manual Instagram eligibility verification by store staff. Demo payments operate in Online Payment Mode only.",
     "demoModeBanner": "Demo Store · Online Payment Mode Only — No Real Money Charged",
-    "lowStockThreshold": 5
-  },
-  "returns": [],
-  "supportTickets": [],
-  "auditLogs": [
-    {
-      "id": "aud-22317f08178d",
-      "actorEmail": "arndas777@gmail.com",
-      "actorRole": "super_admin",
-      "action": "UPDATE_SETTINGS",
-      "targetType": "settings",
-      "targetId": "storeSettings",
-      "summary": "Updated store settings",
-      "createdAt": "2026-12-25T20:57:11.124Z"
-    },
-    {
-      "id": "aud-e905d9fc515a",
-      "actorEmail": "arndas777@gmail.com",
-      "actorRole": "super_admin",
-      "action": "UPDATE_ORDER_STATUS",
-      "targetType": "order",
-      "targetId": "VDV-2026-1004",
-      "summary": "Order VDV-2026-1004 → Confirmed",
-      "createdAt": "2026-12-25T20:56:21.524Z"
-    },
-    {
-      "id": "aud-618c375b0e03",
-      "actorEmail": "arndas777@gmail.com",
-      "actorRole": "super_admin",
-      "action": "UPDATE_ORDER_STATUS",
-      "targetType": "order",
-      "targetId": "VDV-2026-1004",
-      "summary": "Order VDV-2026-1004 → Packed",
-      "createdAt": "2026-12-25T20:56:20.191Z"
-    },
-    {
-      "id": "aud-41f79cdf4b78",
-      "actorEmail": "arndas777@gmail.com",
-      "actorRole": "super_admin",
-      "action": "UPDATE_ORDER_STATUS",
-      "targetType": "order",
-      "targetId": "VDV-2026-1004",
-      "summary": "Order VDV-2026-1004 → Packed",
-      "createdAt": "2026-12-25T20:56:17.691Z"
-    }
-  ],
-  "adminLoginHistory": [
-    {
-      "id": "log-88f1509708d8",
-      "email": "arndas777@gmail.com",
-      "role": "super_admin",
-      "timestamp": "2026-12-25T20:54:58.176Z"
-    }
-  ],
-  "readNotificationIds": []
+    "lowStockThreshold": 5,
+    "maintenanceMode": false,
+    "seoTitle": "VADIVASAL — Men's Wear, Kids Wear & Shoe Mart · Kalayarkoil",
+    "seoDescription": "Shop menswear, kidswear, and footwear from VADIVASAL Kalayarkoil.",
+    "brandPrimaryColor": "#172B4D",
+    "brandAccentColor": "#356AE6",
+    "notifyNewOrderEmail": true,
+    "notifyLowStockAlert": true,
+    "notifySmsEnabled": true
+  }
 }

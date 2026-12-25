@@ -24,19 +24,21 @@ export default function AuthHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5E5E5] bg-white">
-      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-3.5 sm:h-18 sm:gap-4 sm:px-6 md:px-10">
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-3 sm:h-18 sm:gap-4 sm:px-6 md:px-10">
         {/* Left: Brand Logo */}
         <button
           type="button"
           onClick={onGoHome}
-          className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap font-display text-[20px] font-bold tracking-[0.09em] text-[#264B82] transition-opacity hover:opacity-75 sm:text-[26px] sm:tracking-[0.14em] md:text-[30px]"
+          className="inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap font-display text-[17px] font-bold tracking-[0.06em] text-[#264B82] transition-opacity hover:opacity-75 sm:text-[26px] sm:tracking-[0.14em] md:text-[30px]"
         >
           {logoText}
         </button>
 
         {/* Right: Language switcher + Account navigation */}
-        <div className="flex shrink-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] sm:gap-5 sm:text-xs sm:tracking-[0.16em]">
-          <LanguageSwitcher lang={lang} onChange={onChangeLang} />
+        <div className="flex shrink-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] sm:gap-5 sm:text-xs sm:tracking-[0.16em]">
+          <div className="hidden sm:block">
+            <LanguageSwitcher lang={lang} onChange={onChangeLang} />
+          </div>
 
           <button
             type="button"

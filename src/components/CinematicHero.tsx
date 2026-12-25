@@ -115,7 +115,7 @@ export default function CinematicHero({
       )}
 
       {/* Left-Aligned Navy & Brush-Script OPENING Sale Lockup */}
-      <div className="relative z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-center px-6 pb-14 pt-6 md:px-12 md:pb-20 lg:px-16">
+      <div className="relative z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-end px-4 pb-16 pt-20 sm:px-6 md:justify-center md:px-12 md:pb-20 md:pt-6 lg:px-16">
         <motion.button
           type="button"
           onClick={onShopOpeningOffers}
@@ -130,7 +130,7 @@ export default function CinematicHero({
             style={{
               fontFamily: "'Montserrat', sans-serif",
               fontWeight: 800,
-              fontSize: 'clamp(3.15rem, 7vw, 6.25rem)',
+              fontSize: 'clamp(2.25rem, 7vw, 6.25rem)',
               lineHeight: 0.92,
               letterSpacing: '-0.02em',
             }}
@@ -141,7 +141,7 @@ export default function CinematicHero({
             className="block text-[#264B82]"
             style={{
               fontFamily: "'Kaushan Script', 'Caveat Brush', cursive",
-              fontSize: 'clamp(4.25rem, 9.6vw, 8.75rem)',
+              fontSize: 'clamp(3.15rem, 9.6vw, 8.75rem)',
               lineHeight: 0.95,
               marginTop: '-0.22em',
               paddingLeft: '0.06em',

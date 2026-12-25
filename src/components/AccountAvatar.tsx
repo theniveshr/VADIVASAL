@@ -57,11 +57,11 @@ export default function AccountAvatar({
         type="button"
         onClick={onGoLogin}
         aria-label={t.signIn}
-        className={`flex h-8 w-8 items-center justify-center transition-colors ${
+        className={`flex h-7 w-7 items-center justify-center transition-colors sm:h-8 sm:w-8 ${
           inverted ? 'text-white hover:text-white/75' : 'text-[#264B82] hover:text-[#1E293B]'
         }`}
       >
-        <UserIcon className="h-[19px] w-[19px] stroke-[1.5]" />
+        <UserIcon className="h-[18px] w-[18px] stroke-[1.5] sm:h-[19px] sm:w-[19px]" />
       </button>
     );
   }
@@ -76,7 +76,7 @@ export default function AccountAvatar({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t.myAccount}
-        className={`flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border text-[11px] font-semibold tracking-wider transition-colors ${
+        className={`flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border text-[10px] font-semibold tracking-wider transition-colors sm:h-8 sm:w-8 sm:text-[11px] ${
           inverted
             ? 'border-white/85 bg-transparent text-white hover:bg-white hover:text-[#264B82]'
             : 'border-[#264B82] bg-white text-[#264B82] hover:bg-[#264B82] hover:text-white'

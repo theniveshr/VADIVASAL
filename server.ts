@@ -22,8 +22,11 @@ import {
   type SessionPayload,
 } from './server/auth';
 import {
+  flushDb,
   generateId,
   getDb,
+  getDbInfo,
+  initDb,
   nextOrderNumber,
   saveDb,
   toSafeUser,
@@ -347,7 +350,7 @@ function deductOrderInventoryOnce(order: Order, actor: string) {
 }
 
 async function startServer() {
-  getDb();
+  await initDb();
   getOrSeedEnvAdmin();
 
   const app = express();
@@ -373,7 +376,7 @@ async function startServer() {
   // Health
   app.get('/api/health', (_req, res) => {
     const rzp = getRazorpayConfig();
-    res.json({ ok: true, razorpayMode: rzp.mode });
+    res.json({ ok: true, razorpayMode: rzp.mode, ...getDbInfo() });
   });
 
   // Public Store Data
@@ -3109,9 +3112,16 @@ async function startServer() {
     res.status(500).json({ error: 'Unexpected server error.' });
   });
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`VADIVASAL server running on http://localhost:${PORT}`);
   });
+
+  const shutdown = async () => {
+    await flushDb();
+    server.close(() => process.exit(0));
+  };
+  process.on('SIGINT', () => void shutdown());
+  process.on('SIGTERM', () => void shutdown());
 }
 
 startServer().catch((err) => {

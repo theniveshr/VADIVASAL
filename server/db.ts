@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { MongoClient, type Db } from 'mongodb';
 import type {
   Address,
   AdminLoginHistoryRecord,
@@ -1260,6 +1261,29 @@ function buildSeedState(): DatabaseState {
 
 let dbCache: DatabaseState | null = null;
 let dbMtimeMs = 0;
+let mongoClient: MongoClient | null = null;
+let mongoDb: Db | null = null;
+let dbMode: 'mongodb' | 'json' = 'json';
+let activeDbName = 'local_json';
+let persistQueue: Promise<void> = Promise.resolve();
+
+const ARRAY_COLLECTIONS = [
+  'users',
+  'categories',
+  'products',
+  'addresses',
+  'orders',
+  'payments',
+  'returns',
+  'supportTickets',
+  'auditLogs',
+  'adminLoginHistory',
+  'coupons',
+  'reviews',
+  'inventoryTransactions',
+  'webhookEvents',
+  'newsletter',
+] as const;
 
 function ensureDir() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -1267,22 +1291,166 @@ function ensureDir() {
   }
 }
 
+function normalizeState(parsed: Partial<DatabaseState>): DatabaseState {
+  const seed = buildSeedState();
+  return {
+    users: Array.isArray(parsed.users) ? parsed.users : seed.users,
+    categories: Array.isArray(parsed.categories) ? parsed.categories : seed.categories,
+    products: Array.isArray(parsed.products) ? parsed.products : seed.products,
+    carts: parsed.carts && typeof parsed.carts === 'object' ? parsed.carts : {},
+    wishlists: parsed.wishlists && typeof parsed.wishlists === 'object' ? parsed.wishlists : {},
+    addresses: Array.isArray(parsed.addresses) ? parsed.addresses : [],
+    orders: Array.isArray(parsed.orders) ? parsed.orders : seed.orders,
+    payments: Array.isArray(parsed.payments) ? parsed.payments : seed.payments,
+    returns: Array.isArray(parsed.returns) ? parsed.returns : [],
+    supportTickets: Array.isArray(parsed.supportTickets) ? parsed.supportTickets : [],
+    auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
+    adminLoginHistory: Array.isArray(parsed.adminLoginHistory) ? parsed.adminLoginHistory : [],
+    readNotificationIds: Array.isArray(parsed.readNotificationIds) ? parsed.readNotificationIds : [],
+    coupons: Array.isArray(parsed.coupons) ? parsed.coupons : seed.coupons,
+    reviews: Array.isArray(parsed.reviews) ? parsed.reviews : seed.reviews,
+    inventoryTransactions: Array.isArray(parsed.inventoryTransactions)
+      ? parsed.inventoryTransactions
+      : seed.inventoryTransactions,
+    webhookEvents: Array.isArray(parsed.webhookEvents) ? parsed.webhookEvents : [],
+    newsletter: Array.isArray(parsed.newsletter) ? parsed.newsletter : [],
+    storeSettings: {
+      ...seed.storeSettings,
+      ...(parsed.storeSettings || {}),
+      lowStockThreshold: parsed.storeSettings?.lowStockThreshold ?? seed.storeSettings.lowStockThreshold ?? 5,
+    },
+  };
+}
+
+function loadLocalJsonOrSeed(): DatabaseState {
+  if (fs.existsSync(DB_FILE)) {
+    try {
+      const stat = fs.statSync(DB_FILE);
+      const raw = fs.readFileSync(DB_FILE, 'utf8');
+      const parsed = JSON.parse(raw) as Partial<DatabaseState>;
+      if (parsed && Array.isArray(parsed.products) && parsed.storeSettings) {
+        dbMtimeMs = stat.mtimeMs;
+        return normalizeState(parsed);
+      }
+    } catch {
+      // fall through to seed
+    }
+  }
+  return buildSeedState();
+}
+
+async function persistSnapshotToMongo(targetDb: Db, snapshot: DatabaseState): Promise<void> {
+  await Promise.all(
+    ARRAY_COLLECTIONS.map(async (colName) => {
+      const col = targetDb.collection(colName);
+      const docs = snapshot[colName] as unknown as Array<Record<string, unknown>>;
+      await col.deleteMany({});
+      if (docs.length > 0) {
+        await col.insertMany(docs.map((d) => ({ ...d })));
+      }
+    })
+  );
+
+  await targetDb.collection('app_state').replaceOne(
+    { _id: 'singleton' as unknown as never },
+    {
+      _id: 'singleton' as unknown as never,
+      carts: snapshot.carts,
+      wishlists: snapshot.wishlists,
+      readNotificationIds: snapshot.readNotificationIds,
+      storeSettings: snapshot.storeSettings,
+      updatedAt: new Date().toISOString(),
+    },
+    { upsert: true }
+  );
+}
+
+export async function initDb(): Promise<void> {
+  const uri = process.env.MONGODB_URI?.trim();
+  const dbName = process.env.MONGODB_DB_NAME?.trim() || 'vadivasal_production';
+
+  if (uri) {
+    const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10_000 });
+    await client.connect();
+    const db = client.db(dbName);
+    await db.command({ ping: 1 });
+
+    mongoClient = client;
+    mongoDb = db;
+    dbMode = 'mongodb';
+    activeDbName = dbName;
+
+    const appDoc = (await db.collection('app_state').findOne({ _id: 'singleton' as unknown as never })) as
+      | (Record<string, unknown> & {
+          carts?: Record<string, CartItem[]>;
+          wishlists?: Record<string, string[]>;
+          readNotificationIds?: string[];
+          storeSettings?: StoreSettings;
+        })
+      | null;
+    const prodCount = await db.collection('products').countDocuments();
+
+    if (appDoc?.storeSettings || prodCount > 0) {
+      const entries = await Promise.all(
+        ARRAY_COLLECTIONS.map(async (colName) => {
+          const docs = await db.collection(colName).find({}, { projection: { _id: 0 } }).toArray();
+          return [colName, docs] as const;
+        })
+      );
+      const assembled: Partial<DatabaseState> = Object.fromEntries(entries);
+      if (appDoc) {
+        assembled.carts = appDoc.carts || {};
+        assembled.wishlists = appDoc.wishlists || {};
+        assembled.readNotificationIds = appDoc.readNotificationIds || [];
+        assembled.storeSettings = appDoc.storeSettings;
+      }
+      dbCache = normalizeState(assembled);
+    } else {
+      dbCache = loadLocalJsonOrSeed();
+      await persistSnapshotToMongo(db, dbCache);
+    }
+
+    console.log(`[db] Connected to MongoDB Atlas database "${dbName}"`);
+    return;
+  }
+
+  dbMode = 'json';
+  activeDbName = 'local_json';
+  dbCache = loadLocalJsonOrSeed();
+  saveDb();
+  console.log('[db] Using local JSON store (data/vadivasal-store.json)');
+}
+
+export function getDbInfo() {
+  return {
+    dbMode,
+    dbName: activeDbName,
+    dbConnected: dbMode === 'mongodb' ? Boolean(mongoDb) : true,
+  };
+}
+
+export async function flushDb(): Promise<void> {
+  await persistQueue;
+  if (mongoClient) {
+    await mongoClient.close().catch(() => {});
+    mongoClient = null;
+    mongoDb = null;
+  }
+}
+
 export function getDb(): DatabaseState {
+  if (dbMode === 'mongodb' && dbCache) {
+    return dbCache;
+  }
   ensureDir();
   if (fs.existsSync(DB_FILE)) {
     try {
       const stat = fs.statSync(DB_FILE);
       if (dbCache && stat.mtimeMs === dbMtimeMs) return dbCache;
       const raw = fs.readFileSync(DB_FILE, 'utf8');
-      const parsed = JSON.parse(raw) as DatabaseState;
+      const parsed = JSON.parse(raw) as Partial<DatabaseState>;
       if (parsed && Array.isArray(parsed.products) && parsed.storeSettings) {
-        if (!Array.isArray(parsed.returns)) parsed.returns = [];
-        if (!Array.isArray(parsed.supportTickets)) parsed.supportTickets = [];
-        if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = [];
-        if (!Array.isArray(parsed.adminLoginHistory)) parsed.adminLoginHistory = [];
-        if (!Array.isArray(parsed.readNotificationIds)) parsed.readNotificationIds = [];
-        if (parsed.storeSettings.lowStockThreshold === undefined) parsed.storeSettings.lowStockThreshold = 5;
-        dbCache = parsed;
+        dbCache = normalizeState(parsed);
         dbMtimeMs = stat.mtimeMs;
         return dbCache;
       }
@@ -1298,6 +1466,16 @@ export function getDb(): DatabaseState {
 
 export function saveDb(): void {
   if (!dbCache) return;
+  if (dbMode === 'mongodb' && mongoDb) {
+    const targetDb = mongoDb;
+    const snapshot = JSON.parse(JSON.stringify(dbCache)) as DatabaseState;
+    persistQueue = persistQueue
+      .then(() => persistSnapshotToMongo(targetDb, snapshot))
+      .catch((err) => {
+        console.error('[db] Failed to persist to MongoDB:', err instanceof Error ? err.message : err);
+      });
+    return;
+  }
   ensureDir();
   const tmpFile = `${DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmpFile, JSON.stringify(dbCache, null, 2), 'utf8');

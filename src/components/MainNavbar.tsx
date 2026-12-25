@@ -60,52 +60,54 @@ export default function MainNavbar({
         transparent ? 'bg-transparent text-white' : 'bg-white text-[#264B82]'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-3.5 sm:h-18 sm:gap-4 sm:px-6 md:px-10">
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-3 sm:h-18 sm:gap-4 sm:px-6 md:px-10">
         {/* LEFT: Brand Logo ONLY */}
         <button
           type="button"
           onClick={onGoHome}
-          className={`inline-flex min-h-[44px] min-w-0 shrink-0 items-center whitespace-nowrap font-display text-[20px] font-bold tracking-[0.09em] transition-opacity hover:opacity-75 sm:text-[26px] sm:tracking-[0.14em] md:text-[30px] ${navTextClass}`}
+          className={`inline-flex min-h-[44px] min-w-0 shrink-0 items-center whitespace-nowrap font-display text-[17px] font-bold tracking-[0.06em] transition-opacity hover:opacity-75 sm:text-[26px] sm:tracking-[0.14em] md:text-[30px] ${navTextClass}`}
         >
           {logoText}
         </button>
 
         {/* RIGHT: Language (desktop/tablet) -> Search -> Bag -> Account Avatar -> Hamburger (extreme right) */}
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-3 md:gap-5">
-          <LanguageSwitcher
-            lang={lang}
-            onChange={onChangeLang}
-            inverted={transparent}
-            className={`hidden md:inline-flex ${transparent ? 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)]' : ''}`}
-          />
+          <div className="hidden md:block">
+            <LanguageSwitcher
+              lang={lang}
+              onChange={onChangeLang}
+              inverted={transparent}
+              className={transparent ? 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)]' : ''}
+            />
+          </div>
 
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label="Search"
-            className={`flex h-11 w-11 items-center justify-center transition-colors ${
+            className={`flex h-10 w-9 items-center justify-center transition-colors sm:h-11 sm:w-11 ${
               transparent
                 ? 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)] hover:text-white/80'
                 : 'text-[#264B82] hover:text-[#1E293B]'
             }`}
           >
-            <Search className="h-[19px] w-[19px] stroke-[1.75]" />
+            <Search className="h-[18px] w-[18px] stroke-[1.75] sm:h-[19px] sm:w-[19px]" />
           </button>
 
           <button
             type="button"
             onClick={onOpenBag}
             aria-label={`Shopping bag (${cartCount} items)`}
-            className={`relative flex h-11 min-w-[44px] items-center justify-center gap-1.5 px-1.5 font-semibold transition-colors ${
+            className={`relative flex h-10 min-w-[36px] items-center justify-center gap-1 px-1 font-semibold transition-colors sm:h-11 sm:min-w-[44px] sm:gap-1.5 sm:px-1.5 ${
               transparent
                 ? 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)] hover:text-white/80'
                 : 'text-[#264B82] hover:text-[#1E293B]'
             }`}
           >
-            <ShoppingBag className="h-[19px] w-[19px] stroke-[1.75]" />
+            <ShoppingBag className="h-[18px] w-[18px] stroke-[1.75] sm:h-[19px] sm:w-[19px]" />
             {cartCount > 0 && (
               <span
-                className={`text-xs font-semibold tabular-nums tracking-wider ${
+                className={`text-[11px] font-semibold tabular-nums tracking-wider sm:text-xs ${
                   transparent ? 'text-white' : 'text-[#264B82]'
                 }`}
               >
@@ -114,7 +116,7 @@ export default function MainNavbar({
             )}
           </button>
 
-          <div className={transparent ? 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)]' : ''}>
+          <div className={`px-0.5 ${transparent ? 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)]' : ''}`}>
             <AccountAvatar
               user={user}
               lang={lang}
@@ -130,7 +132,7 @@ export default function MainNavbar({
             type="button"
             onClick={onOpenMenu}
             aria-label="Open menu"
-            className={`flex h-11 w-11 items-center justify-center transition-colors ${
+            className={`flex h-10 w-9 items-center justify-center transition-colors sm:h-11 sm:w-11 ${
               transparent
                 ? 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)] hover:text-white/80'
                 : 'text-[#264B82] hover:text-[#1E293B]'

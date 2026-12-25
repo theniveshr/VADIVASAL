@@ -129,16 +129,16 @@ export default function FullScreenMenu({
             onClick={(e) => e.stopPropagation()}
             className="border-b border-[#E5E5E5]"
           >
-            <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-3.5 sm:h-18 sm:px-6 md:px-10">
-              <span className="font-display text-[20px] font-bold tracking-[0.09em] text-[#264B82] sm:text-[26px] sm:tracking-[0.14em] md:text-[30px]">
+            <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-3 sm:h-18 sm:px-6 md:px-10">
+              <span className="font-display text-[17px] font-bold tracking-[0.06em] text-[#264B82] sm:text-[26px] sm:tracking-[0.14em] md:text-[30px]">
                 {logoText}
               </span>
-              <div className="flex items-center gap-3 sm:gap-6">
+              <div className="flex items-center gap-1.5 sm:gap-6">
                 <LanguageSwitcher lang={lang} onChange={onChangeLang} />
                 <button
                   type="button"
                   onClick={onClose}
-                  className="inline-flex min-h-[44px] items-center gap-2 px-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82] transition-colors hover:text-[#1E293B]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#264B82] transition-colors hover:text-[#1E293B] sm:gap-2 sm:text-xs sm:tracking-[0.18em]"
                   aria-label={t.close}
                 >
                   <span>{t.close}</span>
