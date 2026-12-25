@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, CheckCircle2, CreditCard, ShieldCheck, XCircle } from 'lucide-react';
-import type { CartItem, Coupon, Order, SafeUser, StoreSettings } from '../types';
+import gsap from 'gsap';
+import { ArrowLeft, Check, CheckCircle2, CreditCard, MapPin, ShieldCheck, XCircle } from 'lucide-react';
+import type { Address, CartItem, Coupon, Order, SafeUser, StoreSettings } from '../types';
 import { apiFetch, formatINR } from '../lib/api';
+import { INDIAN_STATES, isValidPinCode, normalizeIndianMobile } from '../lib/validation';
 
 interface Props {
   items: CartItem[];
@@ -52,6 +54,17 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
+const CELEBRATION_PARTICLES = [
+  { x: -90, y: -65, delay: 0.05, color: '#111111' },
+  { x: 92, y: -60, delay: 0.08, color: '#A65B35' },
+  { x: -110, y: 12, delay: 0.12, color: '#111111' },
+  { x: 112, y: 18, delay: 0.1, color: '#E87532' },
+  { x: -64, y: -96, delay: 0.16, color: '#666666' },
+  { x: 68, y: -92, delay: 0.14, color: '#A65B35' },
+  { x: -58, y: 74, delay: 0.18, color: '#999999' },
+  { x: 62, y: 72, delay: 0.2, color: '#111111' },
+];
+
 export default function CheckoutFlow({
   items,
   settings,
@@ -65,16 +78,23 @@ export default function CheckoutFlow({
   onToast,
 }: Props) {
   const [step, setStep] = useState<'form' | 'success' | 'failed'>('form');
+  const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const [saveAddressOnOrder, setSaveAddressOnOrder] = useState(false);
+  const [editingDelivery, setEditingDelivery] = useState(false);
   const [fullName, setFullName] = useState(user?.name || '');
   const [mobile, setMobile] = useState(user?.mobile || '');
   const [email, setEmail] = useState(user?.email || '');
   const [houseNo, setHouseNo] = useState('');
   const [street, setStreet] = useState('');
-  const [area, setArea] = useState('Kalayarkoil');
-  const [city, setCity] = useState('Sivaganga');
+  const [area, setArea] = useState('');
+  const [city, setCity] = useState('');
+  const [district, setDistrict] = useState('');
   const [stateName, setStateName] = useState('Tamil Nadu');
-  const [pincode, setPincode] = useState('630551');
+  const [pincode, setPincode] = useState('');
   const [landmark, setLandmark] = useState('');
+  const [addressType, setAddressType] = useState<'Home' | 'Work' | 'Other'>('Home');
+  const defaultLoadedRef = useRef(false);
   const [deliveryMethod, setDeliveryMethod] = useState<'standard' | 'local' | 'pickup'>('local');
   const [paymentMethod, setPaymentMethod] = useState<'razorpay_test' | 'cod'>('razorpay_test');
   const [couponInput, setCouponInput] = useState('');
@@ -87,14 +107,43 @@ export default function CheckoutFlow({
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
   const [testModal, setTestModal] = useState<TestModalState | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const successRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (user) {
-      if (!fullName) setFullName(user.name);
-      if (!email) setEmail(user.email);
-      if (!mobile) setMobile(user.mobile);
+    if (!user) {
+      defaultLoadedRef.current = false;
+      return;
     }
-  }, [user, fullName, email, mobile]);
+    if (!fullName) setFullName(user.name);
+    if (!email) setEmail(user.email);
+    if (!mobile) setMobile(user.mobile);
+
+    apiFetch<{ addresses: Address[] }>('/api/addresses')
+      .then((res) => {
+        setSavedAddresses(res.addresses);
+        if (!defaultLoadedRef.current && res.addresses.length > 0) {
+          const def = res.addresses.find((a) => a.isDefault) || res.addresses[0];
+          defaultLoadedRef.current = true;
+          setSelectedAddressId(def.id);
+          setFullName(def.fullName || user.name);
+          setMobile(def.mobile || user.mobile);
+          setEmail(def.email || user.email);
+          setHouseNo(def.houseNo);
+          setStreet(def.street);
+          setArea(def.area);
+          setCity(def.city);
+          setDistrict(def.district || '');
+          setStateName(def.state || 'Tamil Nadu');
+          setPincode(def.pincode);
+          setLandmark(def.landmark || '');
+          setAddressType(def.addressType || 'Home');
+        } else if (res.addresses.length === 0) {
+          setEditingDelivery(true);
+          setSaveAddressOnOrder(true);
+        }
+      })
+      .catch(() => {});
+  }, [user]);
 
   useEffect(() => {
     if (items.length === 0) return;
@@ -109,6 +158,59 @@ export default function CheckoutFlow({
       .then((res) => setPreview(res))
       .catch(() => {});
   }, [items, deliveryMethod, appliedCode]);
+
+  useEffect(() => {
+    if (step !== 'success' || !successRef.current) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = gsap.context(() => {
+      gsap.from('.success-reveal', {
+        y: 18,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.08,
+        ease: 'power3.out',
+        clearProps: 'all',
+      });
+    }, successRef);
+    return () => ctx.revert();
+  }, [step]);
+
+  const applySavedAddress = (addr: Address) => {
+    setSelectedAddressId(addr.id);
+    setSaveAddressOnOrder(false);
+    setEditingDelivery(false);
+    setFullName(addr.fullName);
+    setMobile(addr.mobile);
+    setEmail(addr.email);
+    setHouseNo(addr.houseNo);
+    setStreet(addr.street);
+    setArea(addr.area);
+    setCity(addr.city);
+    setDistrict(addr.district || '');
+    setStateName(addr.state || 'Tamil Nadu');
+    setPincode(addr.pincode);
+    setLandmark(addr.landmark || '');
+    setAddressType(addr.addressType || 'Home');
+    onToast('Delivery address selected.', 'info');
+  };
+
+  const startNewAddressInCheckout = () => {
+    setSelectedAddressId(null);
+    setEditingDelivery(true);
+    setSaveAddressOnOrder(true);
+    setFullName(user?.name || '');
+    setMobile(user?.mobile || '');
+    setEmail(user?.email || '');
+    setHouseNo('');
+    setStreet('');
+    setArea('');
+    setCity('');
+    setDistrict('');
+    setStateName('Tamil Nadu');
+    setPincode('');
+    setLandmark('');
+    setAddressType('Home');
+  };
 
   const initiatePaymentForOrder = async (order: Order) => {
     const rzp = await apiFetch<{
@@ -130,7 +232,7 @@ export default function CheckoutFlow({
       if (!loaded || !window.Razorpay) {
         setActiveOrder(order);
         setStep('failed');
-        setError('Unable to load Razorpay Checkout script.');
+        setError('Unable to load Online Payment script.');
         return;
       }
       const instance = new window.Razorpay({
@@ -192,8 +294,42 @@ export default function CheckoutFlow({
       onRequireLogin();
       return;
     }
+    const mobileNorm = normalizeIndianMobile(mobile, '+91');
+    if (fullName.trim().length < 2 || !mobileNorm.valid) {
+      setError('Please enter a valid recipient full name and 10-digit mobile number.');
+      return;
+    }
+    if (!houseNo.trim() || !street.trim() || !area.trim() || !city.trim() || !district.trim() || !stateName.trim()) {
+      setError('Please complete all required delivery address fields (landmark is optional).');
+      return;
+    }
+    if (!isValidPinCode(pincode)) {
+      setError('Please enter a valid 6-digit PIN code.');
+      return;
+    }
     setPlacing(true);
     try {
+      if (saveAddressOnOrder && !selectedAddressId) {
+        await apiFetch('/api/addresses', {
+          method: 'POST',
+          body: JSON.stringify({
+            fullName: fullName.trim(),
+            mobile: mobileNorm.digits,
+            email: email.trim().toLowerCase(),
+            houseNo: houseNo.trim(),
+            street: street.trim(),
+            area: area.trim(),
+            landmark: landmark.trim() || undefined,
+            city: city.trim(),
+            district: district.trim(),
+            state: stateName.trim(),
+            pincode: pincode.trim(),
+            addressType,
+            isDefault: savedAddresses.length === 0,
+          }),
+        }).catch(() => {});
+      }
+
       const res = await apiFetch<{ order: Order }>('/api/orders', {
         method: 'POST',
         body: JSON.stringify({
@@ -202,16 +338,18 @@ export default function CheckoutFlow({
           couponCode: appliedCode || undefined,
           instagramHandleSubmitted: instagramHandle.trim() || undefined,
           shippingAddress: {
-            fullName,
-            mobile,
-            email,
-            houseNo,
-            street,
-            area,
-            city,
-            state: stateName,
-            pincode,
-            landmark: landmark || undefined,
+            fullName: fullName.trim(),
+            mobile: mobileNorm.formatted,
+            email: email.trim().toLowerCase(),
+            houseNo: houseNo.trim(),
+            street: street.trim(),
+            area: area.trim(),
+            city: city.trim(),
+            district: district.trim(),
+            state: stateName.trim(),
+            pincode: pincode.trim(),
+            landmark: landmark.trim() || undefined,
+            addressType,
           },
         }),
       });
@@ -278,68 +416,88 @@ export default function CheckoutFlow({
 
   if (step === 'success' && activeOrder) {
     return (
-      <section className="mx-auto max-w-2xl px-6 py-20 text-center">
-        <motion.div
-          initial={{ scale: 0.7, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-          className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-700"
-        >
-          <CheckCircle2 className="h-11 w-11" />
-        </motion.div>
-        <p className="mt-5 text-xs font-medium text-emerald-800">
-          {activeOrder.paymentMethod === 'cod' ? 'Order Confirmed (Cash on Delivery)' : 'Payment Verified · DEMO TEST MODE'}
+      <section ref={successRef} className="mx-auto max-w-2xl px-6 py-20 text-center">
+        <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
+          {CELEBRATION_PARTICLES.map((p, i) => (
+            <motion.span
+              key={i}
+              initial={{ scale: 0, x: 0, y: 0, opacity: 1 }}
+              animate={{ scale: [0, 1.2, 0.8], x: p.x, y: p.y, opacity: [1, 1, 0] }}
+              transition={{ duration: 0.9, delay: p.delay, ease: 'easeOut' }}
+              className="pointer-events-none absolute h-2.5 w-2.5 rounded-full"
+              style={{ backgroundColor: p.color }}
+              aria-hidden="true"
+            />
+          ))}
+          <motion.div
+            initial={{ scale: 0.5, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+            className="flex h-22 w-22 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm"
+          >
+            <CheckCircle2 className="h-12 w-12" />
+          </motion.div>
+        </div>
+
+        <p className="success-reveal mt-6 text-xs font-semibold uppercase tracking-widest text-emerald-800">
+          {activeOrder.paymentMethod === 'cod' ? 'Order Confirmed · Cash on Delivery' : 'Payment Verified · Online Payment Mode'}
         </p>
-        <h1 className="mt-2 font-display text-4xl text-[#171717]">Thank you for your order</h1>
-        <p className="mt-2 text-sm text-[#66635E]">
-          Order <span className="font-mono font-semibold text-[#171717]">{activeOrder.orderNumber}</span> is confirmed.
+        <h1 className="success-reveal type-section mt-2 font-display text-[#111111]">
+          THANK YOU FOR YOUR ORDER
+        </h1>
+        <p className="success-reveal mt-2 text-sm text-[#666666]">
+          Order <span className="font-mono font-semibold text-[#111111]">{activeOrder.orderNumber}</span> is confirmed.
         </p>
 
-        <div className="mt-8 border border-[#E2DDD4] bg-white p-6 text-left text-sm">
-          <div className="grid grid-cols-2 gap-4 border-b border-[#E2DDD4] pb-4">
+        <div className="success-reveal mt-8 border border-[#EAEAEA] bg-[#F7F7F5] p-7 text-left text-sm">
+          <div className="grid grid-cols-2 gap-4 border-b border-[#E0D9CE] pb-5">
             <div>
-              <div className="text-xs text-[#66635E]">Amount {activeOrder.paymentStatus === 'paid' ? 'Paid' : 'Due'}</div>
-              <div className="mt-0.5 text-lg font-semibold tabular-nums text-[#171717]">
+              <div className="text-xs uppercase tracking-wider text-[#77716A]">
+                Amount {activeOrder.paymentStatus === 'paid' ? 'Paid' : 'Due'}
+              </div>
+              <div className="mt-1 text-2xl font-semibold tabular-nums text-[#171717]">
                 {formatINR(activeOrder.totalAmount)}
               </div>
             </div>
             <div>
-              <div className="text-xs text-[#66635E]">Payment Reference</div>
-              <div className="mt-0.5 truncate font-mono text-xs text-[#171717]">
+              <div className="text-xs uppercase tracking-wider text-[#77716A]">Payment Reference</div>
+              <div className="mt-1 truncate font-mono text-xs text-[#252321]">
                 {activeOrder.razorpayPaymentId || 'Cash on Delivery'}
               </div>
             </div>
           </div>
-          <div className="mt-4 space-y-1 text-xs text-[#4E4B46]">
-            <div className="font-semibold text-[#171717]">Delivery Address</div>
-            <div>
+          <div className="mt-5 space-y-1.5 text-sm text-[#252321]">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#77716A]">Delivery Information</div>
+            <div className="font-medium">
               {activeOrder.shippingAddress.fullName} · {activeOrder.shippingAddress.mobile}
             </div>
-            <div>
+            <div className="text-[#77716A]">
               {activeOrder.shippingAddress.houseNo}, {activeOrder.shippingAddress.street}, {activeOrder.shippingAddress.area},{' '}
               {activeOrder.shippingAddress.city}, {activeOrder.shippingAddress.state} – {activeOrder.shippingAddress.pincode}
             </div>
-            <div className="pt-2 text-[#66635E]">Estimated delivery: {activeOrder.estimatedDelivery}</div>
+            <div className="pt-2 text-xs font-medium text-[#252321]">
+              Estimated delivery: <span className="text-[#C95F20]">{activeOrder.estimatedDelivery}</span>
+            </div>
             {activeOrder.instagramHandleSubmitted && (
-              <div className="pt-2 text-[#C95F20]">
+              <div className="pt-2 text-xs text-[#C95F20]">
                 Instagram handle submitted for manual verification: {activeOrder.instagramHandleSubmitted}
               </div>
             )}
           </div>
         </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+        <div className="success-reveal mt-8 flex flex-wrap items-center justify-center gap-4">
           <button
             type="button"
             onClick={onViewOrders}
-            className="bg-[#171717] px-7 py-3 text-sm font-medium text-white hover:bg-[#E87532]"
+            className="bg-[#171717] px-8 py-3.5 text-[15px] font-medium text-white transition-colors hover:bg-[#E87532]"
           >
-            Track Order
+            View Order &amp; Track
           </button>
           <button
             type="button"
             onClick={onBack}
-            className="border border-[#171717] px-7 py-3 text-sm font-medium text-[#171717] hover:bg-[#EFECE6]"
+            className="border border-[#171717] px-8 py-3.5 text-[15px] font-medium text-[#171717] transition-colors hover:bg-[#EEEAE2]"
           >
             Continue Shopping
           </button>
@@ -354,8 +512,8 @@ export default function CheckoutFlow({
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-red-100 text-red-700">
           <XCircle className="h-11 w-11" />
         </div>
-        <h1 className="mt-5 font-display text-3xl text-[#171717]">Payment Not Completed</h1>
-        <p className="mt-2 text-sm text-[#66635E]">
+        <h1 className="mt-5 font-display text-4xl text-[#171717]">Payment Not Completed</h1>
+        <p className="mt-2 text-base text-[#77716A]">
           {error || 'Your order remains pending until payment is verified.'}
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
@@ -367,7 +525,7 @@ export default function CheckoutFlow({
                 setStep('form');
                 void initiatePaymentForOrder(activeOrder);
               }}
-              className="bg-[#E87532] px-7 py-3 text-sm font-medium text-white hover:bg-[#C95F20]"
+              className="bg-[#E87532] px-8 py-3.5 text-[15px] font-medium text-white hover:bg-[#C95F20]"
             >
               Retry Payment
             </button>
@@ -375,7 +533,7 @@ export default function CheckoutFlow({
           <button
             type="button"
             onClick={() => setStep('form')}
-            className="border border-[#171717] px-7 py-3 text-sm font-medium text-[#171717] hover:bg-[#EFECE6]"
+            className="border border-[#171717] px-8 py-3.5 text-[15px] font-medium text-[#171717] hover:bg-[#EEEAE2]"
           >
             Return to Checkout
           </button>
@@ -387,11 +545,11 @@ export default function CheckoutFlow({
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-24 text-center">
-        <h1 className="font-display text-3xl text-[#171717]">Your shopping bag is empty</h1>
+        <h1 className="font-display text-4xl text-[#171717]">Your shopping bag is empty</h1>
         <button
           type="button"
           onClick={onBack}
-          className="mt-6 bg-[#171717] px-6 py-3 text-sm font-medium text-white hover:bg-[#E87532]"
+          className="mt-6 bg-[#171717] px-7 py-3.5 text-sm font-medium text-white hover:bg-[#E87532]"
         >
           Browse Collection
         </button>
@@ -400,137 +558,293 @@ export default function CheckoutFlow({
   }
 
   return (
-    <section className="mx-auto max-w-6xl px-6 py-10">
+    <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 md:py-14">
       <button
         type="button"
         onClick={onBack}
-        className="mb-6 inline-flex items-center gap-2 text-sm text-[#66635E] hover:text-[#171717]"
+        className="mb-6 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#77716A] hover:text-[#171717]"
       >
         <ArrowLeft className="h-4 w-4" />
         <span>Back to shopping</span>
       </button>
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[#E2DDD4] pb-5">
+      {/* Checkout Header + Progress Indicator */}
+      <div className="mb-8 flex flex-col justify-between gap-5 border-b border-[#E0D9CE] pb-6 md:flex-row md:items-end">
         <div>
-          <h1 className="font-display text-3xl text-[#171717]">Checkout</h1>
-          <p className="mt-1 text-xs text-[#66635E]">
+          <h1 className="type-section font-display font-bold text-[#264B82]">Checkout</h1>
+          <p className="mt-1 text-xs uppercase tracking-wider text-[#888888]">
             {razorpayMode === 'live_test_api'
-              ? 'DEMO MODE · Connected to Razorpay Test API'
-              : 'DEMO MODE · Razorpay Test Payment Simulation (no real money charged)'}
+              ? 'ONLINE PAYMENT MODE · Connected'
+              : 'ONLINE PAYMENT MODE · Test Simulation (no real money charged)'}
           </p>
         </div>
-        {!user && (
+
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium sm:gap-3">
+          <span className="inline-flex items-center gap-1.5 text-[#171717]">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#171717] text-[10px] text-white">
+              <Check className="h-3 w-3" />
+            </span>
+            Bag
+          </span>
+          <span className="h-px w-6 bg-[#E0D9CE]" />
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[#E87532]">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#E87532] text-[10px] text-white">
+              2
+            </span>
+            Delivery &amp; Payment
+          </span>
+          <span className="h-px w-6 bg-[#E0D9CE]" />
+          <span className="inline-flex items-center gap-1.5 text-[#77716A]">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full border border-[#E0D9CE] text-[10px]">
+              3
+            </span>
+            Confirmation
+          </span>
+        </div>
+      </div>
+
+      {!user && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border border-[#E87532]/40 bg-[#EEEAE2] px-5 py-3.5 text-sm">
+          <span>Please sign in or register before placing your order.</span>
           <button
             type="button"
             onClick={onRequireLogin}
-            className="bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-[#E87532]"
+            className="bg-[#171717] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#E87532]"
           >
-            Sign in to place order
+            Sign In / Register
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {error && <div className="mb-6 border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
 
       <form onSubmit={handlePlaceOrder} className="grid gap-10 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-7">
-          {/* Step 1: Customer Details */}
-          <div>
-            <h2 className="text-sm font-semibold text-[#171717]">1. Customer Details</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <input
-                type="text"
-                required
-                placeholder="Full name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="h-11 border border-[#E2DDD4] bg-white px-3 text-sm outline-none focus:border-[#171717]"
-              />
-              <input
-                type="tel"
-                required
-                placeholder="Mobile number"
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value)}
-                className="h-11 border border-[#E2DDD4] bg-white px-3 text-sm outline-none focus:border-[#171717]"
-              />
-              <input
-                type="email"
-                required
-                placeholder="Email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="h-11 border border-[#E2DDD4] bg-white px-3 text-sm outline-none focus:border-[#171717] sm:col-span-2"
-              />
+          {/* Saved Delivery Addresses */}
+          {savedAddresses.length > 0 && (
+            <div className="border border-[#E0D9CE] bg-white p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#264B82]">
+                  <MapPin className="h-3.5 w-3.5 text-[#264B82]" />
+                  <span>Select Saved Delivery Address</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={startNewAddressInCheckout}
+                  className="text-xs font-semibold uppercase tracking-wider text-[#264B82] underline underline-offset-4 hover:text-[#1E293B]"
+                >
+                  + Add New Address
+                </button>
+              </div>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                {savedAddresses.map((addr) => {
+                  const selected = selectedAddressId === addr.id;
+                  return (
+                    <button
+                      key={addr.id}
+                      type="button"
+                      onClick={() => applySavedAddress(addr)}
+                      className={`border p-3.5 text-left text-xs transition-colors ${
+                        selected
+                          ? 'border-[#264B82] bg-[#B8D8F8]/15'
+                          : 'border-[#E0D9CE] hover:border-[#264B82] hover:bg-[#F7F5F0]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[#264B82]">{addr.fullName}</span>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#888888]">
+                          {addr.addressType || 'Home'}
+                          {addr.isDefault ? ' · Default' : ''}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-[#1E293B]">{addr.mobile}</div>
+                      <div className="mt-1 truncate text-[#888888]">
+                        {addr.houseNo}, {addr.street}, {addr.area}
+                      </div>
+                      <div className="text-[#888888]">
+                        {addr.city}
+                        {addr.district ? `, ${addr.district}` : ''}, {addr.state} – {addr.pincode}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Step 2: Delivery Address */}
-          <div className="border-t border-[#E2DDD4] pt-6">
-            <h2 className="text-sm font-semibold text-[#171717]">2. Delivery Address</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <input
-                type="text"
-                required
-                placeholder="House / Door No."
-                value={houseNo}
-                onChange={(e) => setHouseNo(e.target.value)}
-                className="h-11 border border-[#E2DDD4] bg-white px-3 text-sm outline-none focus:border-[#171717]"
-              />
-              <input
-                type="text"
-                required
-                placeholder="Street name"
-                value={street}
-                onChange={(e) => setStreet(e.target.value)}
-                className="h-11 border border-[#E2DDD4] bg-white px-3 text-sm outline-none focus:border-[#171717]"
-              />
-              <input
-                type="text"
-                required
-                placeholder="Area / Locality"
-                value={area}
-                onChange={(e) => setArea(e.target.value)}
-                className="h-11 border border-[#E2DDD4] bg-white px-3 text-sm outline-none focus:border-[#171717]"
-              />
-              <input
-                type="text"
-                required
-                placeholder="City / District"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="h-11 border border-[#E2DDD4] bg-white px-3 text-sm outline-none focus:border-[#171717]"
-              />
-              <input
-                type="text"
-                required
-                placeholder="State"
-                value={stateName}
-                onChange={(e) => setStateName(e.target.value)}
-                className="h-11 border border-[#E2DDD4] bg-white px-3 text-sm outline-none focus:border-[#171717]"
-              />
-              <input
-                type="text"
-                required
-                maxLength={6}
-                placeholder="PIN code (e.g. 630551)"
-                value={pincode}
-                onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
-                className="h-11 border border-[#E2DDD4] bg-white px-3 text-sm outline-none focus:border-[#171717]"
-              />
-              <input
-                type="text"
-                placeholder="Landmark (optional)"
-                value={landmark}
-                onChange={(e) => setLandmark(e.target.value)}
-                className="h-11 border border-[#E2DDD4] bg-white px-3 text-sm outline-none focus:border-[#171717] sm:col-span-2"
-              />
+          {/* Selected Address Review Summary (when a saved address is loaded) */}
+          {selectedAddressId && !editingDelivery && (
+            <div className="border border-[#264B82] bg-[#F7F5F0] p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#264B82]">
+                    Delivering To ({addressType})
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-[#1E293B]">
+                    {fullName} · {mobile}
+                  </p>
+                  <p className="mt-1 text-sm text-[#1E293B]">
+                    {houseNo}, {street}, {area}
+                    {landmark ? ` (Near ${landmark})` : ''}
+                  </p>
+                  <p className="text-sm text-[#888888]">
+                    {city}
+                    {district ? `, ${district}` : ''}, {stateName} – {pincode}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditingDelivery(true)}
+                  className="border border-[#264B82] bg-white px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#264B82] hover:bg-[#264B82] hover:text-white"
+                >
+                  Edit Details
+                </button>
+              </div>
             </div>
-          </div>
+          )}
+
+          {(editingDelivery || !selectedAddressId) && (
+            <>
+              {/* Step 1: Customer Details */}
+              <div>
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-[#264B82]">1. Customer Details</h2>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Full name *"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    placeholder="Mobile number *"
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value)}
+                    className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
+                  />
+                  <input
+                    type="email"
+                    required
+                    placeholder="Email address *"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82] sm:col-span-2"
+                  />
+                </div>
+              </div>
+
+              {/* Step 2: Delivery Address */}
+              <div className="border-t border-[#E0D9CE] pt-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-[#264B82]">2. Delivery Address</h2>
+                  <div className="flex gap-2">
+                    {(['Home', 'Work', 'Other'] as const).map((typeOpt) => (
+                      <button
+                        key={typeOpt}
+                        type="button"
+                        onClick={() => setAddressType(typeOpt)}
+                        className={`border px-3 py-1 text-[11px] font-semibold uppercase ${
+                          addressType === typeOpt
+                            ? 'border-[#264B82] bg-[#264B82] text-white'
+                            : 'border-[#E0D9CE] text-[#888888]'
+                        }`}
+                      >
+                        {typeOpt}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    required
+                    placeholder="House / Door No. *"
+                    value={houseNo}
+                    onChange={(e) => setHouseNo(e.target.value)}
+                    className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Street / Road name *"
+                    value={street}
+                    onChange={(e) => setStreet(e.target.value)}
+                    className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Area / Locality *"
+                    value={area}
+                    onChange={(e) => setArea(e.target.value)}
+                    className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Landmark (optional)"
+                    value={landmark}
+                    onChange={(e) => setLandmark(e.target.value)}
+                    className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Village / Town / City *"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="District *"
+                    value={district}
+                    onChange={(e) => setDistrict(e.target.value)}
+                    className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
+                  />
+                  <select
+                    value={stateName}
+                    onChange={(e) => setStateName(e.target.value)}
+                    className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
+                  >
+                    {INDIAN_STATES.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    inputMode="numeric"
+                    placeholder="PIN code (6 digits) *"
+                    value={pincode}
+                    onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
+                  />
+                </div>
+                {!selectedAddressId && (
+                  <label className="mt-3 flex items-center gap-2 text-xs text-[#1E293B]">
+                    <input
+                      type="checkbox"
+                      checked={saveAddressOnOrder}
+                      onChange={(e) => setSaveAddressOnOrder(e.target.checked)}
+                      className="h-4 w-4 accent-[#264B82]"
+                    />
+                    <span>Save this delivery address to my account</span>
+                  </label>
+                )}
+              </div>
+            </>
+          )}
 
           {/* Step 3: Delivery Method */}
-          <div className="border-t border-[#E2DDD4] pt-6">
-            <h2 className="text-sm font-semibold text-[#171717]">3. Delivery Method</h2>
+          <div className="border-t border-[#E0D9CE] pt-6">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#171717]">3. Delivery Method</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               {[
                 {
@@ -561,38 +875,38 @@ export default function CheckoutFlow({
                     key={m.id}
                     type="button"
                     onClick={() => setDeliveryMethod(m.id)}
-                    className={`border p-3.5 text-left transition-colors ${
+                    className={`border p-4 text-left transition-colors ${
                       deliveryMethod === m.id
                         ? 'border-[#171717] bg-white'
-                        : 'border-[#E2DDD4] bg-transparent hover:border-[#171717]'
+                        : 'border-[#E0D9CE] bg-transparent hover:border-[#171717]'
                     }`}
                   >
                     <div className="flex items-center justify-between text-xs font-semibold text-[#171717]">
                       <span>{m.label}</span>
-                      <span className="tabular-nums">{m.fee}</span>
+                      <span className="tabular-nums text-[#C95F20]">{m.fee}</span>
                     </div>
-                    <p className="mt-1 text-[11px] text-[#66635E]">{m.sub}</p>
+                    <p className="mt-1 text-xs text-[#77716A]">{m.sub}</p>
                   </button>
                 ))}
             </div>
           </div>
 
           {/* Step 4: Payment Method */}
-          <div className="border-t border-[#E2DDD4] pt-6">
-            <h2 className="text-sm font-semibold text-[#171717]">4. Payment Method</h2>
+          <div className="border-t border-[#E0D9CE] pt-6">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#171717]">4. Payment Method</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setPaymentMethod('razorpay_test')}
                 className={`border p-4 text-left transition-colors ${
-                  paymentMethod === 'razorpay_test' ? 'border-[#171717] bg-white' : 'border-[#E2DDD4]'
+                  paymentMethod === 'razorpay_test' ? 'border-[#171717] bg-white' : 'border-[#E0D9CE]'
                 }`}
               >
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#171717]">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#171717]">
                   <CreditCard className="h-4 w-4 text-[#E87532]" />
-                  <span>Razorpay Test Mode</span>
+                  <span>Online Payment Mode</span>
                 </div>
-                <p className="mt-1 text-[11px] text-[#66635E]">UPI, Card, Netbanking test checkout. No real money charged.</p>
+                <p className="mt-1 text-xs text-[#77716A]">UPI, Card &amp; Netbanking via Online Payment Mode. No real money charged in demo.</p>
               </button>
 
               {settings.codEnabled && (
@@ -600,11 +914,11 @@ export default function CheckoutFlow({
                   type="button"
                   onClick={() => setPaymentMethod('cod')}
                   className={`border p-4 text-left transition-colors ${
-                    paymentMethod === 'cod' ? 'border-[#171717] bg-white' : 'border-[#E2DDD4]'
+                    paymentMethod === 'cod' ? 'border-[#171717] bg-white' : 'border-[#E0D9CE]'
                   }`}
                 >
-                  <div className="text-xs font-semibold text-[#171717]">Cash on Delivery (COD)</div>
-                  <p className="mt-1 text-[11px] text-[#66635E]">Pay upon local or courier delivery.</p>
+                  <div className="text-sm font-semibold text-[#171717]">Cash on Delivery (COD)</div>
+                  <p className="mt-1 text-xs text-[#77716A]">Pay upon local or courier delivery.</p>
                 </button>
               )}
             </div>
@@ -613,18 +927,18 @@ export default function CheckoutFlow({
 
         {/* Order Summary */}
         <aside className="lg:col-span-5">
-          <div className="border border-[#E2DDD4] bg-white p-6 lg:sticky lg:top-24">
-            <h2 className="font-display text-xl text-[#171717]">Order Summary</h2>
-            <div className="mt-4 divide-y divide-[#E2DDD4]">
+          <div className="border border-[#E5E0D8] bg-[#F7F5F0] p-7 lg:sticky lg:top-24">
+            <h2 className="font-display text-3xl text-[#111111]">Order Summary</h2>
+            <div className="mt-4 divide-y divide-[#E5E0D8]">
               {items.map((item) => (
-                <div key={item.key} className="flex justify-between gap-3 py-3 text-xs">
+                <div key={item.key} className="flex justify-between gap-3 py-3.5 text-sm">
                   <div>
-                    <div className="font-medium text-[#171717]">{item.product?.name}</div>
-                    <div className="text-[#66635E]">
+                    <div className="text-[15px] text-[#111111]">{item.product?.name}</div>
+                    <div className="text-xs text-[#44413D]">
                       Size {item.size} · {item.color} · Qty {item.quantity}
                     </div>
                   </div>
-                  <div className="shrink-0 font-semibold tabular-nums text-[#171717]">
+                  <div className="shrink-0 font-medium tabular-nums text-[#111111]">
                     {formatINR((item.product?.sellingPrice || 0) * item.quantity)}
                   </div>
                 </div>
@@ -632,25 +946,28 @@ export default function CheckoutFlow({
             </div>
 
             {/* Coupon / Offer Code */}
-            <div className="mt-5 border-t border-[#E2DDD4] pt-4">
+            <div className="mt-5 border-t border-[#E0D9CE] pt-5">
               <div className="flex gap-2">
                 <input
                   type="text"
                   placeholder="Promo code (e.g. VDV10, OPEN99)"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                  className="h-10 flex-1 border border-[#E2DDD4] px-3 text-xs uppercase outline-none focus:border-[#171717]"
+                  className="h-11 flex-1 border border-[#E0D9CE] px-3 text-xs uppercase outline-none focus:border-[#171717]"
                 />
                 <button
                   type="button"
                   onClick={() => setAppliedCode(couponInput.trim().toUpperCase())}
-                  className="h-10 bg-[#171717] px-4 text-xs font-medium text-white hover:bg-[#E87532]"
+                  className="h-11 bg-[#171717] px-5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-[#E87532]"
                 >
                   Apply
                 </button>
               </div>
+              <p className="mt-1.5 text-[11px] text-[#77716A]">
+                One promotional code per order — coupon codes cannot be stacked.
+              </p>
               {coupons.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
+                <div className="mt-2.5 flex flex-wrap gap-2">
                   {coupons.map((c) => (
                     <button
                       key={c.id}
@@ -659,7 +976,7 @@ export default function CheckoutFlow({
                         setCouponInput(c.code);
                         setAppliedCode(c.code);
                       }}
-                      className="text-[11px] text-[#C95F20] underline underline-offset-2 hover:text-[#171717]"
+                      className="border border-[#B8D8F8] bg-[#B8D8F8]/25 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#264B82] hover:border-[#264B82]"
                     >
                       {c.code}
                     </button>
@@ -668,30 +985,37 @@ export default function CheckoutFlow({
               )}
               {preview?.couponError && <p className="mt-2 text-xs text-red-700">{preview.couponError}</p>}
               {preview?.appliedCoupon && (
-                <p className="mt-2 text-xs text-emerald-800">
+                <p className="mt-2 text-xs font-medium text-emerald-800">
                   Applied {preview.appliedCoupon.code} — {preview.appliedCoupon.title}
                 </p>
               )}
               {preview?.appliedCoupon?.requiresInstagramFollow && (
-                <div className="mt-3">
-                  <label className="text-[11px] font-medium text-[#171717]">
+                <div className="mt-3 border border-[#B8D8F8] bg-[#B8D8F8]/20 p-3">
+                  <label className="text-xs font-medium text-[#264B82]">
                     Instagram Handle (required for manual staff verification)
                   </label>
+                  <p className="mt-1 text-[11px] text-[#555555]">
+                    Applying this code does not auto-approve the promotional price. Store staff verify Instagram follow
+                    {preview.appliedCoupon.requiresInstagramTagCount > 0
+                      ? ` & ${preview.appliedCoupon.requiresInstagramTagCount} friend tags`
+                      : ''}{' '}
+                    manually before dispatch.
+                  </p>
                   <input
                     type="text"
                     required
                     placeholder="@yourhandle"
                     value={instagramHandle}
                     onChange={(e) => setInstagramHandle(e.target.value)}
-                    className="mt-1 h-9 w-full border border-[#E87532] px-3 text-xs outline-none"
+                    className="mt-2 h-10 w-full border border-[#264B82] bg-white px-3 text-xs outline-none"
                   />
                 </div>
               )}
             </div>
 
             {/* Totals (server-calculated preview) */}
-            <div className="mt-5 space-y-2 border-t border-[#E2DDD4] pt-4 text-sm tabular-nums">
-              <div className="flex justify-between text-[#66635E]">
+            <div className="mt-5 space-y-2.5 border-t border-[#E0D9CE] pt-5 text-sm tabular-nums">
+              <div className="flex justify-between text-[#77716A]">
                 <span>Subtotal</span>
                 <span>{formatINR(preview?.subtotal ?? 0)}</span>
               </div>
@@ -701,17 +1025,17 @@ export default function CheckoutFlow({
                   <span>−{formatINR(preview?.discountAmount ?? 0)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-[#66635E]">
+              <div className="flex justify-between text-[#77716A]">
                 <span>Shipping</span>
                 <span>{(preview?.shippingCharge ?? 0) === 0 ? 'Free' : formatINR(preview?.shippingCharge ?? 0)}</span>
               </div>
               {(preview?.taxAmount || 0) > 0 && (
-                <div className="flex justify-between text-[#66635E]">
+                <div className="flex justify-between text-[#77716A]">
                   <span>Tax ({settings.taxPercent}%)</span>
                   <span>{formatINR(preview?.taxAmount ?? 0)}</span>
                 </div>
               )}
-              <div className="flex justify-between border-t border-[#E2DDD4] pt-3 text-base font-semibold text-[#171717]">
+              <div className="flex justify-between border-t border-[#E0D9CE] pt-3.5 text-lg font-semibold text-[#171717]">
                 <span>Total (INR)</span>
                 <span>{formatINR(preview?.totalAmount ?? 0)}</span>
               </div>
@@ -720,16 +1044,16 @@ export default function CheckoutFlow({
             <button
               type="submit"
               disabled={placing}
-              className="mt-6 h-12 w-full bg-[#E87532] text-sm font-medium text-white transition-colors hover:bg-[#C95F20] disabled:opacity-60"
+              className="mt-6 h-13 w-full bg-[#111111] text-[13px] uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#A65B35] disabled:opacity-60"
             >
               {placing
-                ? 'Validating order...'
+                ? 'VALIDATING ORDER...'
                 : paymentMethod === 'cod'
-                ? 'Place COD Order'
-                : `Pay ${formatINR(preview?.totalAmount ?? 0)} (Test Mode)`}
+                ? 'PLACE COD ORDER'
+                : `PAY ${formatINR(preview?.totalAmount ?? 0)} (TEST MODE)`}
             </button>
 
-            <div className="mt-4 flex items-center gap-2 text-[11px] text-[#66635E]">
+            <div className="mt-4 flex items-center gap-2 text-xs text-[#77716A]">
               <ShieldCheck className="h-4 w-4 shrink-0 text-[#171717]" />
               <span>Totals, stock, and coupon discounts are verified on the server before payment.</span>
             </div>
@@ -737,29 +1061,29 @@ export default function CheckoutFlow({
         </aside>
       </form>
 
-      {/* Razorpay Demo Test-Mode Checkout Modal (when RAZORPAY_KEY_ID/SECRET env vars are absent) */}
+      {/* Razorpay Demo Test-Mode Checkout Modal */}
       {testModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-          <div className="w-full max-w-md border border-[#E2DDD4] bg-white shadow-2xl">
-            <div className="bg-[#171717] px-6 py-4 text-white">
-              <div className="text-[11px] text-[#E87532]">DEMO TEST MODE · RAZORPAY CHECKOUT SIMULATION</div>
-              <div className="mt-1 flex items-baseline justify-between">
-                <span className="font-display text-lg">{settings.storeName}</span>
-                <span className="text-lg font-semibold tabular-nums">{formatINR(testModal.amountPaise / 100)}</span>
+          <div className="w-full max-w-md border border-[#E0D9CE] bg-white shadow-2xl">
+            <div className="bg-[#171717] px-6 py-5 text-white">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#E87532]">
+                ONLINE PAYMENT MODE
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between">
+                <span className="font-display text-2xl">{settings.storeName}</span>
+                <span className="text-xl font-semibold tabular-nums">{formatINR(testModal.amountPaise / 100)}</span>
               </div>
               <div className="mt-1 font-mono text-[11px] text-white/70">{testModal.razorpayOrderId}</div>
             </div>
-            <div className="space-y-4 p-6">
-              <p className="text-xs leading-relaxed text-[#4E4B46]">
-                Configure <span className="font-mono">RAZORPAY_KEY_ID</span> and{' '}
-                <span className="font-mono">RAZORPAY_KEY_SECRET</span> in Secrets to launch the live Razorpay Test
-                Checkout popup. Right now, test HMAC-SHA256 server verification safely using the buttons below.
+            <div className="space-y-3.5 p-6">
+              <p className="text-xs leading-relaxed text-[#77716A]">
+                Complete your test transaction in Online Payment Mode using simulated server signature verification below.
               </p>
               <button
                 type="button"
                 disabled={verifying}
                 onClick={confirmTestPaymentSuccess}
-                className="h-11 w-full bg-emerald-700 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-60"
+                className="h-12 w-full bg-emerald-700 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-60"
               >
                 {verifying ? 'Verifying signature...' : 'Simulate Payment Success'}
               </button>
@@ -767,7 +1091,7 @@ export default function CheckoutFlow({
                 type="button"
                 disabled={verifying}
                 onClick={() => confirmTestPaymentFailure('Test card declined (simulated)')}
-                className="h-11 w-full border border-red-300 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+                className="h-12 w-full border border-red-300 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
               >
                 Simulate Payment Failure
               </button>
@@ -775,7 +1099,7 @@ export default function CheckoutFlow({
                 type="button"
                 disabled={verifying}
                 onClick={() => confirmTestPaymentFailure('Cancelled by customer in test checkout')}
-                className="w-full py-2 text-xs text-[#66635E] hover:text-[#171717]"
+                className="w-full py-2 text-xs text-[#77716A] hover:text-[#171717]"
               >
                 Cancel Payment
               </button>

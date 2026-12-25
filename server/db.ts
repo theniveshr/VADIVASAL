@@ -3,17 +3,23 @@ import path from 'path';
 import crypto from 'crypto';
 import type {
   Address,
+  AdminLoginHistoryRecord,
+  AuditLogRecord,
   CartItem,
   Category,
+  CommunicationPreferences,
   Coupon,
   InventoryTransaction,
   Order,
   PaymentRecord,
   Product,
+  ReturnRequestRecord,
   Review,
   Role,
   SafeUser,
+  SizePreferences,
   StoreSettings,
+  SupportTicketRecord,
 } from '../src/types';
 
 export interface StoredUser {
@@ -21,10 +27,29 @@ export interface StoredUser {
   name: string;
   email: string;
   mobile: string;
+  countryCode?: string;
+  mobileVerified?: boolean;
+  emailVerified?: boolean;
+  avatarUrl?: string;
+  dateOfBirth?: string;
+  gender?: 'Male' | 'Female' | 'Prefer not to say' | '';
+  preferredLanguage?: 'en' | 'ta';
+  lastLoginAt?: string;
+  tokenVersion?: number;
+  sizePreferences?: SizePreferences;
+  communicationPreferences?: CommunicationPreferences;
   passwordHash: string;
   role: Role;
   active: boolean;
   createdAt: string;
+}
+
+export interface OtpChallengeRecord {
+  targetKey: string;
+  channel: 'mobile' | 'email';
+  codeHash: string;
+  expiresAt: number;
+  verified: boolean;
 }
 
 export interface WebhookEventRecord {
@@ -51,6 +76,11 @@ export interface DatabaseState {
   addresses: Address[];
   orders: Order[];
   payments: PaymentRecord[];
+  returns: ReturnRequestRecord[];
+  supportTickets: SupportTicketRecord[];
+  auditLogs: AuditLogRecord[];
+  adminLoginHistory: AdminLoginHistoryRecord[];
+  readNotificationIds: string[];
   coupons: Coupon[];
   reviews: Review[];
   inventoryTransactions: InventoryTransaction[];
@@ -59,12 +89,31 @@ export interface DatabaseState {
   storeSettings: StoreSettings;
 }
 
+const DEFAULT_COMM_PREFS: CommunicationPreferences = {
+  emailNotifications: true,
+  smsNotifications: true,
+  whatsappNotifications: false,
+  orderUpdates: true,
+  promotionalOffers: true,
+  newCollections: true,
+};
+
 export function toSafeUser(u: StoredUser): SafeUser {
   return {
     id: u.id,
     name: u.name,
     email: u.email,
     mobile: u.mobile,
+    countryCode: u.countryCode || '+91',
+    mobileVerified: Boolean(u.mobileVerified),
+    emailVerified: Boolean(u.emailVerified),
+    avatarUrl: u.avatarUrl,
+    dateOfBirth: u.dateOfBirth,
+    gender: u.gender,
+    preferredLanguage: u.preferredLanguage || 'en',
+    lastLoginAt: u.lastLoginAt,
+    sizePreferences: u.sizePreferences,
+    communicationPreferences: u.communicationPreferences || DEFAULT_COMM_PREFS,
     role: u.role,
     active: u.active,
     createdAt: u.createdAt,
@@ -195,7 +244,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Casual Shirts',
       brand: 'VADIVASAL Studio',
       sku: 'VDV-MSH-001',
-      images: [IMG_HERO, IMG_SHIRTS, IMG_CAT_MEN],
+      images: ['/images/products/prod-1.jpg', IMG_HERO],
       regularPrice: 1499,
       sellingPrice: 899,
       discountPercent: 40,
@@ -228,7 +277,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Casual Shirts',
       brand: 'VDV Classics',
       sku: 'VDV-MSH-002',
-      images: [IMG_SHIRTS, IMG_CAT_MEN],
+      images: ['/images/products/prod-2.jpg', '/images/products/prod-2-alt.jpg'],
       regularPrice: 1199,
       sellingPrice: 699,
       discountPercent: 42,
@@ -261,7 +310,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Formal Shirts',
       brand: 'VADIVASAL Studio',
       sku: 'VDV-MSH-003',
-      images: [IMG_SHIRTS, IMG_HERO],
+      images: ['/images/products/prod-3.jpg', '/images/products/prod-3-alt.jpg'],
       regularPrice: 1399,
       sellingPrice: 799,
       discountPercent: 43,
@@ -293,7 +342,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Casual Shirts',
       brand: 'VDV Classics',
       sku: 'VDV-MSH-004',
-      images: [IMG_SHIRTS, IMG_CAT_MEN],
+      images: ['/images/products/prod-4.jpg', '/images/products/prod-4-alt.jpg'],
       regularPrice: 1299,
       sellingPrice: 749,
       discountPercent: 42,
@@ -327,7 +376,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Polo T-Shirts',
       brand: 'VDV Essentials',
       sku: 'VDV-MPL-005',
-      images: [IMG_CAT_MEN, IMG_DENIM],
+      images: ['/images/products/prod-5.jpg'],
       regularPrice: 899,
       sellingPrice: 499,
       discountPercent: 44,
@@ -360,7 +409,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'T-Shirts',
       brand: 'VDV Essentials',
       sku: 'VDV-MTS-006',
-      images: [IMG_DENIM, IMG_CAT_MEN],
+      images: ['/images/products/prod-6.jpg'],
       regularPrice: 699,
       sellingPrice: 399,
       discountPercent: 43,
@@ -394,7 +443,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Jeans',
       brand: 'VADIVASAL Denim',
       sku: 'VDV-MJN-007',
-      images: [IMG_DENIM, IMG_HERO],
+      images: ['/images/products/prod-7.jpg'],
       regularPrice: 1799,
       sellingPrice: 1099,
       discountPercent: 39,
@@ -426,7 +475,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Casual Pants',
       brand: 'VADIVASAL Studio',
       sku: 'VDV-MCP-008',
-      images: [IMG_DENIM, IMG_HERO],
+      images: ['/images/products/prod-8.jpg'],
       regularPrice: 1599,
       sellingPrice: 949,
       discountPercent: 41,
@@ -459,7 +508,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Formal Pants',
       brand: 'VADIVASAL Studio',
       sku: 'VDV-MFP-009',
-      images: [IMG_HERO, IMG_DENIM],
+      images: ['/images/products/prod-9.jpg'],
       regularPrice: 1699,
       sellingPrice: 999,
       discountPercent: 41,
@@ -491,7 +540,7 @@ function buildSeedState(): DatabaseState {
       subcategory: "Boys' Clothing",
       brand: 'VDV Junior',
       sku: 'VDV-KBY-010',
-      images: [IMG_CAT_KIDS],
+      images: ['/images/products/prod-10.jpg'],
       regularPrice: 899,
       sellingPrice: 549,
       discountPercent: 39,
@@ -523,7 +572,7 @@ function buildSeedState(): DatabaseState {
       subcategory: "Girls' Clothing",
       brand: 'VDV Junior',
       sku: 'VDV-KGR-011',
-      images: [IMG_CAT_KIDS],
+      images: ['/images/products/prod-11.jpg'],
       regularPrice: 1099,
       sellingPrice: 649,
       discountPercent: 41,
@@ -555,7 +604,7 @@ function buildSeedState(): DatabaseState {
       subcategory: "Kids' Shorts",
       brand: 'VDV Junior',
       sku: 'VDV-KSH-012',
-      images: [IMG_CAT_KIDS, IMG_DENIM],
+      images: ['/images/products/prod-12.jpg'],
       regularPrice: 599,
       sellingPrice: 349,
       discountPercent: 42,
@@ -587,7 +636,7 @@ function buildSeedState(): DatabaseState {
       subcategory: "Kids' T-Shirts",
       brand: 'VDV Junior',
       sku: 'VDV-KTS-013',
-      images: [IMG_CAT_KIDS, IMG_DENIM],
+      images: ['/images/products/prod-13.jpg'],
       regularPrice: 449,
       sellingPrice: 249,
       discountPercent: 45,
@@ -619,7 +668,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Chappals',
       brand: 'VADIVASAL Shoe Mart',
       sku: 'VDV-FCH-014',
-      images: [IMG_CAT_FOOTWEAR],
+      images: ['/images/products/prod-14.jpg'],
       regularPrice: 1299,
       sellingPrice: 749,
       discountPercent: 42,
@@ -651,7 +700,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Casual Shoes',
       brand: 'VADIVASAL Shoe Mart',
       sku: 'VDV-FCS-015',
-      images: [IMG_CAT_FOOTWEAR],
+      images: ['/images/products/prod-15.jpg'],
       regularPrice: 1999,
       sellingPrice: 1299,
       discountPercent: 35,
@@ -682,7 +731,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Sports Shoes',
       brand: 'VADIVASAL Shoe Mart',
       sku: 'VDV-FSS-016',
-      images: [IMG_CAT_FOOTWEAR],
+      images: ['/images/products/prod-16.jpg'],
       regularPrice: 2299,
       sellingPrice: 1499,
       discountPercent: 35,
@@ -713,7 +762,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Shorts',
       brand: 'VDV Classics',
       sku: 'VDV-MSH-017',
-      images: [IMG_DENIM, IMG_CAT_MEN],
+      images: ['/images/products/prod-17.jpg'],
       regularPrice: 899,
       sellingPrice: 549,
       discountPercent: 39,
@@ -745,7 +794,7 @@ function buildSeedState(): DatabaseState {
       subcategory: 'Branded Clothing',
       brand: 'VADIVASAL Promo',
       sku: 'VDV-PRM-018',
-      images: [IMG_SHIRTS, IMG_SHOP_POSTER],
+      images: ['/images/products/prod-18.jpg', IMG_SHOP_POSTER],
       regularPrice: 699,
       sellingPrice: 99,
       discountPercent: 86,
@@ -846,6 +895,19 @@ function buildSeedState(): DatabaseState {
       minPurchase: 1499,
       maxDiscount: 300,
       scope: 'all',
+      targetSubcategories: [
+        'Casual Shirts',
+        'Formal Shirts',
+        'Branded Clothing',
+        'T-Shirts',
+        'Polo T-Shirts',
+        'Jeans',
+        'Formal Pants',
+        'Casual Pants',
+        "Kids' Shirts",
+        "Kids' T-Shirts",
+        "Kids' Pants",
+      ],
       requiresInstagramFollow: false,
       requiresInstagramTagCount: 0,
       terms: 'Minimum cart value ₹1,499. Cannot be stacked with other coupon codes.',
@@ -1120,12 +1182,12 @@ function buildSeedState(): DatabaseState {
     phones: ['8428105104', '9787635949'],
     whatsappNumber: '8428105104',
     email: '',
-    address: 'Editable in Admin Settings — Near Bus Stand, Kalayarkoil',
+    address: 'Near Bus Stand, Kalayarkoil, Sivaganga District, Tamil Nadu 630551',
     town: 'Kalayarkoil',
     townTa: 'காளையார்கோவில்',
     instagramHandle: 'VAADIVASAL GROUPS',
     instagramUrl: '',
-    openingHours: '9:30 AM – 9:30 PM (Editable in Admin)',
+    openingHours: '9:30 AM – 9:30 PM',
     announcementBar: 'Opening Offers: ₹1, ₹49 & ₹99 campaign shirts — terms & manual Instagram verification apply · Free shipping over ₹1,499',
     announcementBarTa: 'திறப்பு விழா சலுகைகள்: ₹1, ₹49 & ₹99 சட்டை சலுகை — விதிமுறைகளுக்கு உட்பட்டது · ₹1,499 மேல் இலவச டெலிவரி',
     announcementActive: true,
@@ -1144,8 +1206,17 @@ function buildSeedState(): DatabaseState {
     returnPolicyText: 'Unused items with original tags may be exchanged or returned within 7 days of delivery at our Kalayarkoil store or via courier.',
     shippingPolicyText: 'Orders placed before 4 PM are processed the same business day. Local delivery covers serviceable PIN codes near Kalayarkoil; pan-Tamil Nadu shipping takes 2–5 business days.',
     privacyPolicyText: 'Customer contact details and order records are used solely for order fulfillment, support, and delivery updates. Passwords are encrypted server-side and payment card details are never stored.',
-    termsText: 'Promotional ₹1, ₹49, and ₹99 campaigns are subject to active dates, limited stock, and manual Instagram eligibility verification by store staff. Demo payments operate in Razorpay Test Mode only.',
-    demoModeBanner: 'Demo Store · Razorpay Test Mode Only — No Real Money Charged',
+    termsText: 'Promotional ₹1, ₹49, and ₹99 campaigns are subject to active dates, limited stock, and manual Instagram eligibility verification by store staff. Demo payments operate in Online Payment Mode only.',
+    demoModeBanner: 'Demo Store · Online Payment Mode Only — No Real Money Charged',
+    lowStockThreshold: 5,
+    maintenanceMode: false,
+    seoTitle: "VADIVASAL — Men's Wear, Kids Wear & Shoe Mart · Kalayarkoil",
+    seoDescription: "Shop menswear, kidswear, and footwear from VADIVASAL Kalayarkoil.",
+    brandPrimaryColor: '#172B4D',
+    brandAccentColor: '#356AE6',
+    notifyNewOrderEmail: true,
+    notifyLowStockAlert: true,
+    notifySmsEnabled: true,
   };
 
   return {
@@ -1176,6 +1247,11 @@ function buildSeedState(): DatabaseState {
         createdAt: daysAgoIso(5),
       },
     ],
+    returns: [],
+    supportTickets: [],
+    auditLogs: [],
+    adminLoginHistory: [],
+    readNotificationIds: [],
     webhookEvents: [],
     newsletter: [],
     storeSettings,
@@ -1183,6 +1259,7 @@ function buildSeedState(): DatabaseState {
 }
 
 let dbCache: DatabaseState | null = null;
+let dbMtimeMs = 0;
 
 function ensureDir() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -1191,20 +1268,29 @@ function ensureDir() {
 }
 
 export function getDb(): DatabaseState {
-  if (dbCache) return dbCache;
   ensureDir();
   if (fs.existsSync(DB_FILE)) {
     try {
+      const stat = fs.statSync(DB_FILE);
+      if (dbCache && stat.mtimeMs === dbMtimeMs) return dbCache;
       const raw = fs.readFileSync(DB_FILE, 'utf8');
       const parsed = JSON.parse(raw) as DatabaseState;
       if (parsed && Array.isArray(parsed.products) && parsed.storeSettings) {
+        if (!Array.isArray(parsed.returns)) parsed.returns = [];
+        if (!Array.isArray(parsed.supportTickets)) parsed.supportTickets = [];
+        if (!Array.isArray(parsed.auditLogs)) parsed.auditLogs = [];
+        if (!Array.isArray(parsed.adminLoginHistory)) parsed.adminLoginHistory = [];
+        if (!Array.isArray(parsed.readNotificationIds)) parsed.readNotificationIds = [];
+        if (parsed.storeSettings.lowStockThreshold === undefined) parsed.storeSettings.lowStockThreshold = 5;
         dbCache = parsed;
+        dbMtimeMs = stat.mtimeMs;
         return dbCache;
       }
     } catch {
-      // Fallback to fresh seed if corrupted
+      if (dbCache) return dbCache;
     }
   }
+  if (dbCache) return dbCache;
   dbCache = buildSeedState();
   saveDb();
   return dbCache;
@@ -1216,6 +1302,11 @@ export function saveDb(): void {
   const tmpFile = `${DB_FILE}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmpFile, JSON.stringify(dbCache, null, 2), 'utf8');
   fs.renameSync(tmpFile, DB_FILE);
+  try {
+    dbMtimeMs = fs.statSync(DB_FILE).mtimeMs;
+  } catch {
+    dbMtimeMs = Date.now();
+  }
 }
 
 export function nextOrderNumber(db: DatabaseState): string {

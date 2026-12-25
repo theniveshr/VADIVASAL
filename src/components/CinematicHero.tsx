@@ -1,0 +1,178 @@
+import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { ArrowRight, Volume2, VolumeX } from 'lucide-react';
+import type { Lang } from '../lib/i18n';
+
+interface Props {
+  lang: Lang;
+  onShopOpeningOffers: () => void;
+}
+
+const POSTER_DESKTOP = '/src/assets/images/hero_menswear_editorial_1798215826790.jpg';
+const VIDEO_DESKTOP = '/videos/vadivasal-campaign.mp4';
+const VIDEO_MOBILE = '/videos/vadivasal-campaign-mobile.mp4';
+
+export default function CinematicHero({
+  lang,
+  onShopOpeningOffers,
+}: Props) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [muted, setMuted] = useState(true);
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+  const [campaignIdx, setCampaignIdx] = useState(0);
+
+  const reducedMotion =
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid || reducedMotion) return;
+    vid.muted = muted;
+    if (!muted) {
+      vid.play().catch(() => { });
+    }
+  }, [muted, reducedMotion]);
+
+  // Clean video lifecycle cleanup
+  useEffect(() => {
+    const vid = videoRef.current;
+    return () => {
+      if (vid) {
+        vid.pause();
+      }
+    };
+  }, []);
+
+  const toggleMute = () => {
+    const vid = videoRef.current;
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    if (vid) {
+      vid.muted = nextMuted;
+      if (!nextMuted) {
+        vid.play().catch(() => { });
+      }
+    }
+  };
+
+  const handleNextCampaign = () => {
+    const next = (campaignIdx + 1) % 2;
+    setCampaignIdx(next);
+    const vid = videoRef.current;
+    if (vid && !reducedMotion) {
+      try {
+        vid.currentTime = next === 1 ? 3.2 : 0.0;
+        vid.play().catch(() => { });
+      } catch {
+        // ignore seek timing before metadata
+      }
+    }
+  };
+
+  const videoSrc = isMobile ? VIDEO_MOBILE : VIDEO_DESKTOP;
+
+  return (
+    <section
+      aria-label="VADIVASAL Opening Sale Hero"
+      className="relative h-[92svh] min-h-[600px] w-full overflow-hidden bg-[#171717] md:h-[100vh] md:min-h-[650px] md:max-h-[920px]"
+    >
+      {/* Poster Image underneath so there is zero black flash on load */}
+      <img
+        src={POSTER_DESKTOP}
+        alt="VADIVASAL Men's Fashion Campaign"
+        className="absolute inset-0 h-full w-full object-cover object-[72%_22%]"
+      />
+
+      {/* Full-Bleed HTML5 Campaign Video */}
+      {!videoFailed && !reducedMotion && (
+        <motion.video
+          ref={videoRef}
+          key={videoSrc}
+          src={videoSrc}
+          poster={POSTER_DESKTOP}
+          autoPlay
+          muted={muted}
+          loop
+          playsInline
+          preload="auto"
+          onCanPlay={() => setVideoReady(true)}
+          onError={() => setVideoFailed(true)}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: videoReady ? 1 : 0 }}
+          transition={{ duration: 0.7 }}
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+      )}
+
+      {/* Left-Aligned Navy & Brush-Script OPENING Sale Lockup */}
+      <div className="relative z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-center px-6 pb-14 pt-6 md:px-12 md:pb-20 lg:px-16">
+        <motion.button
+          type="button"
+          onClick={onShopOpeningOffers}
+          aria-label={lang === 'ta' ? 'திறப்பு விழா சலுகைகளைக் காண்க' : 'Open Grand Reopening Sale Offers'}
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55 }}
+          className="group w-fit cursor-pointer text-left transition-opacity duration-200 hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#264B82]"
+        >
+          <span
+            className="block uppercase text-[#264B82]"
+            style={{
+              fontFamily: "'Montserrat', sans-serif",
+              fontWeight: 800,
+              fontSize: 'clamp(3.15rem, 7vw, 6.25rem)',
+              lineHeight: 0.92,
+              letterSpacing: '-0.02em',
+            }}
+          >
+            OPENING
+          </span>
+          <span
+            className="block text-[#264B82]"
+            style={{
+              fontFamily: "'Kaushan Script', 'Caveat Brush', cursive",
+              fontSize: 'clamp(4.25rem, 9.6vw, 8.75rem)',
+              lineHeight: 0.95,
+              marginTop: '-0.22em',
+              paddingLeft: '0.06em',
+            }}
+          >
+            Sale
+          </span>
+        </motion.button>
+      </div>
+
+      {/* Bottom-Left: Minimal Mute / Unmute Toggle */}
+      {!videoFailed && !reducedMotion && (
+        <button
+          type="button"
+          onClick={toggleMute}
+          aria-label={muted ? 'Unmute campaign audio' : 'Mute campaign audio'}
+          className="absolute bottom-6 left-6 z-20 flex h-10 w-10 items-center justify-center text-white/85 transition-colors hover:text-white md:left-12"
+        >
+          {muted ? <VolumeX className="h-5 w-5 stroke-[1.5]" /> : <Volume2 className="h-5 w-5 stroke-[1.5]" />}
+        </button>
+      )}
+
+      {/* Bottom-Right: Minimal Next-Campaign Arrow */}
+      <button
+        type="button"
+        onClick={handleNextCampaign}
+        aria-label="Next campaign scene"
+        className="group absolute bottom-6 right-6 z-20 flex h-10 w-10 items-center justify-center text-white/85 transition-colors hover:text-white md:right-12"
+      >
+        <ArrowRight className="h-5 w-5 stroke-[1.5] transition-transform duration-200 group-hover:translate-x-1" />
+      </button>
+    </section>
+  );
+}

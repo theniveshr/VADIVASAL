@@ -1,43 +1,53 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import {
-  ArrowRight,
-  Heart,
-  Instagram,
-  Menu,
-  Phone,
-  Search,
-  ShoppingBag,
-  Star,
-  User as UserIcon,
-  X,
-} from 'lucide-react';
+import { Heart } from 'lucide-react';
 import type { CartItem, Category, Coupon, Product, Review, SafeUser, StoreSettings } from './types';
 import { apiFetch, formatINR, setCustomerToken } from './lib/api';
-import { copy, type Lang } from './lib/i18n';
+import { copy, getSavedLang, saveLang, type Lang } from './lib/i18n';
 import SafeImage from './components/SafeImage';
-import FashionShowcase3D from './components/FashionShowcase3D';
+import MainNavbar from './components/MainNavbar';
+import FullScreenMenu from './components/FullScreenMenu';
+import SearchOverlay from './components/SearchOverlay';
+import CinematicHero from './components/CinematicHero';
+import CategorySlideshow from './components/CategorySlideshow';
+import GrandOpeningOffersSection from './components/GrandOpeningOffersSection';
+import JustArrivedSection from './components/JustArrivedSection';
 import ProductCard from './components/ProductCard';
+import QuickViewModal from './components/QuickViewModal';
 import CatalogSection from './components/CatalogSection';
 import ProductDetailView from './components/ProductDetailView';
-import CartDrawer from './components/CartDrawer';
+import ShoppingBagPage from './components/ShoppingBagPage';
 import CheckoutFlow from './components/CheckoutFlow';
-import AuthModal from './components/AuthModal';
-import AccountView from './components/AccountView';
-import AdminDashboard from './components/admin/AdminDashboard';
+import AuthHeader from './components/AuthHeader';
+import LoginPage from './components/LoginPage';
+import RegisterPage from './components/RegisterPage';
+import AccountView, { type AccountTabId } from './components/AccountView';
 
-gsap.registerPlugin(ScrollTrigger);
+const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
 
 type View =
   | { name: 'home' }
-  | { name: 'catalog'; category: string; offerOnly?: boolean; query?: string }
+  | { name: 'catalog'; category: string; offerOnly?: boolean; newArrival?: boolean; query?: string }
   | { name: 'product'; productId: string }
+  | { name: 'bag' }
   | { name: 'checkout' }
   | { name: 'account' }
   | { name: 'wishlist' }
+  | { name: 'login' }
+  | { name: 'register' }
   | { name: 'admin' };
+
+function stripEditableAdminNote(val: string): string {
+  return val.replace(/\s*\(?\s*Editable in Admin(?:\s+Settings)?\s*\)?\s*(?:—|-)?\s*/gi, '').trim();
+}
+
+function getViewFromPath(pathname: string): View {
+  if (pathname.startsWith('/admin')) return { name: 'admin' };
+  if (pathname.startsWith('/login')) return { name: 'login' };
+  if (pathname.startsWith('/register')) return { name: 'register' };
+  if (pathname.startsWith('/shopping-bag') || pathname.startsWith('/bag')) return { name: 'bag' };
+  return { name: 'home' };
+}
 
 interface Toast {
   id: number;
@@ -60,7 +70,7 @@ const DEFAULT_SETTINGS: StoreSettings = {
   instagramHandle: 'VAADIVASAL GROUPS',
   instagramUrl: '',
   openingHours: '9:30 AM – 9:30 PM',
-  announcementBar: 'Opening Offers: ₹1, ₹49 & ₹99 campaign shirts — terms apply · Free shipping over ₹1,499',
+  announcementBar: 'OPENING CAMPAIGNS: ₹1, ₹49 & ₹99 SHIRTS (TERMS APPLY) · COMPLIMENTARY SHIPPING OVER ₹1,499',
   announcementBarTa: 'திறப்பு விழா சலுகைகள்: ₹1, ₹49 & ₹99 சட்டை சலுகை — விதிமுறைகளுக்கு உட்பட்டது',
   announcementActive: true,
   currency: 'INR',
@@ -76,46 +86,56 @@ const DEFAULT_SETTINGS: StoreSettings = {
   pickupEnabled: true,
   returnPolicyDays: 7,
   returnPolicyText: '7-day exchange or return for unused items with tags.',
-  shippingPolicyText: 'Local and Tamil Nadu shipping.',
+  shippingPolicyText: 'Local Kalayarkoil and Tamil Nadu shipping.',
   privacyPolicyText: 'Customer information is kept strictly private.',
-  termsText: 'Offer campaigns require manual verification.',
-  demoModeBanner: 'Demo Store · Razorpay Test Mode Only',
+  termsText: 'Offer campaigns require manual staff verification.',
+  demoModeBanner: 'Demo Store · Online Payment Mode Only',
 };
 
 const HERO_IMG = '/src/assets/images/hero_menswear_editorial_1798215826790.jpg';
-const SHOP_FRONT_IMG = '/assets/aistudio/IMG_20261225_214045_058bcaf8.jpg';
-const SHOP_POSTER_IMG = '/assets/aistudio/IMG_20261225_214322_4b1d75bb.jpg';
+const DENIM_IMG = '/src/assets/images/product_denim_trousers_1798215830405.jpg';
+const FOOTWEAR_CAMPAIGN_IMG = '/src/assets/images/category_footwear_1798215826264.jpg';
 
 export default function App() {
-  const [lang, setLang] = useState<Lang>('en');
+  const [lang, setLang] = useState<Lang>(() => getSavedLang());
   const t = copy[lang];
 
-  const [view, setView] = useState<View>(() =>
-    window.location.pathname.startsWith('/admin') ? { name: 'admin' } : { name: 'home' }
-  );
+  const handleLanguageChange = (nextLang: Lang) => {
+    setLang(nextLang);
+    saveLang(nextLang);
+  };
+
+  const [view, setView] = useState<View>(() => getViewFromPath(window.location.pathname));
+  const [accountTab, setAccountTab] = useState<AccountTabId>('profile');
+  const pendingScrollOffersRef = useRef(false);
 
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [, setCategories] = useState<Category[]>([]);
+  const [, setReviews] = useState<Review[]>([]);
   const [razorpayMode, setRazorpayMode] = useState<'live_test_api' | 'demo_test_simulation'>('demo_test_simulation');
 
   const [user, setUser] = useState<SafeUser | null>(null);
+  const [bagLoading, setBagLoading] = useState(true);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [wishlistedIds, setWishlistedIds] = useState<string[]>([]);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [authOpen, setAuthOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [authPromptMessage, setAuthPromptMessage] = useState<string | undefined>(undefined);
+  const [authReturnView, setAuthReturnView] = useState<View | null>(null);
+  const [pendingCartAction, setPendingCartAction] = useState<{
+    product: Product;
+    variantId: string;
+    quantity: number;
+    openCheckout: boolean;
+  } | null>(null);
+  const [copiedCoupon, setCopiedCoupon] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [announcementVisible, setAnnouncementVisible] = useState(true);
   const [policyModal, setPolicyModal] = useState<{ title: string; body: string } | null>(null);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [scrollProgress, setScrollProgress] = useState(0);
-
-  const heroRef = useRef<HTMLDivElement | null>(null);
 
   const pushToast = (message: string, type: 'info' | 'success' | 'error' = 'info') => {
     const id = Date.now() + Math.random();
@@ -125,15 +145,53 @@ export default function App() {
     }, 3400);
   };
 
-  const navigate = (next: View) => {
+  const navigate = (next: View, skipScrollTop = false) => {
     setView(next);
-    setMobileMenuOpen(false);
-    const targetPath = next.name === 'admin' ? '/admin' : '/';
+    setMenuOpen(false);
+    if (next.name !== 'login' && next.name !== 'register') {
+      setAuthPromptMessage(undefined);
+    }
+    const targetPath =
+      next.name === 'admin'
+        ? '/admin'
+        : next.name === 'login'
+          ? '/login'
+          : next.name === 'register'
+            ? '/register'
+            : next.name === 'bag'
+              ? '/shopping-bag'
+              : '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!skipScrollTop) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
+
+  const scrollToReopeningOffers = () => {
+    setMenuOpen(false);
+    setSearchOpen(false);
+    if (view.name !== 'home') {
+      pendingScrollOffersRef.current = true;
+      navigate({ name: 'home' }, true);
+      return;
+    }
+    const target = document.getElementById('reopening-offers');
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  useEffect(() => {
+    if (view.name === 'home' && pendingScrollOffersRef.current) {
+      pendingScrollOffersRef.current = false;
+      window.setTimeout(() => {
+        const target = document.getElementById('reopening-offers');
+        target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
+  }, [view.name]);
 
   const loadPublicData = () => {
     apiFetch<{
@@ -144,17 +202,22 @@ export default function App() {
       razorpayMode: 'live_test_api' | 'demo_test_simulation';
     }>('/api/store/public')
       .then((res) => {
-        setSettings(res.settings);
+        setSettings({
+          ...res.settings,
+          address: stripEditableAdminNote(res.settings.address),
+          openingHours: stripEditableAdminNote(res.settings.openingHours),
+        });
         setCategories(res.categories);
         setCoupons(res.coupons);
         setReviews(res.reviews);
         setRazorpayMode(res.razorpayMode);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     apiFetch<{ products: Product[] }>('/api/products')
       .then((res) => setProducts(res.products))
-      .catch(() => {});
+      .catch(() => { })
+      .finally(() => setProductsLoading(false));
   };
 
   const refreshCustomerCart = async () => {
@@ -162,57 +225,31 @@ export default function App() {
       const res = await apiFetch<{ items: CartItem[] }>('/api/cart');
       setCartItems(res.items);
     } catch {
-      // Guest cart stays in state
+      // ignore
     }
   };
 
   useEffect(() => {
     loadPublicData();
     apiFetch<{ user: SafeUser | null }>('/api/auth/me')
-      .then((res) => {
+      .then(async (res) => {
         if (res.user) {
           setUser(res.user);
-          void refreshCustomerCart();
+          await refreshCustomerCart();
           apiFetch<{ ids: string[] }>('/api/wishlist')
             .then((w) => setWishlistedIds(w.ids))
-            .catch(() => {});
+            .catch(() => { });
         }
       })
-      .catch(() => {});
+      .catch(() => { })
+      .finally(() => setBagLoading(false));
 
     const onPop = () => {
-      setView(window.location.pathname.startsWith('/admin') ? { name: 'admin' } : { name: 'home' });
+      setView(getViewFromPath(window.location.pathname));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-
-  // Subtle scroll progress bar
-  useEffect(() => {
-    const onScroll = () => {
-      const total = document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(total > 0 ? Math.min(1, window.scrollY / total) : 0);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  // GSAP subtle entrance for hero text
-  useEffect(() => {
-    if (view.name !== 'home' || !heroRef.current) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const ctx = gsap.context(() => {
-      gsap.from('.hero-reveal', {
-        y: 22,
-        opacity: 0,
-        duration: 0.75,
-        stagger: 0.08,
-        ease: 'power3.out',
-        clearProps: 'all',
-      });
-    }, heroRef);
-    return () => ctx.revert();
-  }, [view.name]);
 
   const cartSubtotal = useMemo(
     () => cartItems.reduce((sum, item) => sum + (item.product?.sellingPrice || 0) * item.quantity, 0),
@@ -220,28 +257,55 @@ export default function App() {
   );
   const cartCount = useMemo(() => cartItems.reduce((sum, item) => sum + item.quantity, 0), [cartItems]);
 
+  const goToAuth = (mode: 'login' | 'register', promptMessage?: string) => {
+    if (view.name !== 'login' && view.name !== 'register') {
+      setAuthReturnView(view);
+    }
+    setAuthPromptMessage(promptMessage);
+    navigate({ name: mode });
+  };
+
   const handleAuthSuccess = async (loggedUser: SafeUser) => {
     setUser(loggedUser);
-    // Merge guest cart into persistent server cart
-    if (cartItems.length > 0) {
+    const returnTarget =
+      authReturnView && authReturnView.name !== 'login' && authReturnView.name !== 'register'
+        ? authReturnView
+        : { name: 'home' as const };
+    setAuthReturnView(null);
+    setAuthPromptMessage(undefined);
+
+    if (pendingCartAction) {
+      const action = pendingCartAction;
+      setPendingCartAction(null);
       try {
-        const merged = await apiFetch<{ items: CartItem[] }>('/api/cart/merge', {
+        const res = await apiFetch<{ items: CartItem[] }>('/api/cart/items', {
           method: 'POST',
           body: JSON.stringify({
-            items: cartItems.map((c) => ({ productId: c.productId, variantId: c.variantId, quantity: c.quantity })),
+            productId: action.product.id,
+            variantId: action.variantId,
+            quantity: action.quantity,
           }),
         });
-        setCartItems(merged.items);
-      } catch {
+        setCartItems(res.items);
+        pushToast(`Welcome, ${loggedUser.name}! Added ${action.product.name} to your bag.`, 'success');
+        if (action.openCheckout) {
+          navigate({ name: 'checkout' });
+        } else {
+          navigate(returnTarget);
+        }
+      } catch (err) {
         await refreshCustomerCart();
+        navigate(returnTarget);
+        pushToast(err instanceof Error ? err.message : 'Unable to add item to bag.', 'error');
       }
     } else {
       await refreshCustomerCart();
+      pushToast(`Welcome, ${loggedUser.name}`, 'success');
+      navigate(returnTarget);
     }
     apiFetch<{ ids: string[] }>('/api/wishlist')
       .then((w) => setWishlistedIds(w.ids))
-      .catch(() => {});
-    pushToast(`Welcome, ${loggedUser.name}`, 'success');
+      .catch(() => { });
   };
 
   const handleLogout = async () => {
@@ -250,6 +314,9 @@ export default function App() {
     setUser(null);
     setCartItems([]);
     setWishlistedIds([]);
+    setPendingCartAction(null);
+    setAuthPromptMessage(undefined);
+    setAuthReturnView(null);
     pushToast('Signed out.', 'info');
     navigate({ name: 'home' });
   };
@@ -261,56 +328,31 @@ export default function App() {
       return;
     }
 
-    if (user) {
-      try {
-        const res = await apiFetch<{ items: CartItem[] }>('/api/cart/items', {
-          method: 'POST',
-          body: JSON.stringify({ productId: product.id, variantId, quantity }),
-        });
-        setCartItems(res.items);
-      } catch (err) {
-        pushToast(err instanceof Error ? err.message : 'Unable to add item.', 'error');
-        return;
-      }
-    } else {
-      const key = `${product.id}__${variant.id}`;
-      setCartItems((prev) => {
-        const existing = prev.find((c) => c.key === key);
-        if (existing) {
-          return prev.map((c) =>
-            c.key === key ? { ...c, quantity: Math.min(variant.stock, c.quantity + quantity) } : c
-          );
-        }
-        return [
-          ...prev,
-          {
-            key,
-            productId: product.id,
-            variantId: variant.id,
-            size: variant.size,
-            color: variant.color,
-            colorHex: variant.colorHex,
-            quantity: Math.min(variant.stock, quantity),
-            product: {
-              id: product.id,
-              name: product.name,
-              slug: product.slug,
-              brand: product.brand,
-              image: product.images[0] || '',
-              sellingPrice: product.sellingPrice,
-              regularPrice: product.regularPrice,
-              stock: variant.stock,
-              category: product.category,
-              offerTag: product.offerTag,
-            },
-          },
-        ];
+    if (!user) {
+      setPendingCartAction({ product, variantId: variant.id, quantity, openCheckout });
+      pushToast(t.authRequiredCart, 'info');
+      goToAuth(
+        'register',
+        lang === 'ta'
+          ? `"${product.nameTa || product.name}" ஐ பையில் சேர்க்க பதிவு செய்யவும் அல்லது உள்நுழையவும்.`
+          : `Register or sign in to add "${product.name}" to your shopping bag.`
+      );
+      return;
+    }
+
+    try {
+      const res = await apiFetch<{ items: CartItem[] }>('/api/cart/items', {
+        method: 'POST',
+        body: JSON.stringify({ productId: product.id, variantId, quantity }),
       });
+      setCartItems(res.items);
+    } catch (err) {
+      pushToast(err instanceof Error ? err.message : 'Unable to add item.', 'error');
+      return;
     }
 
     pushToast(`Added ${product.name} to bag`, 'success');
     if (openCheckout) navigate({ name: 'checkout' });
-    else setCartOpen(true);
   };
 
   const handleQuickAdd = (product: Product) => {
@@ -323,31 +365,29 @@ export default function App() {
   };
 
   const handleUpdateCartQty = async (key: string, qty: number) => {
-    if (user) {
-      try {
-        const res = await apiFetch<{ items: CartItem[] }>(`/api/cart/items/${key}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ quantity: qty }),
-        });
-        setCartItems(res.items);
-      } catch (err) {
-        pushToast(err instanceof Error ? err.message : 'Unable to update quantity.', 'error');
-      }
-    } else {
-      setCartItems((prev) => prev.map((c) => (c.key === key ? { ...c, quantity: qty } : c)));
+    if (!user) return;
+    try {
+      const res = await apiFetch<{ items: CartItem[] }>(`/api/cart/items/${key}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ quantity: qty }),
+      });
+      setCartItems(res.items);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to update quantity.';
+      pushToast(msg, 'error');
+      throw err;
     }
   };
 
   const handleRemoveCartItem = async (key: string) => {
-    if (user) {
-      try {
-        const res = await apiFetch<{ items: CartItem[] }>(`/api/cart/items/${key}`, { method: 'DELETE' });
-        setCartItems(res.items);
-      } catch {
-        // ignore
-      }
-    } else {
-      setCartItems((prev) => prev.filter((c) => c.key !== key));
+    if (!user) return;
+    try {
+      const res = await apiFetch<{ items: CartItem[] }>(`/api/cart/items/${key}`, { method: 'DELETE' });
+      setCartItems(res.items);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to remove item.';
+      pushToast(msg, 'error');
+      throw err;
     }
   };
 
@@ -384,28 +424,63 @@ export default function App() {
     }
   };
 
-  const featuredProducts = useMemo(() => products.filter((p) => p.featured).slice(0, 6), [products]);
+  const handleCopyCoupon = (code: string) => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(code).catch(() => {
+        const el = document.createElement('textarea');
+        el.value = code;
+        el.style.position = 'fixed';
+        el.style.opacity = '0';
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+      });
+    } else {
+      const el = document.createElement('textarea');
+      el.value = code;
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+    }
+    setCopiedCoupon(code);
+    pushToast('Coupon code copied!', 'success');
+    window.setTimeout(() => {
+      setCopiedCoupon((curr) => (curr === code ? null : curr));
+    }, 2000);
+  };
+
   const wishlistedProducts = useMemo(
     () => products.filter((p) => wishlistedIds.includes(p.id)),
     [products, wishlistedIds]
   );
 
-  // Completely separate Admin Dashboard experience
+  // Separate Admin Console
   if (view.name === 'admin') {
     return (
       <>
-        <AdminDashboard
-          onExitAdmin={() => navigate({ name: 'home' })}
-          onSettingsUpdated={loadPublicData}
-          onToast={pushToast}
-        />
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center bg-[#F7F7F5] text-xs uppercase tracking-widest text-[#666666]">
+              Loading Admin Console...
+            </div>
+          }
+        >
+          <AdminDashboard
+            onExitAdmin={() => navigate({ name: 'home' })}
+            onSettingsUpdated={loadPublicData}
+            onToast={pushToast}
+          />
+        </Suspense>
         <div className="fixed bottom-5 right-5 z-[60] space-y-2">
           {toasts.map((item) => (
             <div
               key={item.id}
-              className={`px-4 py-2.5 text-xs font-medium text-white shadow-lg ${
-                item.type === 'error' ? 'bg-red-700' : item.type === 'success' ? 'bg-emerald-800' : 'bg-[#171717]'
-              }`}
+              className={`px-4 py-2.5 text-xs text-white ${item.type === 'error' ? 'bg-red-700' : item.type === 'success' ? 'bg-[#111111]' : 'bg-[#333333]'
+                }`}
             >
               {item.message}
             </div>
@@ -415,437 +490,183 @@ export default function App() {
     );
   }
 
-  return (
-    <div className="flex min-h-screen flex-col bg-[#F8F6F1] text-[#171717]">
-      {/* Scroll progress indicator */}
-      <div
-        className="fixed left-0 top-0 z-50 h-[2px] bg-[#E87532] transition-[width] duration-75"
-        style={{ width: `${scrollProgress * 100}%` }}
-        aria-hidden="true"
-      />
+  const isAuthPage = view.name === 'login' || view.name === 'register';
 
-      {/* Slim Dismissible Announcement Bar */}
-      {settings.announcementActive && announcementVisible && (
-        <div className="flex h-9 items-center justify-between bg-[#171717] px-4 text-xs text-white/90">
-          <div className="mx-auto truncate pr-4 text-center">
-            {lang === 'ta' && settings.announcementBarTa ? settings.announcementBarTa : settings.announcementBar}
-          </div>
-          <button
-            type="button"
-            onClick={() => setAnnouncementVisible(false)}
-            className="shrink-0 text-white/60 hover:text-white"
-            aria-label="Dismiss announcement"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
+  return (
+    <div className="flex min-h-screen flex-col bg-white text-[#171717]">
+      {isAuthPage ? (
+        <AuthHeader
+          logoText={settings.logoText || settings.storeName}
+          lang={lang}
+          currentPage={view.name === 'register' ? 'register' : 'login'}
+          onChangeLang={handleLanguageChange}
+          onGoHome={() => {
+            setPendingCartAction(null);
+            setAuthReturnView(null);
+            navigate({ name: 'home' });
+          }}
+          onGoLogin={() => navigate({ name: 'login' })}
+          onGoRegister={() => navigate({ name: 'register' })}
+        />
+      ) : (
+        <MainNavbar
+          logoText={settings.logoText || settings.storeName}
+          lang={lang}
+          user={user}
+          cartCount={cartCount}
+          overlayOverHero={view.name === 'home'}
+          onChangeLang={handleLanguageChange}
+          onGoHome={() => navigate({ name: 'home' })}
+          onOpenSearch={() => setSearchOpen(true)}
+          onOpenBag={() => navigate({ name: 'bag' })}
+          onGoLogin={() => goToAuth('login')}
+          onGoAccount={(tabName = 'profile') => {
+            setAccountTab(tabName);
+            navigate({ name: 'account' });
+          }}
+          onGoWishlist={() => navigate({ name: 'wishlist' })}
+          onLogout={handleLogout}
+          onOpenMenu={() => setMenuOpen(true)}
+        />
       )}
 
-      {/* Clean 3-Zone Sticky Header */}
-      <header className="sticky top-0 z-40 border-b border-[#E2DDD4] bg-[#F8F6F1]/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-6">
-          {/* Zone 1: Single-line Wordmark */}
-          <button
-            type="button"
-            onClick={() => navigate({ name: 'home' })}
-            className="whitespace-nowrap shrink-0 font-display text-2xl font-semibold tracking-tight text-[#171717]"
-          >
-            {settings.logoText || settings.storeName}
-          </button>
+      {/* Full-Screen Zara-Inspired Hamburger Navigation Overlay */}
+      <FullScreenMenu
+        open={menuOpen}
+        logoText={settings.logoText || settings.storeName}
+        lang={lang}
+        user={user}
+        wishlistCount={wishlistedIds.length}
+        footwearImage={FOOTWEAR_CAMPAIGN_IMG}
+        onClose={() => setMenuOpen(false)}
+        onChangeLang={handleLanguageChange}
+        onSelectCategory={(cat) => {
+          if (cat === 'men' || cat === 'kids' || cat === 'footwear') {
+            navigate({ name: 'catalog', category: cat });
+          } else if (cat === 'new_arrivals') {
+            navigate({ name: 'catalog', category: 'all', newArrival: true });
+          } else {
+            scrollToReopeningOffers();
+          }
+        }}
+        onGoWishlist={() => navigate({ name: 'wishlist' })}
+        onGoAccount={() => {
+          setAccountTab('profile');
+          navigate({ name: 'account' });
+        }}
+        onGoLogin={() => goToAuth('login')}
+        onGoRegister={() => goToAuth('register')}
+      />
 
-          {/* Zone 2: 5 concise single-line text links */}
-          <nav className="hidden items-center gap-7 text-sm font-medium text-[#4E4B46] md:flex">
-            <button
-              type="button"
-              onClick={() => navigate({ name: 'home' })}
-              className="whitespace-nowrap shrink-0 transition-colors hover:text-[#171717]"
-            >
-              {t.navHome}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate({ name: 'catalog', category: 'men' })}
-              className="whitespace-nowrap shrink-0 transition-colors hover:text-[#171717]"
-            >
-              {t.navMen}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate({ name: 'catalog', category: 'kids' })}
-              className="whitespace-nowrap shrink-0 transition-colors hover:text-[#171717]"
-            >
-              {t.navKids}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate({ name: 'catalog', category: 'footwear' })}
-              className="whitespace-nowrap shrink-0 transition-colors hover:text-[#171717]"
-            >
-              {t.navFootwear}
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate({ name: 'catalog', category: 'all', offerOnly: true })}
-              className="whitespace-nowrap shrink-0 text-[#C95F20] transition-colors hover:text-[#171717]"
-            >
-              {t.navOffers}
-            </button>
-          </nav>
+      {/* Full-Screen Search Overlay */}
+      <SearchOverlay
+        open={searchOpen}
+        lang={lang}
+        products={products}
+        onClose={() => setSearchOpen(false)}
+        onSelectProduct={(prod) => navigate({ name: 'product', productId: prod.id })}
+        onSubmitSearch={(q) => navigate({ name: 'catalog', category: 'all', query: q })}
+      />
 
-          {/* Zone 3: Essential shopping actions */}
-          <div className="flex shrink-0 items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setSearchOpen((s) => !s)}
-              className="p-1.5 text-[#171717] transition-colors hover:text-[#E87532]"
-              aria-label="Search products"
-            >
-              <Search className="h-[18px] w-[18px]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate({ name: 'wishlist' })}
-              className="hidden p-1.5 text-[#171717] transition-colors hover:text-[#E87532] sm:inline-flex"
-              aria-label="Wishlist"
-            >
-              <Heart className="h-[18px] w-[18px]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => (user ? navigate({ name: 'account' }) : setAuthOpen(true))}
-              className="p-1.5 text-[#171717] transition-colors hover:text-[#E87532]"
-              aria-label="Account"
-            >
-              <UserIcon className="h-[18px] w-[18px]" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setCartOpen(true)}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 bg-[#171717] px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#E87532]"
-            >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              <span className="tabular-nums">{cartCount}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((m) => !m)}
-              className="p-1 text-[#171717] md:hidden"
-              aria-label="Menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Live Search Dropdown */}
-        {searchOpen && (
-          <div className="border-t border-[#E2DDD4] bg-white px-6 py-4">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSearchOpen(false);
-                navigate({ name: 'catalog', category: 'all', query: searchQuery });
-              }}
-              className="mx-auto flex max-w-2xl items-center gap-3"
-            >
-              <Search className="h-4 w-4 text-[#66635E]" />
-              <input
-                type="text"
-                autoFocus
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search shirts, polos, jeans, kids dresses, chappals, sneakers..."
-                className="flex-1 text-sm outline-none"
-              />
-              <button type="submit" className="bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-[#E87532]">
-                Search
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* Mobile Nav */}
-        {mobileMenuOpen && (
-          <div className="border-t border-[#E2DDD4] bg-[#F8F6F1] px-6 py-4 md:hidden">
-            <div className="flex flex-col gap-3 text-sm font-medium">
-              <button type="button" className="text-left" onClick={() => navigate({ name: 'home' })}>
-                {t.navHome}
-              </button>
-              <button type="button" className="text-left" onClick={() => navigate({ name: 'catalog', category: 'men' })}>
-                {t.navMen}
-              </button>
-              <button type="button" className="text-left" onClick={() => navigate({ name: 'catalog', category: 'kids' })}>
-                {t.navKids}
-              </button>
-              <button type="button" className="text-left" onClick={() => navigate({ name: 'catalog', category: 'footwear' })}>
-                {t.navFootwear}
-              </button>
-              <button
-                type="button"
-                className="text-left text-[#C95F20]"
-                onClick={() => navigate({ name: 'catalog', category: 'all', offerOnly: true })}
-              >
-                {t.navOffers}
-              </button>
-              <button type="button" className="text-left" onClick={() => navigate({ name: 'wishlist' })}>
-                Wishlist ({wishlistedIds.length})
-              </button>
-              <button
-                type="button"
-                className="text-left text-[#66635E]"
-                onClick={() => setLang((l) => (l === 'en' ? 'ta' : 'en'))}
-              >
-                {lang === 'en' ? 'தமிழில் காண்க' : 'Switch to English'}
-              </button>
-            </div>
-          </div>
-        )}
-      </header>
-
-      {/* Main Content */}
+      {/* MAIN CONTENT */}
       <main className="flex-1">
         {view.name === 'home' && (
           <>
-            {/* HERO SECTION */}
-            <section ref={heroRef} className="relative h-[82vh] min-h-[560px] max-h-[820px] w-full overflow-hidden bg-[#171717]">
-              <SafeImage
-                src={HERO_IMG}
-                alt="VADIVASAL contemporary men's wear lookbook"
-                loading="eager"
-                className="h-full w-full object-cover object-[70%_22%]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent" />
-              <div className="absolute inset-0 mx-auto flex max-w-7xl flex-col justify-center px-6">
-                <div className="max-w-xl text-white">
-                  <p className="hero-reveal text-xs font-medium tracking-wide text-white/85">
-                    {lang === 'ta' ? `${settings.storeNameTa} · ${settings.townTa}` : `${settings.town} · Men's & Kids Wear · Shoe Mart`}
-                  </p>
-                  <h1 className="hero-reveal mt-4 font-display text-[clamp(2.5rem,5vw,4.25rem)] font-semibold leading-[1.08] tracking-tight">
-                    {t.heroHeadline}
-                  </h1>
-                  <p className="hero-reveal mt-5 max-w-md text-base leading-relaxed text-white/85">
-                    {t.heroSub}
-                  </p>
-                  <div className="hero-reveal mt-8 flex flex-wrap gap-3.5">
-                    <button
-                      type="button"
-                      onClick={() => navigate({ name: 'catalog', category: 'men' })}
-                      className="inline-flex h-12 items-center gap-2 bg-[#E87532] px-7 text-sm font-medium text-white transition-colors hover:bg-[#C95F20]"
-                    >
-                      <span>{t.shopMen}</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => navigate({ name: 'catalog', category: 'kids' })}
-                      className="inline-flex h-12 items-center border border-white/75 px-7 text-sm font-medium text-white transition-colors hover:bg-white hover:text-[#171717]"
-                    >
-                      {t.exploreKids}
-                    </button>
+            {/* 5. CINEMATIC FULL-SCREEN VIDEO HERO + OPENING SALE */}
+            <CinematicHero
+              lang={lang}
+              onShopOpeningOffers={scrollToReopeningOffers}
+            />
+
+            {/* 6. INTERACTIVE CATEGORY CAMPAIGN SLIDESHOW (01 MEN → 02 KIDS → 03 SHOE MART) */}
+            <CategorySlideshow
+              lang={lang}
+              onSelectCategory={(cat) => navigate({ name: 'catalog', category: cat })}
+            />
+
+            {/* 7. NEW ARRIVALS — JUST ARRIVED */}
+            <JustArrivedSection
+              lang={lang}
+              products={products}
+              loading={productsLoading}
+              wishlistedIds={wishlistedIds}
+              onViewAll={() => navigate({ name: 'catalog', category: 'all', newArrival: true })}
+              onSelectProduct={(prod) => navigate({ name: 'product', productId: prod.id })}
+              onQuickView={(prod) => setQuickViewProduct(prod)}
+              onToggleWishlist={handleToggleWishlist}
+              onQuickAdd={handleQuickAdd}
+            />
+
+            {/* 8. CAMPAIGN / GRAND OPENING OFFERS (INSTA1 · INSTA49 · OPEN99 · VDV10) */}
+            <GrandOpeningOffersSection
+              lang={lang}
+              coupons={coupons}
+              copiedCoupon={copiedCoupon}
+              onCopyCoupon={handleCopyCoupon}
+              onExploreOffers={() => navigate({ name: 'catalog', category: 'all', offerOnly: true })}
+            />
+
+            {/* 9. BRAND STORY — RICH DARK EDITORIAL CONTRAST */}
+            <section className="bg-[#111111] py-20 text-white md:py-24">
+              <div className="mx-auto grid max-w-[1440px] items-center gap-12 px-5 md:px-10 lg:grid-cols-12">
+                <div className="lg:col-span-5">
+                  <p className="text-xs uppercase tracking-[0.22em] text-[#E6D5B8]">THE STORY</p>
+                  <h2 className="type-section mt-3 font-display text-white">{t.storyTitle}</h2>
+                  <p className="mt-5 text-base leading-relaxed text-white/80 md:text-lg">{t.storyBody}</p>
+                  <div className="mt-8 grid grid-cols-2 gap-6 border-t border-white/15 pt-6 text-sm">
+                    <div>
+                      <div className="text-xs uppercase tracking-[0.14em] text-[#E6D5B8]">STORE LOCATION</div>
+                      <div className="mt-1.5 text-white/85">
+                        {settings.town} · {settings.openingHours}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-xs uppercase tracking-[0.14em] text-[#E6D5B8]">DIRECT SUPPORT</div>
+                      <div className="mt-1.5 font-mono text-white/85">{settings.phones.join(' · ')}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 lg:col-span-7">
+                  <div className="overflow-hidden bg-[#1D1D1D]">
+                    <SafeImage
+                      src={DENIM_IMG}
+                      alt="VADIVASAL tailored trousers and everyday essentials"
+                      className="aspect-[3/4] w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
+                    />
+                  </div>
+                  <div className="overflow-hidden bg-[#1D1D1D] pt-10">
+                    <SafeImage
+                      src={HERO_IMG}
+                      alt="VADIVASAL minimalist menswear lookbook"
+                      className="aspect-[3/4] w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
+                    />
                   </div>
                 </div>
               </div>
             </section>
 
-            {/* SHOP BY DEPARTMENT */}
-            <section className="mx-auto max-w-7xl px-6 py-20">
-              <div className="flex items-end justify-between gap-4 border-b border-[#E2DDD4] pb-5">
-                <h2 className="font-display text-3xl text-[#171717] md:text-4xl">{t.categoriesTitle}</h2>
-                <button
-                  type="button"
-                  onClick={() => navigate({ name: 'catalog', category: 'all' })}
-                  className="text-sm font-medium text-[#171717] underline underline-offset-4 hover:text-[#E87532]"
-                >
-                  {t.viewAll}
-                </button>
-              </div>
-              <div className="mt-10 grid gap-8 md:grid-cols-3">
-                {categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => navigate({ name: 'catalog', category: cat.slug })}
-                    className="group flex flex-col text-left"
-                  >
-                    <div className="aspect-[3/4] w-full overflow-hidden bg-[#EFECE6]">
-                      <SafeImage
-                        src={cat.image}
-                        alt={cat.name}
-                        className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-                      />
-                    </div>
-                    <h3 className="mt-4 font-display text-2xl text-[#171717] group-hover:text-[#E87532]">
-                      {lang === 'ta' ? cat.nameTa : cat.name}
-                    </h3>
-                    <p className="mt-1 text-sm text-[#66635E]">{cat.description}</p>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* FEATURED COLLECTION */}
-            <section className="mx-auto max-w-7xl px-6 pb-20">
-              <div className="flex items-end justify-between gap-4 border-b border-[#E2DDD4] pb-5">
-                <div>
-                  <h2 className="font-display text-3xl text-[#171717] md:text-4xl">{t.featuredTitle}</h2>
-                  <p className="mt-1 text-sm text-[#66635E]">Live catalog served directly from the store database.</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate({ name: 'catalog', category: 'all' })}
-                  className="text-sm font-medium text-[#171717] underline underline-offset-4 hover:text-[#E87532]"
-                >
-                  {t.viewAll}
-                </button>
-              </div>
-              <div className="mt-10 grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-3">
-                {featuredProducts.map((p) => (
-                  <ProductCard
-                    key={p.id}
-                    product={p}
-                    lang={lang}
-                    wishlisted={wishlistedIds.includes(p.id)}
-                    onSelect={(prod) => navigate({ name: 'product', productId: prod.id })}
-                    onToggleWishlist={handleToggleWishlist}
-                    onQuickAdd={handleQuickAdd}
+            {/* MINIMALIST NEWSLETTER STRIP */}
+            <section className="border-t border-[#E5E0D8] bg-[#F7F5F0] py-16">
+              <div className="mx-auto flex max-w-2xl flex-col items-center px-6 text-center">
+                <h2 className="font-display text-3xl font-bold text-[#264B82] md:text-4xl">{t.newsletterTitle}</h2>
+                <p className="mt-2.5 text-sm font-light tracking-wide text-[#888888] md:text-base">{t.newsletterSub}</p>
+                <form onSubmit={handleNewsletter} className="mt-8 flex w-full max-w-md border-b border-[#264B82] pb-2">
+                  <input
+                    type="email"
+                    required
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
+                    placeholder="ENTER YOUR EMAIL"
+                    className="flex-1 bg-transparent text-sm tracking-wide text-[#1E293B] outline-none placeholder:text-[#888888]"
                   />
-                ))}
-              </div>
-            </section>
-
-            {/* 3D INTERACTIVE SHOWCASE + AUTHENTIC STORE STORY */}
-            <section className="border-y border-[#E2DDD4] bg-white py-20">
-              <div className="mx-auto grid max-w-7xl items-stretch gap-12 px-6 lg:grid-cols-12">
-                <div className="flex flex-col justify-center lg:col-span-5">
-                  <p className="text-xs font-medium text-[#C95F20]">Interactive Atelier Preview</p>
-                  <h2 className="mt-2 font-display text-3xl leading-tight text-[#171717] md:text-4xl">
-                    {t.bannerHeadline}
-                  </h2>
-                  <p className="mt-4 text-sm leading-relaxed text-[#4E4B46]">
-                    {t.bannerSub} Drag the tailored linen sculpture to inspect proportions, collar structure, and matte
-                    fabric weave inspired by our everyday formal and casual shirt range.
-                  </p>
-                  <div className="mt-8 grid grid-cols-2 gap-6 border-t border-[#E2DDD4] pt-6 text-sm">
-                    <div>
-                      <div className="font-semibold text-[#171717]">Men & Kids Sizes</div>
-                      <div className="mt-1 text-xs text-[#66635E]">S–3XL, 2–12Y & UK 6–11 footwear</div>
-                    </div>
-                    <div>
-                      <div className="font-semibold text-[#171717]">Demo Test Checkout</div>
-                      <div className="mt-1 text-xs text-[#66635E]">Razorpay Test Mode & COD</div>
-                    </div>
-                  </div>
-                </div>
-                <div className="h-[420px] bg-[#EFECE6] lg:col-span-7">
-                  <FashionShowcase3D className="h-full w-full" />
-                </div>
-              </div>
-            </section>
-
-            {/* OPENING OFFERS & REAL STOREFRONT PHOTOGRAPHS */}
-            <section className="mx-auto max-w-7xl px-6 py-20">
-              <div className="grid items-stretch gap-12 lg:grid-cols-12">
-                <div className="flex flex-col justify-center lg:col-span-6">
-                  <h2 className="font-display text-3xl text-[#171717] md:text-4xl">{t.offersTitle}</h2>
-                  <p className="mt-3 text-sm leading-relaxed text-[#66635E]">{t.offersSub}</p>
-
-                  <div className="mt-8 divide-y divide-[#E2DDD4] border-y border-[#E2DDD4]">
-                    {coupons.map((c) => (
-                      <div key={c.id} className="flex flex-col justify-between gap-2 py-4 sm:flex-row sm:items-center">
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono text-sm font-semibold text-[#C95F20]">{c.code}</span>
-                            <span className="text-sm font-medium text-[#171717]">
-                              {lang === 'ta' && c.titleTa ? c.titleTa : c.title}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-xs text-[#66635E]">{c.terms}</p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => navigate({ name: 'catalog', category: 'all', offerOnly: true })}
-                          className="shrink-0 whitespace-nowrap border border-[#171717] px-4 py-2 text-xs font-medium text-[#171717] hover:bg-[#171717] hover:text-white"
-                        >
-                          View Items
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 lg:col-span-6">
-                  <div className="overflow-hidden bg-[#EFECE6]">
-                    <SafeImage
-                      src={SHOP_FRONT_IMG}
-                      alt="VADIVASAL Men's & Kids Wear and Shoe Mart storefront in Kalayarkoil"
-                      className="h-full min-h-[280px] w-full object-cover"
-                    />
-                  </div>
-                  <div className="overflow-hidden bg-[#EFECE6]">
-                    <SafeImage
-                      src={SHOP_POSTER_IMG}
-                      alt="VADIVASAL Grand Opening Offer Poster showing ₹1, ₹49, and ₹99 campaigns"
-                      className="h-full min-h-[280px] w-full object-cover"
-                    />
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* REVIEWS & NEWSLETTER */}
-            <section className="border-t border-[#E2DDD4] bg-[#EFECE6]/60 py-20">
-              <div className="mx-auto max-w-7xl px-6">
-                <div className="grid gap-12 lg:grid-cols-12">
-                  <div className="lg:col-span-7">
-                    <h2 className="font-display text-3xl text-[#171717]">{t.reviewsTitle}</h2>
-                    <p className="mt-1 text-xs text-[#66635E]">Sample seed reviews are clearly labeled as demo entries.</p>
-                    <div className="mt-6 grid gap-5 sm:grid-cols-2">
-                      {reviews.slice(0, 4).map((r) => (
-                        <div key={r.id} className="border border-[#E2DDD4] bg-white p-5">
-                          <div className="flex items-center gap-0.5">
-                            {Array.from({ length: r.rating }).map((_, i) => (
-                              <Star key={i} className="h-3.5 w-3.5 fill-[#E87532] text-[#E87532]" />
-                            ))}
-                          </div>
-                          <h3 className="mt-2.5 text-sm font-semibold text-[#171717]">{r.title}</h3>
-                          <p className="mt-1 text-xs leading-relaxed text-[#4E4B46]">{r.comment}</p>
-                          <div className="mt-3 text-[11px] text-[#66635E]">{r.authorName}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col justify-center border border-[#E2DDD4] bg-white p-8 lg:col-span-5">
-                    <h2 className="font-display text-2xl text-[#171717]">{t.newsletterTitle}</h2>
-                    <p className="mt-2 text-sm text-[#66635E]">{t.newsletterSub}</p>
-                    <form onSubmit={handleNewsletter} className="mt-6 flex flex-col gap-3 sm:flex-row">
-                      <input
-                        type="email"
-                        required
-                        value={newsletterEmail}
-                        onChange={(e) => setNewsletterEmail(e.target.value)}
-                        placeholder="you@example.com"
-                        className="h-11 flex-1 border border-[#E2DDD4] px-3 text-sm outline-none focus:border-[#171717]"
-                      />
-                      <button
-                        type="submit"
-                        className="h-11 bg-[#171717] px-6 text-sm font-medium text-white hover:bg-[#E87532]"
-                      >
-                        Subscribe
-                      </button>
-                    </form>
-                    <div className="mt-6 border-t border-[#E2DDD4] pt-5 text-xs text-[#66635E]">
-                      <div className="flex items-center gap-2 font-medium text-[#171717]">
-                        <Instagram className="h-4 w-4 text-[#E87532]" />
-                        <span>{settings.instagramHandle}</span>
-                      </div>
-                      <div className="mt-2 flex items-center gap-2">
-                        <Phone className="h-3.5 w-3.5" />
-                        <span className="tabular-nums">{settings.phones.join(' · ')}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                  <button
+                    type="submit"
+                    className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82] transition-colors hover:text-[#1E293B]"
+                  >
+                    SUBSCRIBE
+                  </button>
+                </form>
               </div>
             </section>
           </>
@@ -856,9 +677,15 @@ export default function App() {
             lang={lang}
             initialCategory={view.category}
             initialOfferOnly={view.offerOnly}
+            initialNewArrival={view.newArrival}
             initialQuery={view.query}
+            coupons={coupons}
+            copiedCoupon={copiedCoupon}
+            onCopyCoupon={handleCopyCoupon}
             wishlistedIds={wishlistedIds}
+            onGoHome={() => navigate({ name: 'home' })}
             onSelectProduct={(p) => navigate({ name: 'product', productId: p.id })}
+            onQuickView={(p) => setQuickViewProduct(p)}
             onToggleWishlist={handleToggleWishlist}
             onQuickAdd={handleQuickAdd}
           />
@@ -871,12 +698,31 @@ export default function App() {
             settings={settings}
             user={user}
             wishlistedIds={wishlistedIds}
-            onBack={() => navigate({ name: 'catalog', category: 'all' })}
+            onGoHome={() => navigate({ name: 'home' })}
+            onBack={(cat) => navigate({ name: 'catalog', category: cat || 'all' })}
             onSelectProduct={(p) => navigate({ name: 'product', productId: p.id })}
             onAddToCart={handleAddToCart}
             onToggleWishlist={handleToggleWishlist}
-            onRequireLogin={() => setAuthOpen(true)}
+            onRequireLogin={() => goToAuth('login', 'Sign in or create an account to post a review.')}
             onToast={pushToast}
+          />
+        )}
+
+        {view.name === 'bag' && (
+          <ShoppingBagPage
+            user={user}
+            loading={bagLoading}
+            items={cartItems}
+            subtotal={cartSubtotal}
+            settings={settings}
+            onContinueShopping={() => navigate({ name: 'catalog', category: 'all' })}
+            onSelectProduct={(productId) => navigate({ name: 'product', productId })}
+            onRequireAuth={() =>
+              goToAuth('register', 'Register or sign in to add items and manage your shopping bag.')
+            }
+            onUpdateQty={handleUpdateCartQty}
+            onRemove={handleRemoveCartItem}
+            onProceedCheckout={() => navigate({ name: 'checkout' })}
           />
         )}
 
@@ -887,7 +733,7 @@ export default function App() {
             coupons={coupons}
             user={user}
             razorpayMode={razorpayMode}
-            onRequireLogin={() => setAuthOpen(true)}
+            onRequireLogin={() => goToAuth('login', 'Sign in or register to complete your order.')}
             onBack={() => navigate({ name: 'catalog', category: 'all' })}
             onOrderComplete={() => {
               setCartItems([]);
@@ -901,34 +747,94 @@ export default function App() {
         {view.name === 'account' && (
           <AccountView
             user={user}
-            onRequireLogin={() => setAuthOpen(true)}
+            lang={lang}
+            initialTab={accountTab}
+            products={products}
+            wishlistedIds={wishlistedIds}
+            coupons={coupons}
+            settings={settings}
+            onChangeLang={handleLanguageChange}
+            onRequireLogin={() => goToAuth('login', 'Sign in to view your account and orders.')}
+            onRequireRegister={() => goToAuth('register', 'Create an account to track orders and manage your profile.')}
             onLogout={handleLogout}
+            onLogoutAll={() => {
+              setCustomerToken(null);
+              setUser(null);
+              setCartItems([]);
+              setWishlistedIds([]);
+              setPendingCartAction(null);
+              navigate({ name: 'home' });
+            }}
             onProfileUpdated={setUser}
             onReorderComplete={() => {
               void refreshCustomerCart();
-              setCartOpen(true);
+              navigate({ name: 'bag' });
             }}
+            onToggleWishlist={(productId) => void handleToggleWishlist(productId)}
+            onQuickAddToBag={handleQuickAdd}
+            onSelectProduct={(productId) => navigate({ name: 'product', productId })}
+            onOpenPolicy={(title, body) => setPolicyModal({ title, body })}
             onToast={pushToast}
           />
         )}
 
+        {view.name === 'login' && (
+          <LoginPage
+            user={user}
+            lang={lang}
+            promptMessage={authPromptMessage}
+            onSuccess={handleAuthSuccess}
+            onGoRegister={() => navigate({ name: 'register' })}
+            onGoHome={() => {
+              setPendingCartAction(null);
+              setAuthReturnView(null);
+              navigate({ name: 'home' });
+            }}
+            onGoAccount={() => {
+              setAccountTab('profile');
+              navigate({ name: 'account' });
+            }}
+          />
+        )}
+
+        {view.name === 'register' && (
+          <RegisterPage
+            user={user}
+            lang={lang}
+            promptMessage={authPromptMessage}
+            onSuccess={handleAuthSuccess}
+            onGoLogin={() => navigate({ name: 'login' })}
+            onGoHome={() => {
+              setPendingCartAction(null);
+              setAuthReturnView(null);
+              navigate({ name: 'home' });
+            }}
+            onGoAccount={() => {
+              setAccountTab('profile');
+              navigate({ name: 'account' });
+            }}
+            onOpenTerms={() => setPolicyModal({ title: 'Terms & Privacy Policy', body: `${settings.termsText} ${settings.privacyPolicyText}` })}
+          />
+        )}
+
         {view.name === 'wishlist' && (
-          <section className="mx-auto max-w-7xl px-6 py-12">
-            <h1 className="font-display text-3xl text-[#171717]">Saved Wishlist</h1>
+          <section className="mx-auto max-w-[1600px] px-4 py-12 sm:px-6 md:px-10 md:py-16">
+            <h1 className="type-section font-display font-bold text-[#264B82]">SAVED WISHLIST</h1>
             {wishlistedProducts.length === 0 ? (
-              <div className="mt-8 border border-[#E2DDD4] bg-white py-16 text-center">
-                <Heart className="mx-auto h-8 w-8 stroke-[1.25] text-[#66635E]" />
-                <p className="mt-3 text-sm text-[#66635E]">No saved items yet. Tap the heart icon on any item.</p>
+              <div className="mt-8 border border-[#EAEAEA] bg-[#F7F7F5] py-20 text-center">
+                <Heart className="mx-auto h-8 w-8 stroke-[1.25] text-[#888888]" />
+                <p className="mt-4 font-display text-2xl font-bold text-[#264B82]">NO SAVED ITEMS YET</p>
+                <p className="mt-1.5 text-xs text-[#888888]">Tap the heart icon on any piece to save it for later.</p>
                 <button
                   type="button"
                   onClick={() => navigate({ name: 'catalog', category: 'all' })}
-                  className="mt-5 bg-[#171717] px-6 py-2.5 text-xs font-medium text-white hover:bg-[#E87532]"
+                  className="mt-6 min-h-[44px] bg-[#111111] px-7 py-3 text-[11px] uppercase tracking-[0.18em] text-white hover:bg-[#333333]"
                 >
-                  Explore Store
+                  EXPLORE COLLECTION
                 </button>
               </div>
             ) : (
-              <div className="mt-8 grid grid-cols-2 gap-6 md:grid-cols-4">
+              <div className="mt-10 grid grid-cols-2 gap-x-3.5 gap-y-10 sm:gap-x-5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                 {wishlistedProducts.map((p) => (
                   <ProductCard
                     key={p.id}
@@ -936,6 +842,7 @@ export default function App() {
                     lang={lang}
                     wishlisted
                     onSelect={(prod) => navigate({ name: 'product', productId: prod.id })}
+                    onQuickView={(prod) => setQuickViewProduct(prod)}
                     onToggleWishlist={handleToggleWishlist}
                     onQuickAdd={handleQuickAdd}
                   />
@@ -946,130 +853,198 @@ export default function App() {
         )}
       </main>
 
-      {/* Complete Editorial Footer */}
-      <footer className="border-t border-[#E2DDD4] bg-[#171717] text-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-6 py-16 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <div className="font-display text-2xl">{settings.storeName}</div>
-            <p className="mt-1 text-xs text-white/65">{settings.tagline}</p>
-            <p className="mt-4 text-xs leading-relaxed text-white/65">
-              {settings.town} · {settings.openingHours}
-            </p>
-            <p className="mt-2 font-mono text-xs text-white/80 tabular-nums">{settings.phones.join(' / ')}</p>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-semibold text-white">Shop</h3>
-            <ul className="mt-3 space-y-2 text-xs text-white/70">
-              <li>
-                <button type="button" onClick={() => navigate({ name: 'catalog', category: 'men' })} className="hover:text-white">
-                  Men's Wear
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate({ name: 'catalog', category: 'kids' })} className="hover:text-white">
-                  Kids' Wear
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => navigate({ name: 'catalog', category: 'footwear' })} className="hover:text-white">
-                  Footwear & Shoe Mart
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => navigate({ name: 'catalog', category: 'all', offerOnly: true })}
-                  className="hover:text-white"
-                >
-                  Promotional Offers
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-semibold text-white">Policies & Support</h3>
-            <ul className="mt-3 space-y-2 text-xs text-white/70">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setPolicyModal({ title: 'Shipping Policy', body: settings.shippingPolicyText })}
-                  className="hover:text-white"
-                >
-                  Shipping Policy
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setPolicyModal({ title: 'Return & Refund Policy', body: settings.returnPolicyText })}
-                  className="hover:text-white"
-                >
-                  Return & Refund Policy
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setPolicyModal({ title: 'Privacy Policy', body: settings.privacyPolicyText })}
-                  className="hover:text-white"
-                >
-                  Privacy Policy
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => setPolicyModal({ title: 'Terms & Conditions', body: settings.termsText })}
-                  className="hover:text-white"
-                >
-                  Terms & Conditions
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-semibold text-white">Preferences & Management</h3>
-            <div className="mt-3 flex flex-col items-start gap-2.5 text-xs">
-              <button
-                type="button"
-                onClick={() => setLang((l) => (l === 'en' ? 'ta' : 'en'))}
-                className="border border-white/25 px-3 py-1.5 text-white/90 hover:border-white"
-              >
-                {lang === 'en' ? 'Language: English · தமிழ்' : 'மொழி: தமிழ் · English'}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate({ name: 'admin' })}
-                className="text-white/70 underline underline-offset-4 hover:text-[#E87532]"
-              >
-                Admin Dashboard (/admin)
-              </button>
+      {/* 10. ZARA-INSPIRED MINIMALIST FOOTER */}
+      <footer className="border-t border-[#E5E0D8] bg-white text-[#1E293B]">
+        <div className="mx-auto max-w-[1440px] px-5 py-16 md:px-10">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
+            <div>
+              <div className="font-display text-3xl font-bold tracking-[0.12em] text-[#264B82]">{settings.storeName}</div>
+              <p className="mt-2 text-sm text-[#888888]">{settings.tagline}</p>
+              <p className="mt-4 text-sm text-[#888888]">
+                {settings.town} · {settings.openingHours}
+              </p>
+              <p className="mt-1.5 font-mono text-sm font-semibold text-[#264B82]">{settings.phones.join(' · ')}</p>
             </div>
-            <p className="mt-4 text-[11px] text-white/50">{settings.demoModeBanner}</p>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82]">{t.footerShop}</h3>
+              <ul className="mt-4 space-y-2.5 text-sm text-[#1E293B]">
+                <li>
+                  <button type="button" onClick={() => navigate({ name: 'catalog', category: 'men' })} className="hover:text-[#264B82]">
+                    {t.navMen}
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigate({ name: 'catalog', category: 'kids' })} className="hover:text-[#264B82]">
+                    {t.navKids}
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigate({ name: 'catalog', category: 'footwear' })} className="hover:text-[#264B82]">
+                    {t.navFootwear}
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => navigate({ name: 'catalog', category: 'all', newArrival: true })} className="hover:text-[#264B82]">
+                    {t.navNewArrivals}
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={scrollToReopeningOffers} className="font-semibold text-[#264B82] hover:text-[#1E293B]">
+                    {t.navOffers}
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82]">{t.footerService}</h3>
+              <ul className="mt-4 space-y-2.5 text-sm text-[#888888]">
+                <li>
+                  <a href={`tel:${settings.phones[0] || ''}`} className="hover:text-[#264B82]">
+                    Contact Us ({settings.phones[0]})
+                  </a>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setPolicyModal({ title: 'Shipping Information', body: settings.shippingPolicyText })}
+                    className="hover:text-[#264B82]"
+                  >
+                    Shipping Information
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setPolicyModal({ title: 'Returns & Exchanges', body: settings.returnPolicyText })}
+                    className="hover:text-[#264B82]"
+                  >
+                    Returns
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => (user ? navigate({ name: 'account' }) : goToAuth('login'))}
+                    className="hover:text-[#264B82]"
+                  >
+                    Order Tracking
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPolicyModal({
+                        title: 'Frequently Asked Questions',
+                        body: `Opening offers (₹1, ₹49, ₹99) apply to eligible items with manual verification. Standard shipping is ₹${settings.standardShippingCharge} and complimentary over ₹${settings.freeShippingThreshold}.`,
+                      })
+                    }
+                    className="hover:text-[#264B82]"
+                  >
+                    FAQs
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82]">ABOUT</h3>
+              <ul className="mt-4 space-y-2.5 text-sm text-[#888888]">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPolicyModal({
+                        title: 'Our Story',
+                        body: `${settings.storeName} (${settings.town}) offers curated men's wear, kids' wear, and Shoe Mart footwear with transparent store pricing and local service.`,
+                      })
+                    }
+                    className="hover:text-[#264B82]"
+                  >
+                    Our Story
+                  </button>
+                </li>
+                <li>
+                  <span>Instagram · @{settings.instagramHandle}</span>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleLanguageChange(lang === 'en' ? 'ta' : 'en')}
+                    className="underline underline-offset-4 hover:text-[#264B82]"
+                  >
+                    {lang === 'en' ? 'Switch to தமிழ்' : 'Switch to English'}
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => navigate({ name: 'admin' })}
+                    className="underline underline-offset-4 hover:text-[#264B82]"
+                  >
+                    Admin Console (/admin)
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82]">POLICIES</h3>
+              <ul className="mt-4 space-y-2.5 text-sm text-[#888888]">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setPolicyModal({ title: 'Privacy Policy', body: settings.privacyPolicyText })}
+                    className="hover:text-[#264B82]"
+                  >
+                    Privacy Policy
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setPolicyModal({ title: 'Terms & Conditions', body: settings.termsText })}
+                    className="hover:text-[#264B82]"
+                  >
+                    Terms &amp; Conditions
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setPolicyModal({ title: 'Refund Policy', body: settings.returnPolicyText })}
+                    className="hover:text-[#264B82]"
+                  >
+                    Refund Policy
+                  </button>
+                </li>
+              </ul>
+            </div>
           </div>
-        </div>
-        <div className="border-t border-white/10 px-6 py-4 text-center text-[11px] text-white/50">
-          © {new Date().getFullYear()} {settings.storeName}. All rights reserved. Prices in INR ({formatINR(0).replace('0', '')}).
+
+          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-[#E5E0D8] pt-6 text-xs uppercase tracking-[0.14em] text-[#888888]">
+            <span>
+              © {new Date().getFullYear()} {settings.storeName}. ALL RIGHTS RESERVED.
+            </span>
+            {/* <span>RAZORPAY TEST MODE · UPI · CARDS · CASH ON DELIVERY · INR</span> */}
+          </div>
         </div>
       </footer>
 
-      {/* Slide-over Cart Drawer */}
-      <CartDrawer
-        open={cartOpen}
-        items={cartItems}
-        subtotal={cartSubtotal}
-        settings={settings}
-        onClose={() => setCartOpen(false)}
-        onUpdateQty={handleUpdateCartQty}
-        onRemove={handleRemoveCartItem}
-        onProceedCheckout={() => navigate({ name: 'checkout' })}
+      {/* Quick View Modal */}
+      <QuickViewModal
+        product={quickViewProduct}
+        lang={lang}
+        wishlisted={quickViewProduct ? wishlistedIds.includes(quickViewProduct.id) : false}
+        onClose={() => setQuickViewProduct(null)}
+        onAddToCart={(product, variantId, quantity) => {
+          void handleAddToCart(product, variantId, quantity, false);
+        }}
+        onToggleWishlist={handleToggleWishlist}
+        onViewDetails={(prod) => navigate({ name: 'product', productId: prod.id })}
       />
-
-      {/* Customer Auth Modal */}
-      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onSuccess={handleAuthSuccess} />
 
       {/* Policy Modal */}
       <AnimatePresence>
@@ -1079,41 +1054,44 @@ export default function App() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/50"
+              className="fixed inset-0 bg-black/45"
               onClick={() => setPolicyModal(null)}
             />
             <motion.div
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              className="relative z-10 w-full max-w-md border border-[#E2DDD4] bg-white p-6"
+              exit={{ opacity: 0, y: 6 }}
+              className="relative z-10 w-full max-w-md border border-[#EAEAEA] bg-white p-7"
             >
-              <h3 className="font-display text-2xl text-[#171717]">{policyModal.title}</h3>
-              <p className="mt-3 text-sm leading-relaxed text-[#4E4B46]">{policyModal.body}</p>
+              <h3 className="font-display text-3xl text-[#111111]">{policyModal.title}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-[#666666]">{policyModal.body}</p>
               <button
                 type="button"
                 onClick={() => setPolicyModal(null)}
-                className="mt-6 bg-[#171717] px-5 py-2 text-xs font-medium text-white hover:bg-[#E87532]"
+                className="mt-6 bg-[#111111] px-6 py-2.5 text-[11px] uppercase tracking-[0.18em] text-white hover:bg-[#333333]"
               >
-                Close
+                CLOSE
               </button>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
-      {/* Toasts */}
+      {/* Minimal Toast Notifications */}
       <div className="fixed bottom-5 right-5 z-[60] space-y-2">
         <AnimatePresence>
           {toasts.map((item) => (
             <motion.div
               key={item.id}
-              initial={{ opacity: 0, y: 14 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 8 }}
-              className={`px-4 py-2.5 text-xs font-medium text-white shadow-lg ${
-                item.type === 'error' ? 'bg-red-700' : item.type === 'success' ? 'bg-emerald-800' : 'bg-[#171717]'
-              }`}
+              exit={{ opacity: 0, y: 6 }}
+              className={`border px-4 py-3 text-xs tracking-wide text-white ${item.type === 'error'
+                  ? 'border-red-800 bg-red-700'
+                  : item.type === 'success'
+                    ? 'border-[#111111] bg-[#111111]'
+                    : 'border-[#333333] bg-[#222222]'
+                }`}
             >
               {item.message}
             </motion.div>

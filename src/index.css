@@ -1,43 +1,139 @@
 @import "tailwindcss";
 
-@theme {
-  --color-ivory: #f8f6f1;
-  --color-stone-soft: #efece6;
-  --color-stone-line: #e2ddd4;
-  --color-charcoal: #171717;
-  --color-charcoal-soft: #2a2927;
-  --color-muted: #66635e;
-  --color-accent: #e87532;
-  --color-accent-dark: #c95f20;
+:root {
+  --font-display: 'Montserrat', 'Noto Sans Tamil', sans-serif;
+  --font-body: 'Montserrat', 'Noto Sans Tamil', sans-serif;
+  --font-brush: 'Kaushan Script', 'Caveat Brush', cursive;
+  --bg-primary: #ffffff;
+  --bg-secondary: #f7f5f0;
+  --bg-tertiary: #efeae2;
+  --text-primary: #1E293B;
+  --text-navy: #264B82;
+  --text-secondary: #888888;
+  --text-muted: #888888;
+  --border-hairline: #e5e0d8;
+  --accent-terracotta: #264B82;
+  --accent-offer: #264B82;
+}
 
-  --font-display: "Playfair Display", "Noto Sans Tamil", Georgia, serif;
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Tamil", system-ui, sans-serif;
+@theme {
+  --color-canvas: #ffffff;
+  --color-stone-soft: #f7f5f0;
+  --color-stone-line: #e5e0d8;
+  --color-charcoal: #264B82;
+  --color-ink: #1E293B;
+  --color-muted: #888888;
+  --color-accent: #264B82;
+  --color-offer: #264B82;
+
+  --font-display: "Montserrat", "Noto Sans Tamil", sans-serif;
+  --font-sans: "Montserrat", "Noto Sans Tamil", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
-    background-color: #f8f6f1;
-    color: #171717;
-    font-family: "Plus Jakarta Sans", "Noto Sans Tamil", system-ui, sans-serif;
+    background-color: #ffffff;
+    color: #1E293B;
+    font-family: var(--font-body);
+    font-weight: 400;
+    font-size: clamp(15px, 0.25vw + 14.2px, 18px);
+    line-height: 1.65;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
 
   body {
-    background-color: #f8f6f1;
-    color: #171717;
-    overflow-x: hidden;
+    background-color: #ffffff;
+    color: #1E293B;
+    font-family: var(--font-body);
+    overflow-x: clip;
+    min-width: 320px;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #264B82;
+    outline-offset: 2px;
   }
 
   h1, h2, h3, .font-display {
-    font-family: "Playfair Display", "Noto Sans Tamil", Georgia, serif;
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: #264B82;
     text-wrap: balance;
+    letter-spacing: 0.01em;
+  }
+
+  .font-brush {
+    font-family: var(--font-brush);
   }
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+}
+
+.type-hero {
+  font-size: clamp(2.5rem, 6.2vw, 6.25rem);
+  line-height: 0.96;
+  letter-spacing: -0.01em;
+}
+
+.type-section {
+  font-size: clamp(1.85rem, 3.6vw, 3.75rem);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+}
+
+.type-subhead {
+  font-size: clamp(1rem, 1.25vw, 1.25rem);
+  line-height: 1.65;
+}
+
+/* Explicit responsive shell gutters from 320px small mobile to 2560px 4K */
+@media (max-width: 374px) {
+  .type-section {
+    font-size: 1.75rem;
+  }
+}
+
+@media (min-width: 2160px) {
+  html {
+    font-size: 18px;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes ticker-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: ticker-marquee 30s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {

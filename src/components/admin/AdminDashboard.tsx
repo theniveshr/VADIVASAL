@@ -2,65 +2,67 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   BarChart3,
+  Bell,
   Boxes,
+  ChevronLeft,
+  ChevronRight,
   CreditCard,
+  FolderTree,
+  HelpCircle,
+  LineChart,
   LogOut,
+  Menu,
   Package,
   Plus,
+  Search,
   Settings,
+  Shield,
   ShoppingBag,
   Tag,
-  Trash2,
   Users,
-  Shield,
+  X,
 } from 'lucide-react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import type {
+  AdminLoginHistoryRecord,
+  AuditLogRecord,
+  Category,
   Coupon,
   InventoryTransaction,
+  NewsletterRecord,
   Order,
-  OrderStatus,
   PaymentRecord,
   Product,
+  ReturnRequestRecord,
   Role,
   SafeUser,
   StoreSettings,
+  SupportTicketRecord,
 } from '../../types';
-import { apiFetch, formatINR, setAdminToken } from '../../lib/api';
-
-type AdminTab =
-  | 'overview'
-  | 'products'
-  | 'orders'
-  | 'inventory'
-  | 'offers'
-  | 'customers'
-  | 'payments'
-  | 'settings'
-  | 'team';
-
-const ALL_STATUSES: OrderStatus[] = [
-  'Pending Payment',
-  'Payment Processing',
-  'Confirmed',
-  'Processing',
-  'Packed',
-  'Shipped',
-  'Out for Delivery',
-  'Delivered',
-  'Cancelled',
-  'Return Requested',
-  'Returned',
-  'Refunded',
-];
+import { apiFetch, setAdminToken } from '../../lib/api';
+import AdminOverviewSection from './AdminOverviewSection';
+import {
+  AdminCategoriesSection,
+  AdminInventorySection,
+  AdminOrdersSection,
+  AdminProductsSection,
+} from './AdminOrdersCatalogSections';
+import {
+  AdminAnalyticsSection,
+  AdminCustomersSection,
+  AdminNotificationsSection,
+  AdminOffersSection,
+  AdminPaymentsSection,
+  AdminSettingsSection,
+  AdminSupportSection,
+  AdminTeamSection,
+} from './AdminOperationsSections';
+import {
+  ROLE_META,
+  type AdminNotification,
+  type AdminTab,
+  type OverviewData,
+  type OverviewRange,
+} from './adminUtils';
 
 interface Props {
   onExitAdmin: () => void;
@@ -68,31 +70,23 @@ interface Props {
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
-interface OverviewData {
-  kpis: {
-    totalRevenue: number;
-    totalOrders: number;
-    totalCustomers: number;
-    totalProducts: number;
-    lowStockCount: number;
-    pendingOrders: number;
-    successfulPayments: number;
-    failedPayments: number;
-  };
-  recentOrders: Order[];
-  lowStockProducts: Product[];
-  charts: {
-    dailyRevenue: Array<{ date: string; revenue: number }>;
-    ordersByStatus: Array<{ status: string; count: number }>;
-    categoryPerformance: Array<{ category: string; revenue: number }>;
-  };
-}
-
 export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast }: Props) {
   const [checking, setChecking] = useState(true);
   const [setupRequired, setSetupRequired] = useState(false);
   const [admin, setAdmin] = useState<SafeUser | null>(null);
   const [tab, setTab] = useState<AdminTab>('overview');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [loadingTab, setLoadingTab] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [overviewRange, setOverviewRange] = useState<OverviewRange>('30d');
+
+  // Topbar popovers & quick actions
+  const [notifPopoverOpen, setNotifPopoverOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [openCreateProductModal, setOpenCreateProductModal] = useState(false);
+  const [openCreateCouponModal, setOpenCreateCouponModal] = useState(false);
 
   // Auth form
   const [authName, setAuthName] = useState('');
@@ -100,53 +94,27 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
 
-  // Data states
+  // Data stores
   const [overview, setOverview] = useState<OverviewData | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [returnsList, setReturnsList] = useState<ReturnRequestRecord[]>([]);
   const [invTx, setInvTx] = useState<InventoryTransaction[]>([]);
+  const [lowStockThreshold, setLowStockThreshold] = useState(5);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
-  const [customers, setCustomers] = useState<Array<SafeUser & { orderCount: number; totalSpent: number }>>([]);
+  const [customers, setCustomers] = useState<
+    Array<SafeUser & { orderCount: number; totalSpent: number; addressCount?: number }>
+  >([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [team, setTeam] = useState<SafeUser[]>([]);
-
-  // Quick product creation state
-  const [showAddProduct, setShowAddProduct] = useState(false);
-  const [newProd, setNewProd] = useState({
-    name: '',
-    brand: 'VADIVASAL Studio',
-    category: 'men' as 'men' | 'kids' | 'footwear',
-    subcategory: 'Casual Shirts',
-    sku: '',
-    regularPrice: 1299,
-    sellingPrice: 799,
-    description: 'Comfortable everyday apparel crafted for Indian climate.',
-    stock: 15,
-    image: '/src/assets/images/product_shirt_showcase_1798215828393.jpg',
-  });
-
-  // Quick coupon creation state
-  const [showAddCoupon, setShowAddCoupon] = useState(false);
-  const [newCoupon, setNewCoupon] = useState({
-    code: '',
-    title: '',
-    description: '',
-    type: 'special_price' as 'percentage' | 'fixed' | 'special_price',
-    value: 99,
-    minPurchase: 0,
-    requiresInstagramFollow: true,
-    requiresInstagramTagCount: 0,
-    terms: 'Limited stock campaign. Manual verification applies.',
-  });
-
-  // Team member form
-  const [newMember, setNewMember] = useState({
-    name: '',
-    email: '',
-    password: '',
-    role: 'order_manager' as Role,
-  });
+  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([]);
+  const [loginHistory, setLoginHistory] = useState<AdminLoginHistoryRecord[]>([]);
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [tickets, setTickets] = useState<SupportTicketRecord[]>([]);
+  const [newsletter, setNewsletter] = useState<NewsletterRecord[]>([]);
 
   const checkStatus = () => {
     setChecking(true);
@@ -162,53 +130,117 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
     checkStatus();
   }, []);
 
-  const loadTabData = async (currentTab: AdminTab) => {
+  const refreshNotifications = async () => {
     if (!admin) return;
     try {
+      const res = await apiFetch<{ notifications: AdminNotification[]; unreadCount: number }>(
+        '/api/admin/notifications',
+        { scope: 'admin' }
+      );
+      setNotifications(res.notifications);
+      setUnreadCount(res.unreadCount);
+    } catch {
+      // ignore background notification errors
+    }
+  };
+
+  const loadTabData = async (currentTab: AdminTab, rangeOverride = overviewRange) => {
+    if (!admin) return;
+    setLoadingTab(true);
+    try {
       if (currentTab === 'overview') {
-        const res = await apiFetch<OverviewData>('/api/admin/overview', { scope: 'admin' });
+        const res = await apiFetch<OverviewData>(`/api/admin/overview?range=${rangeOverride}`, { scope: 'admin' });
         setOverview(res);
-      } else if (currentTab === 'products') {
-        const res = await apiFetch<{ products: Product[] }>('/api/admin/products', { scope: 'admin' });
-        setProducts(res.products);
       } else if (currentTab === 'orders') {
-        const res = await apiFetch<{ orders: Order[] }>('/api/admin/orders', { scope: 'admin' });
-        setOrders(res.orders);
+        const [ordRes, retRes] = await Promise.all([
+          apiFetch<{ orders: Order[] }>('/api/admin/orders', { scope: 'admin' }),
+          apiFetch<{ returns: ReturnRequestRecord[] }>('/api/admin/returns', { scope: 'admin' }).catch(() => ({ returns: [] })),
+        ]);
+        setOrders(ordRes.orders);
+        setReturnsList(retRes.returns);
+      } else if (currentTab === 'products' || currentTab === 'categories') {
+        const [prRes, catRes] = await Promise.all([
+          apiFetch<{ products: Product[] }>('/api/admin/products', { scope: 'admin' }),
+          apiFetch<{ categories: Category[] }>('/api/admin/categories', { scope: 'admin' }),
+        ]);
+        setProducts(prRes.products);
+        setCategories(catRes.categories);
       } else if (currentTab === 'inventory') {
-        const res = await apiFetch<{ products: Product[]; transactions: InventoryTransaction[] }>('/api/admin/inventory', {
-          scope: 'admin',
-        });
+        const res = await apiFetch<{
+          products: Product[];
+          transactions: InventoryTransaction[];
+          lowStockThreshold?: number;
+        }>('/api/admin/inventory', { scope: 'admin' });
         setProducts(res.products);
         setInvTx(res.transactions);
+        if (res.lowStockThreshold) setLowStockThreshold(res.lowStockThreshold);
       } else if (currentTab === 'offers') {
-        const res = await apiFetch<{ coupons: Coupon[] }>('/api/admin/coupons', { scope: 'admin' });
-        setCoupons(res.coupons);
+        const [cpRes, prRes, catRes, ordRes] = await Promise.all([
+          apiFetch<{ coupons: Coupon[] }>('/api/admin/coupons', { scope: 'admin' }),
+          apiFetch<{ products: Product[] }>('/api/admin/products', { scope: 'admin' }),
+          apiFetch<{ categories: Category[] }>('/api/admin/categories', { scope: 'admin' }),
+          apiFetch<{ orders: Order[] }>('/api/admin/orders', { scope: 'admin' }).catch(() => ({ orders: [] })),
+        ]);
+        setCoupons(cpRes.coupons);
+        setProducts(prRes.products);
+        setCategories(catRes.categories);
+        setOrders(ordRes.orders);
       } else if (currentTab === 'customers') {
-        const res = await apiFetch<{ customers: Array<SafeUser & { orderCount: number; totalSpent: number }> }>(
-          '/api/admin/customers',
-          { scope: 'admin' }
-        );
+        const res = await apiFetch<{
+          customers: Array<SafeUser & { orderCount: number; totalSpent: number; addressCount?: number }>;
+        }>('/api/admin/customers', { scope: 'admin' });
         setCustomers(res.customers);
       } else if (currentTab === 'payments') {
-        const res = await apiFetch<{ payments: PaymentRecord[] }>('/api/admin/payments', { scope: 'admin' });
+        const res = await apiFetch<{ payments: PaymentRecord[]; returns?: ReturnRequestRecord[] }>(
+          '/api/admin/payments',
+          { scope: 'admin' }
+        );
         setPayments(res.payments);
+        setReturnsList(res.returns || []);
+      } else if (currentTab === 'analytics') {
+        const [ovRes, ordRes, cpRes] = await Promise.all([
+          apiFetch<OverviewData>(`/api/admin/overview?range=${rangeOverride}`, { scope: 'admin' }),
+          apiFetch<{ orders: Order[] }>('/api/admin/orders', { scope: 'admin' }).catch(() => ({ orders: [] })),
+          apiFetch<{ coupons: Coupon[] }>('/api/admin/coupons', { scope: 'admin' }),
+        ]);
+        setOverview(ovRes);
+        setOrders(ordRes.orders);
+        setCoupons(cpRes.coupons);
       } else if (currentTab === 'settings') {
         const res = await apiFetch<{ settings: StoreSettings }>('/api/admin/settings', { scope: 'admin' });
         setSettings(res.settings);
       } else if (currentTab === 'team' && admin.role === 'super_admin') {
-        const res = await apiFetch<{ team: SafeUser[] }>('/api/admin/team', { scope: 'admin' });
+        const res = await apiFetch<{
+          team: SafeUser[];
+          auditLogs: AuditLogRecord[];
+          loginHistory: AdminLoginHistoryRecord[];
+        }>('/api/admin/team', { scope: 'admin' });
         setTeam(res.team);
+        setAuditLogs(res.auditLogs || []);
+        setLoginHistory(res.loginHistory || []);
+      } else if (currentTab === 'notifications') {
+        await refreshNotifications();
+      } else if (currentTab === 'support') {
+        const res = await apiFetch<{ tickets: SupportTicketRecord[]; newsletter: NewsletterRecord[] }>(
+          '/api/admin/support',
+          { scope: 'admin' }
+        );
+        setTickets(res.tickets);
+        setNewsletter(res.newsletter);
       }
     } catch (err) {
       onToast(err instanceof Error ? err.message : 'Unable to load admin data.', 'error');
+    } finally {
+      setLoadingTab(false);
     }
   };
 
   useEffect(() => {
     if (admin) {
-      void loadTabData(tab);
+      void loadTabData(tab, overviewRange);
+      void refreshNotifications();
     }
-  }, [admin, tab]);
+  }, [admin, tab, overviewRange]);
 
   const handleAdminAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -244,1004 +276,542 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
     setAdmin(null);
   };
 
-  const handleCreateProduct = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleMarkNotificationsRead = async (ids: string[]) => {
     try {
-      const sizes = newProd.category === 'footwear' ? ['UK 7', 'UK 8', 'UK 9'] : newProd.category === 'kids' ? ['3-4Y', '5-6Y', '7-8Y'] : ['M', 'L', 'XL'];
-      await apiFetch('/api/admin/products', {
+      await apiFetch('/api/admin/notifications/read', {
         method: 'POST',
         scope: 'admin',
-        body: JSON.stringify({
-          name: newProd.name,
-          brand: newProd.brand,
-          category: newProd.category,
-          subcategory: newProd.subcategory,
-          sku: newProd.sku.toUpperCase(),
-          regularPrice: Number(newProd.regularPrice),
-          sellingPrice: Number(newProd.sellingPrice),
-          description: newProd.description,
-          images: [newProd.image],
-          status: 'active',
-          featured: true,
-          newArrival: true,
-          bestseller: false,
-          variants: sizes.map((s) => ({
-            size: s,
-            color: 'Signature',
-            colorHex: '#2B2B2E',
-            stock: Number(newProd.stock),
-            sku: `${newProd.sku.toUpperCase()}-${s.replace(/\s+/g, '')}`,
-          })),
-        }),
+        body: JSON.stringify({ ids }),
       });
-      setShowAddProduct(false);
-      setNewProd({ ...newProd, name: '', sku: '' });
-      onToast('Product added to catalog.', 'success');
-      void loadTabData('products');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Could not add product.', 'error');
-    }
-  };
-
-  const handleDeleteProduct = async (id: string) => {
-    try {
-      await apiFetch(`/api/admin/products/${id}`, { method: 'DELETE', scope: 'admin' });
-      onToast('Product deleted.', 'info');
-      void loadTabData('products');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Delete failed.', 'error');
-    }
-  };
-
-  const handleOrderStatus = async (orderId: string, orderStatus: OrderStatus, trackingNumber?: string, instagramVerified?: boolean) => {
-    try {
-      await apiFetch(`/api/admin/orders/${orderId}/status`, {
-        method: 'PATCH',
-        scope: 'admin',
-        body: JSON.stringify({ orderStatus, trackingNumber, instagramVerified }),
-      });
-      onToast(`Order updated to ${orderStatus}.`, 'success');
-      void loadTabData('orders');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Update failed.', 'error');
-    }
-  };
-
-  const handleAdjustStock = async (productId: string, variantId: string, newStock: number) => {
-    try {
-      await apiFetch('/api/admin/inventory/adjust', {
-        method: 'POST',
-        scope: 'admin',
-        body: JSON.stringify({ productId, variantId, newStock, reason: 'Manual admin stock update' }),
-      });
-      onToast('Stock adjusted.', 'success');
-      void loadTabData('inventory');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Stock adjustment failed.', 'error');
-    }
-  };
-
-  const handleCreateCoupon = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const start = new Date().toISOString();
-      const end = new Date(Date.now() + 30 * 86400_000).toISOString();
-      await apiFetch('/api/admin/coupons', {
-        method: 'POST',
-        scope: 'admin',
-        body: JSON.stringify({
-          ...newCoupon,
-          value: Number(newCoupon.value),
-          minPurchase: Number(newCoupon.minPurchase),
-          requiresInstagramTagCount: Number(newCoupon.requiresInstagramTagCount),
-          scope: 'all',
-          startDate: start,
-          endDate: end,
-          usageLimit: 200,
-          active: true,
-        }),
-      });
-      setShowAddCoupon(false);
-      setNewCoupon({ ...newCoupon, code: '', title: '', description: '' });
-      onToast('Offer campaign created.', 'success');
-      void loadTabData('offers');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Could not create offer.', 'error');
-    }
-  };
-
-  const handleToggleCoupon = async (c: Coupon) => {
-    try {
-      await apiFetch(`/api/admin/coupons/${c.id}`, {
-        method: 'PUT',
-        scope: 'admin',
-        body: JSON.stringify({ active: !c.active }),
-      });
-      void loadTabData('offers');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Update failed.', 'error');
-    }
-  };
-
-  const handleSaveSettings = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!settings) return;
-    try {
-      await apiFetch('/api/admin/settings', {
-        method: 'PUT',
-        scope: 'admin',
-        body: JSON.stringify(settings),
-      });
-      onSettingsUpdated();
-      onToast('Store settings saved.', 'success');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Save failed.', 'error');
-    }
-  };
-
-  const handleRefund = async (paymentId: string) => {
-    try {
-      await apiFetch(`/api/admin/payments/${paymentId}/refund`, { method: 'POST', scope: 'admin' });
-      onToast('Refund recorded.', 'success');
-      void loadTabData('payments');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Refund failed.', 'error');
-    }
-  };
-
-  const handleAddTeamMember = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      await apiFetch('/api/admin/team', {
-        method: 'POST',
-        scope: 'admin',
-        body: JSON.stringify(newMember),
-      });
-      setNewMember({ name: '', email: '', password: '', role: 'order_manager' });
-      onToast('Admin team member added.', 'success');
-      void loadTabData('team');
-    } catch (err) {
-      onToast(err instanceof Error ? err.message : 'Could not add team member.', 'error');
+      await refreshNotifications();
+    } catch {
+      // ignore
     }
   };
 
   if (checking) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F6F1] text-sm text-[#66635E]">
-        Loading admin console...
-      </div>
-    );
+    return <div className="flex min-h-screen items-center justify-center bg-[#F7F8FA] text-sm text-[#64748B]">Loading VADIVASAL Commerce Console...</div>;
   }
 
   if (!admin) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8F6F1] p-6">
-        <button
-          type="button"
-          onClick={onExitAdmin}
-          className="mb-8 inline-flex items-center gap-2 text-xs text-[#66635E] hover:text-[#171717]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Return to Storefront</span>
-        </button>
-
-        <div className="w-full max-w-md border border-[#E2DDD4] bg-white p-8">
-          <div className="text-xs font-medium text-[#E87532]">
-            {setupRequired ? 'First-Run Store Setup' : 'Admin Access'}
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F8FA] px-4 py-12 font-sans">
+        <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-8">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#356AE6]">VADIVASAL</p>
+              <h1 className="mt-1 text-2xl font-bold text-[#172B4D]">
+                {setupRequired ? 'Initialize Store Owner' : 'Commerce Console Sign In'}
+              </h1>
+            </div>
+            <Shield className="h-7 w-7 text-[#172B4D]" />
           </div>
-          <h1 className="mt-1 font-display text-3xl text-[#171717]">
-            {setupRequired ? 'Claim Admin Account' : 'Admin Sign In'}
-          </h1>
-          <p className="mt-2 text-xs leading-relaxed text-[#66635E]">
+          <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
             {setupRequired
-              ? 'No admin password is set yet. Create the Super Admin account now (locks itself permanently once created).'
-              : 'Sign in with your role-based admin credentials to manage inventory, offers, and orders.'}
+              ? 'Create the first Super Admin account to manage products, orders, inventory, and team permissions.'
+              : 'Sign in with your administrator or employee credentials.'}
           </p>
 
           {authError && (
-            <div className="mt-4 border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-800">{authError}</div>
+            <div className="mt-4 rounded-xl border border-[#DC4545]/30 bg-[#DC4545]/10 px-4 py-2.5 text-xs text-[#DC4545]">
+              {authError}
+            </div>
           )}
 
-          <form onSubmit={handleAdminAuth} className="mt-6 space-y-3.5">
+          <form onSubmit={handleAdminAuth} className="mt-6 space-y-4 text-xs">
             {setupRequired && (
-              <input
-                type="text"
-                required
-                placeholder="Store Owner Name"
-                value={authName}
-                onChange={(e) => setAuthName(e.target.value)}
-                className="h-11 w-full border border-[#E2DDD4] px-3 text-sm outline-none focus:border-[#171717]"
-              />
+              <div>
+                <label className="block font-semibold text-[#172B4D]">Full Name</label>
+                <input
+                  required
+                  value={authName}
+                  onChange={(e) => setAuthName(e.target.value)}
+                  placeholder="Store Owner"
+                  className="mt-1 h-11 w-full rounded-xl border border-[#E5E7EB] px-3.5 text-sm outline-none focus:border-[#356AE6]"
+                />
+              </div>
             )}
-            <input
-              type="email"
-              required
-              placeholder="Admin Email"
-              value={authEmail}
-              onChange={(e) => setAuthEmail(e.target.value)}
-              className="h-11 w-full border border-[#E2DDD4] px-3 text-sm outline-none focus:border-[#171717]"
-            />
-            <input
-              type="password"
-              required
-              minLength={setupRequired ? 8 : 1}
-              placeholder={setupRequired ? 'Choose strong password (8+ chars)' : 'Password'}
-              value={authPassword}
-              onChange={(e) => setAuthPassword(e.target.value)}
-              className="h-11 w-full border border-[#E2DDD4] px-3 text-sm outline-none focus:border-[#171717]"
-            />
+            <div>
+              <label className="block font-semibold text-[#172B4D]">Work Email</label>
+              <input
+                required
+                type="email"
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                placeholder="admin@vadivasal.store"
+                className="mt-1 h-11 w-full rounded-xl border border-[#E5E7EB] px-3.5 text-sm outline-none focus:border-[#356AE6]"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-[#172B4D]">Password</label>
+              <input
+                required
+                type="password"
+                minLength={setupRequired ? 8 : 1}
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+                placeholder={setupRequired ? 'Minimum 8 characters' : 'Enter password'}
+                className="mt-1 h-11 w-full rounded-xl border border-[#E5E7EB] px-3.5 text-sm outline-none focus:border-[#356AE6]"
+              />
+            </div>
             <button
               type="submit"
-              className="h-11 w-full bg-[#171717] text-sm font-medium text-white transition-colors hover:bg-[#E87532]"
+              className="h-11 w-full rounded-xl bg-[#172B4D] text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#356AE6]"
             >
-              {setupRequired ? 'Initialize Super Admin' : 'Sign In to Dashboard'}
+              {setupRequired ? 'Initialize Super Admin' : 'Sign In to Console'}
             </button>
           </form>
+
+          <button
+            type="button"
+            onClick={onExitAdmin}
+            className="mt-6 inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#172B4D]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to Storefront
+          </button>
         </div>
       </div>
     );
   }
 
-  const navItems: Array<{ id: AdminTab; label: string; icon: typeof BarChart3; roles?: Role[] }> = [
+  const navItems: Array<{
+    id: AdminTab;
+    label: string;
+    icon: typeof BarChart3;
+    roles?: Role[];
+    badge?: number;
+  }> = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
-    { id: 'orders', label: 'Orders', icon: Package, roles: ['super_admin', 'admin', 'order_manager'] },
-    { id: 'products', label: 'Products', icon: ShoppingBag },
+    { id: 'orders', label: 'Orders', icon: Package, roles: ['super_admin', 'admin', 'order_manager', 'support_executive', 'finance_manager'] },
+    { id: 'products', label: 'Products', icon: ShoppingBag, roles: ['super_admin', 'admin', 'inventory_manager'] },
+    { id: 'categories', label: 'Categories', icon: FolderTree, roles: ['super_admin', 'admin', 'marketing_manager'] },
     { id: 'inventory', label: 'Inventory', icon: Boxes, roles: ['super_admin', 'admin', 'inventory_manager'] },
-    { id: 'offers', label: 'Offers', icon: Tag },
-    { id: 'customers', label: 'Customers', icon: Users, roles: ['super_admin', 'admin', 'order_manager'] },
-    { id: 'payments', label: 'Payments', icon: CreditCard, roles: ['super_admin', 'admin', 'order_manager'] },
-    { id: 'settings', label: 'Settings', icon: Settings, roles: ['super_admin', 'admin'] },
-    { id: 'team', label: 'Team Roles', icon: Shield, roles: ['super_admin'] },
+    { id: 'offers', label: 'Offers & Coupons', icon: Tag, roles: ['super_admin', 'admin', 'marketing_manager'] },
+    { id: 'customers', label: 'Customers', icon: Users, roles: ['super_admin', 'admin', 'order_manager', 'support_executive', 'finance_manager'] },
+    { id: 'payments', label: 'Payments & Refunds', icon: CreditCard, roles: ['super_admin', 'admin', 'order_manager', 'finance_manager'] },
+    { id: 'analytics', label: 'Analytics & Reports', icon: LineChart, roles: ['super_admin', 'admin', 'marketing_manager', 'finance_manager'] },
+    { id: 'settings', label: 'Store Settings', icon: Settings, roles: ['super_admin', 'admin'] },
+    { id: 'team', label: 'Team & Roles', icon: Shield, roles: ['super_admin'] },
+    { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount || undefined },
+    { id: 'support', label: 'Support & Enquiries', icon: HelpCircle, roles: ['super_admin', 'admin', 'support_executive', 'order_manager'] },
   ];
 
   const allowedNav = navItems.filter((n) => !n.roles || n.roles.includes(admin.role));
+  const currentNavLabel = allowedNav.find((n) => n.id === tab)?.label || 'Overview';
+  const todayFormatted = new Date().toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+
+  const renderSidebar = (isMobile = false) => (
+    <div className="flex h-full flex-col bg-white text-[#172B4D]">
+      <div className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-4">
+        {(!sidebarCollapsed || isMobile) && (
+          <div className="min-w-0">
+            <div className="text-base font-extrabold tracking-[0.14em] text-[#172B4D]">VADIVASAL</div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#356AE6]">Commerce Console</div>
+          </div>
+        )}
+        {!isMobile && (
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((c) => !c)}
+            className="rounded-lg border border-[#E5E7EB] p-1.5 text-[#64748B] hover:text-[#172B4D]"
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {sidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          </button>
+        )}
+        {isMobile && (
+          <button type="button" onClick={() => setMobileNavOpen(false)} className="rounded-lg p-1.5 text-[#64748B]">
+            <X className="h-5 w-5" />
+          </button>
+        )}
+      </div>
+
+      <nav className="flex-1 space-y-1 overflow-y-auto p-3">
+        {allowedNav.map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setTab(item.id);
+                setMobileNavOpen(false);
+              }}
+              title={sidebarCollapsed && !isMobile ? item.label : undefined}
+              className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition-colors ${
+                active
+                  ? 'bg-[#172B4D] font-semibold text-white'
+                  : 'text-[#64748B] hover:bg-[#F7F8FA] hover:text-[#172B4D]'
+              }`}
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-[#64748B]'}`} />
+                {(!sidebarCollapsed || isMobile) && <span className="truncate">{item.label}</span>}
+              </span>
+              {(!sidebarCollapsed || isMobile) && item.badge !== undefined && (
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${active ? 'bg-[#356AE6] text-white' : 'bg-[#DC4545] text-white'}`}>
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="border-t border-[#E5E7EB] p-3">
+        {(!sidebarCollapsed || isMobile) ? (
+          <div className="rounded-xl bg-[#F7F8FA] p-3 text-xs">
+            <div className="truncate font-bold text-[#172B4D]">{admin.name}</div>
+            <div className="text-[11px] font-medium text-[#356AE6]">
+              {ROLE_META[admin.role as Exclude<Role, 'customer'>]?.label || admin.role}
+            </div>
+            <div className="mt-2.5 flex gap-2">
+              <button
+                type="button"
+                onClick={onExitAdmin}
+                className="flex-1 rounded-lg border border-[#E5E7EB] bg-white py-1.5 text-[11px] font-semibold text-[#172B4D] hover:border-[#356AE6]"
+              >
+                Storefront
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Sign out admin"
+                className="rounded-lg border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-[#DC4545] hover:bg-[#DC4545]/10"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleLogout}
+            title="Sign out"
+            className="flex w-full justify-center rounded-xl p-2 text-[#DC4545] hover:bg-[#DC4545]/10"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
 
   return (
-    <div className="flex min-h-screen bg-[#F5F4F0] text-[#171717]">
-      {/* Sidebar */}
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-[#E2DDD4] bg-[#171717] text-white md:flex">
-        <div className="border-b border-white/10 px-6 py-5">
-          <div className="font-display text-xl tracking-wide">VADIVASAL</div>
-          <div className="mt-0.5 text-xs text-white/60">Admin Workspace</div>
-        </div>
-        <nav className="flex-1 space-y-1 p-3">
-          {allowedNav.map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`flex w-full items-center gap-3 px-3 py-2.5 text-sm transition-colors ${
-                  active ? 'bg-[#E87532] font-medium text-white' : 'text-white/75 hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
-        <div className="space-y-2 border-t border-white/10 p-4 text-xs">
-          <div className="truncate font-medium">{admin.name}</div>
-          <div className="text-white/50">{admin.role.replace('_', ' ')}</div>
-          <div className="flex gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onExitAdmin}
-              className="flex-1 border border-white/20 py-1.5 text-center hover:bg-white/10"
-            >
-              Storefront
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="flex items-center justify-center border border-white/20 px-2.5 hover:bg-white/10"
-              aria-label="Sign out admin"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
+    <div className="flex min-h-screen bg-[#F7F8FA] font-sans text-[#172B4D]">
+      {/* Fixed Collapsible Desktop Sidebar */}
+      <aside className={`hidden shrink-0 border-r border-[#E5E7EB] bg-white transition-all duration-200 lg:block ${sidebarCollapsed ? 'w-[72px]' : 'w-64'}`}>
+        <div className="sticky top-0 h-screen">{renderSidebar(false)}</div>
       </aside>
 
-      {/* Main content */}
-      <div className="flex flex-1 flex-col overflow-x-hidden">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2DDD4] bg-white px-6 py-4">
-          <div className="text-sm text-[#66635E]">
-            Admin <span aria-hidden="true">/</span>{' '}
-            <span className="font-semibold capitalize text-[#171717]">{tab}</span>
-          </div>
-          <div className="flex items-center gap-3 md:hidden">
-            <select
-              value={tab}
-              onChange={(e) => setTab(e.target.value as AdminTab)}
-              className="border border-[#E2DDD4] px-2 py-1 text-xs"
+      {/* Mobile Drawer */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="fixed inset-0 bg-black/45" onClick={() => setMobileNavOpen(false)} />
+          <div className="relative z-10 h-full w-72 border-r border-[#E5E7EB] bg-white">{renderSidebar(true)}</div>
+        </div>
+      )}
+
+      {/* Main Content Shell */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Header */}
+        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] bg-white px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E5E7EB] text-[#172B4D] lg:hidden"
+              aria-label="Open admin menu"
             >
-              {allowedNav.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.label}
-                </option>
-              ))}
-            </select>
-            <button type="button" onClick={onExitAdmin} className="text-xs underline">
-              Store
+              <Menu className="h-4 w-4" />
             </button>
+            <div>
+              <div className="text-[11px] font-medium text-[#64748B]">
+                VADIVASAL <span className="mx-1">/</span> <span className="text-[#172B4D]">{currentNavLabel}</span>
+              </div>
+            </div>
           </div>
-          <div className="hidden text-xs text-[#66635E] md:block">
-            {admin.email} · {admin.role.replace('_', ' ')}
+
+          <div className="flex flex-1 items-center justify-end gap-2.5 sm:gap-3">
+            {/* Global Search */}
+            <div className="relative hidden w-full max-w-xs md:block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+              <input
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                placeholder="Quick filter orders, products, customers..."
+                className="h-9 w-full rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] pl-8 pr-3 text-xs outline-none focus:border-[#356AE6]"
+              />
+            </div>
+
+            <span className="hidden text-xs font-medium text-[#64748B] xl:inline">{todayFormatted}</span>
+
+            {/* Quick Create Menu */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickAddOpen((o) => !o);
+                  setNotifPopoverOpen(false);
+                  setProfileMenuOpen(false);
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#356AE6] px-3 text-xs font-semibold text-white hover:bg-[#172B4D]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Quick Create</span>
+              </button>
+              {quickAddOpen && (
+                <div className="absolute right-0 mt-2 w-44 rounded-xl border border-[#E5E7EB] bg-white py-1.5 text-xs shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      setTab('products');
+                      setOpenCreateProductModal(true);
+                    }}
+                    className="block w-full px-4 py-2 text-left font-medium text-[#172B4D] hover:bg-[#F7F8FA]"
+                  >
+                    + Add Product
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickAddOpen(false);
+                      setTab('offers');
+                      setOpenCreateCouponModal(true);
+                    }}
+                    className="block w-full px-4 py-2 text-left font-medium text-[#172B4D] hover:bg-[#F7F8FA]"
+                  >
+                    + Create Coupon
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Notification Bell */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifPopoverOpen((o) => !o);
+                  setQuickAddOpen(false);
+                  setProfileMenuOpen(false);
+                }}
+                aria-label="Notifications"
+                className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7EB] bg-white text-[#172B4D] hover:border-[#356AE6]"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#DC4545] px-1 text-[10px] font-bold text-white">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+              {notifPopoverOpen && (
+                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-[#E5E7EB] bg-white p-3 text-xs shadow-lg">
+                  <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-2">
+                    <span className="font-bold text-[#172B4D]">Store Alerts ({unreadCount})</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNotifPopoverOpen(false);
+                        setTab('notifications');
+                      }}
+                      className="font-semibold text-[#356AE6] hover:underline"
+                    >
+                      View All
+                    </button>
+                  </div>
+                  <div className="mt-2 max-h-60 divide-y divide-[#F1F5F9] overflow-y-auto">
+                    {notifications.slice(0, 5).map((n) => (
+                      <button
+                        key={n.id}
+                        type="button"
+                        onClick={() => {
+                          setNotifPopoverOpen(false);
+                          if (!n.read) void handleMarkNotificationsRead([n.id]);
+                          setTab(n.targetTab);
+                        }}
+                        className="block w-full py-2 text-left hover:bg-[#F7F8FA]"
+                      >
+                        <div className="font-semibold text-[#172B4D]">{n.title}</div>
+                        <div className="text-[11px] text-[#64748B]">{n.detail}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Admin Profile Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileMenuOpen((o) => !o);
+                  setNotifPopoverOpen(false);
+                  setQuickAddOpen(false);
+                }}
+                className="flex h-9 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-2.5 text-xs font-semibold text-[#172B4D]"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#172B4D] text-[10px] font-bold text-white">
+                  {admin.name.slice(0, 2).toUpperCase()}
+                </span>
+                <span className="hidden sm:inline">{admin.name}</span>
+              </button>
+              {profileMenuOpen && (
+                <div className="absolute right-0 mt-2 w-48 rounded-xl border border-[#E5E7EB] bg-white py-2 text-xs shadow-lg">
+                  <div className="border-b border-[#F1F5F9] px-4 pb-2">
+                    <div className="font-bold text-[#172B4D]">{admin.name}</div>
+                    <div className="text-[11px] text-[#356AE6]">{ROLE_META[admin.role as Exclude<Role, 'customer'>]?.label}</div>
+                  </div>
+                  <button type="button" onClick={onExitAdmin} className="block w-full px-4 py-2 text-left hover:bg-[#F7F8FA]">View Storefront</button>
+                  <button type="button" onClick={handleLogout} className="block w-full px-4 py-2 text-left text-[#DC4545] hover:bg-[#F7F8FA]">Sign Out</button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
-        <main className="flex-1 p-6">
-          {/* OVERVIEW */}
+        {/* Body */}
+        <main className="flex-1 p-4 sm:p-6 md:p-8">
+          {loadingTab && (
+            <div className="mb-4 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs text-[#64748B]">
+              Syncing live store data...
+            </div>
+          )}
+
           {tab === 'overview' && overview && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                {[
-                  { label: 'Verified Revenue', value: formatINR(overview.kpis.totalRevenue) },
-                  { label: 'Total Orders', value: String(overview.kpis.totalOrders) },
-                  { label: 'Pending Orders', value: String(overview.kpis.pendingOrders) },
-                  { label: 'Total Products', value: String(overview.kpis.totalProducts) },
-                  { label: 'Low Stock Items', value: String(overview.kpis.lowStockCount) },
-                  { label: 'Registered Customers', value: String(overview.kpis.totalCustomers) },
-                  { label: 'Successful Payments', value: String(overview.kpis.successfulPayments) },
-                  { label: 'Failed Payments', value: String(overview.kpis.failedPayments) },
-                ].map((k) => (
-                  <div key={k.label} className="border border-[#E2DDD4] bg-white p-5">
-                    <div className="text-xs text-[#66635E]">{k.label}</div>
-                    <div className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[#171717]">{k.value}</div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid gap-6 lg:grid-cols-2">
-                <div className="border border-[#E2DDD4] bg-white p-5">
-                  <h2 className="text-sm font-semibold text-[#171717]">Daily Revenue (INR)</h2>
-                  <div className="mt-4 h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={overview.charts.dailyRevenue}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#EFECE6" />
-                        <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                        <YAxis tick={{ fontSize: 11 }} />
-                        <Tooltip formatter={(val) => formatINR(Number(val))} />
-                        <Bar dataKey="revenue" fill="#171717" />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                <div className="border border-[#E2DDD4] bg-white p-5">
-                  <h2 className="text-sm font-semibold text-[#171717]">Category Performance (INR)</h2>
-                  <div className="mt-4 h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={overview.charts.categoryPerformance}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#EFECE6" />
-                        <XAxis dataKey="category" tick={{ fontSize: 12 }} />
-                        <YAxis tick={{ fontSize: 11 }} />
-                        <Tooltip formatter={(val) => formatINR(Number(val))} />
-                        <Bar dataKey="revenue" fill="#E87532" />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-              </div>
-
-              <div className="border border-[#E2DDD4] bg-white">
-                <div className="border-b border-[#E2DDD4] px-5 py-4 text-sm font-semibold">Recent Orders</div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#E2DDD4] bg-[#F8F6F1] text-[#66635E]">
-                      <tr>
-                        <th className="px-4 py-3">Order ID</th>
-                        <th className="px-4 py-3">Customer</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Payment</th>
-                        <th className="px-4 py-3 text-right">Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#EFECE6]">
-                      {overview.recentOrders.map((o) => (
-                        <tr key={o.id} className="hover:bg-[#F8F6F1]">
-                          <td className="px-4 py-3 font-mono font-medium">{o.orderNumber}</td>
-                          <td className="px-4 py-3">{o.customerName}</td>
-                          <td className="px-4 py-3">{o.orderStatus}</td>
-                          <td className="px-4 py-3 capitalize">{o.paymentStatus}</td>
-                          <td className="px-4 py-3 text-right font-mono tabular-nums">{formatINR(o.totalAmount)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
+            <AdminOverviewSection
+              overview={overview}
+              range={overviewRange}
+              onChangeRange={(r) => setOverviewRange(r)}
+              onNavigateTab={(t) => setTab(t)}
+            />
           )}
 
-          {/* PRODUCTS */}
-          {tab === 'products' && (
-            <div className="space-y-5">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-2xl">Product Catalog</h2>
-                <button
-                  type="button"
-                  onClick={() => setShowAddProduct((s) => !s)}
-                  className="inline-flex items-center gap-2 bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-[#E87532]"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>Add Product</span>
-                </button>
-              </div>
-
-              {showAddProduct && (
-                <form onSubmit={handleCreateProduct} className="grid gap-3 border border-[#E2DDD4] bg-white p-5 sm:grid-cols-3">
-                  <input
-                    required
-                    placeholder="Product Name"
-                    value={newProd.name}
-                    onChange={(e) => setNewProd({ ...newProd, name: e.target.value })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                  />
-                  <input
-                    required
-                    placeholder="SKU (e.g. VDV-SH-99)"
-                    value={newProd.sku}
-                    onChange={(e) => setNewProd({ ...newProd, sku: e.target.value })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                  />
-                  <select
-                    value={newProd.category}
-                    onChange={(e) => setNewProd({ ...newProd, category: e.target.value as 'men' | 'kids' | 'footwear' })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                  >
-                    <option value="men">Men's Wear</option>
-                    <option value="kids">Kids' Wear</option>
-                    <option value="footwear">Footwear</option>
-                  </select>
-                  <input
-                    required
-                    placeholder="Subcategory"
-                    value={newProd.subcategory}
-                    onChange={(e) => setNewProd({ ...newProd, subcategory: e.target.value })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                  />
-                  <input
-                    required
-                    type="number"
-                    placeholder="MRP"
-                    value={newProd.regularPrice}
-                    onChange={(e) => setNewProd({ ...newProd, regularPrice: Number(e.target.value) })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                  />
-                  <input
-                    required
-                    type="number"
-                    placeholder="Selling Price"
-                    value={newProd.sellingPrice}
-                    onChange={(e) => setNewProd({ ...newProd, sellingPrice: Number(e.target.value) })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                  />
-                  <input
-                    required
-                    type="number"
-                    placeholder="Initial Stock per Size"
-                    value={newProd.stock}
-                    onChange={(e) => setNewProd({ ...newProd, stock: Number(e.target.value) })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                  />
-                  <select
-                    value={newProd.image}
-                    onChange={(e) => setNewProd({ ...newProd, image: e.target.value })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs sm:col-span-2"
-                  >
-                    <option value="/src/assets/images/product_shirt_showcase_1798215828393.jpg">Studio Shirts Image</option>
-                    <option value="/src/assets/images/product_denim_trousers_1798215830405.jpg">Denim & Trousers Image</option>
-                    <option value="/src/assets/images/category_kids_wear_1798215827404.jpg">Kids Wear Image</option>
-                    <option value="/src/assets/images/category_footwear_1798215826264.jpg">Footwear Image</option>
-                  </select>
-                  <button type="submit" className="h-10 bg-[#E87532] text-xs font-medium text-white hover:bg-[#C95F20]">
-                    Save Product
-                  </button>
-                </form>
-              )}
-
-              <div className="overflow-x-auto border border-[#E2DDD4] bg-white">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E2DDD4] bg-[#F8F6F1] text-[#66635E]">
-                    <tr>
-                      <th className="px-4 py-3">SKU</th>
-                      <th className="px-4 py-3">Product</th>
-                      <th className="px-4 py-3">Department</th>
-                      <th className="px-4 py-3 text-right">Price</th>
-                      <th className="px-4 py-3 text-right">Stock</th>
-                      <th className="px-4 py-3 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EFECE6]">
-                    {products.map((p) => (
-                      <tr key={p.id} className="hover:bg-[#F8F6F1]">
-                        <td className="px-4 py-3 font-mono">{p.sku}</td>
-                        <td className="px-4 py-3 font-medium">{p.name}</td>
-                        <td className="px-4 py-3 capitalize">{p.category} · {p.subcategory}</td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums">{formatINR(p.sellingPrice)}</td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums">
-                          {p.variants.reduce((s, v) => s + v.stock, 0)}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteProduct(p.id)}
-                            className="text-red-700 hover:underline"
-                            aria-label="Delete product"
-                          >
-                            <Trash2 className="inline h-4 w-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* ORDERS */}
           {tab === 'orders' && (
-            <div className="space-y-4">
-              <h2 className="font-display text-2xl">Order Management</h2>
-              <div className="overflow-x-auto border border-[#E2DDD4] bg-white">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E2DDD4] bg-[#F8F6F1] text-[#66635E]">
-                    <tr>
-                      <th className="px-4 py-3">Order ID</th>
-                      <th className="px-4 py-3">Customer</th>
-                      <th className="px-4 py-3">Total</th>
-                      <th className="px-4 py-3">Payment</th>
-                      <th className="px-4 py-3">Instagram Offer</th>
-                      <th className="px-4 py-3">Update Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EFECE6]">
-                    {orders.map((o) => (
-                      <tr key={o.id}>
-                        <td className="px-4 py-3 font-mono font-medium">{o.orderNumber}</td>
-                        <td className="px-4 py-3">
-                          <div>{o.customerName}</div>
-                          <div className="text-[#66635E]">{o.customerMobile}</div>
-                        </td>
-                        <td className="px-4 py-3 font-mono tabular-nums">{formatINR(o.totalAmount)}</td>
-                        <td className="px-4 py-3 capitalize">{o.paymentStatus}</td>
-                        <td className="px-4 py-3">
-                          {o.instagramHandleSubmitted ? (
-                            <div className="space-y-1">
-                              <div className="font-mono text-[#C95F20]">{o.instagramHandleSubmitted}</div>
-                              <button
-                                type="button"
-                                onClick={() => handleOrderStatus(o.id, o.orderStatus, o.trackingNumber, !o.instagramVerified)}
-                                className="underline"
-                              >
-                                {o.instagramVerified ? 'Verified' : 'Mark Verified'}
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-[#66635E]">—</span>
-                          )}
-                        </td>
-                        <td className="px-4 py-3">
-                          <select
-                            value={o.orderStatus}
-                            onChange={(e) => handleOrderStatus(o.id, e.target.value as OrderStatus, o.trackingNumber)}
-                            className="border border-[#E2DDD4] bg-white px-2 py-1.5 text-xs"
-                          >
-                            {ALL_STATUSES.map((st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <AdminOrdersSection
+              orders={orders}
+              returnsList={returnsList}
+              globalSearch={globalSearch}
+              onRefresh={() => void loadTabData('orders')}
+              onToast={onToast}
+            />
           )}
 
-          {/* INVENTORY */}
+          {tab === 'products' && (
+            <AdminProductsSection
+              products={products}
+              categories={categories}
+              globalSearch={globalSearch}
+              role={admin.role}
+              openCreateExternal={openCreateProductModal}
+              onConsumeOpenCreate={() => setOpenCreateProductModal(false)}
+              onRefresh={() => void loadTabData('products')}
+              onToast={onToast}
+            />
+          )}
+
+          {tab === 'categories' && (
+            <AdminCategoriesSection
+              categories={categories}
+              products={products}
+              onRefresh={() => void loadTabData('categories')}
+              onToast={onToast}
+            />
+          )}
+
           {tab === 'inventory' && (
-            <div className="space-y-6">
-              <h2 className="font-display text-2xl">Inventory Control</h2>
-              <div className="overflow-x-auto border border-[#E2DDD4] bg-white">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E2DDD4] bg-[#F8F6F1] text-[#66635E]">
-                    <tr>
-                      <th className="px-4 py-3">Product</th>
-                      <th className="px-4 py-3">Variant SKU</th>
-                      <th className="px-4 py-3">Size / Color</th>
-                      <th className="px-4 py-3 text-right">Stock</th>
-                      <th className="px-4 py-3 text-right">Adjust</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EFECE6]">
-                    {products.slice(0, 10).flatMap((p) =>
-                      p.variants.slice(0, 3).map((v) => (
-                        <tr key={v.id} className={v.stock <= 5 ? 'bg-amber-50/60' : ''}>
-                          <td className="px-4 py-2.5">{p.name}</td>
-                          <td className="px-4 py-2.5 font-mono">{v.sku}</td>
-                          <td className="px-4 py-2.5">{v.size} · {v.color}</td>
-                          <td className="px-4 py-2.5 text-right font-mono tabular-nums font-semibold">{v.stock}</td>
-                          <td className="px-4 py-2.5 text-right">
-                            <button
-                              type="button"
-                              onClick={() => handleAdjustStock(p.id, v.id, v.stock + 5)}
-                              className="border border-[#171717] px-2.5 py-1 text-[11px] hover:bg-[#171717] hover:text-white"
-                            >
-                              +5 Units
-                            </button>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="border border-[#E2DDD4] bg-white">
-                <div className="border-b border-[#E2DDD4] px-4 py-3 text-xs font-semibold">Recent Stock Movements</div>
-                <div className="divide-y divide-[#EFECE6] text-xs">
-                  {invTx.slice(0, 12).map((tx) => (
-                    <div key={tx.id} className="flex flex-wrap justify-between gap-2 px-4 py-2.5">
-                      <span>
-                        <span className="font-mono">{tx.sku}</span> · {tx.reason}
-                      </span>
-                      <span className="font-mono tabular-nums">
-                        {tx.previousStock} → {tx.newStock} ({tx.change >= 0 ? `+${tx.change}` : tx.change})
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <AdminInventorySection
+              products={products}
+              transactions={invTx}
+              lowStockThreshold={lowStockThreshold}
+              onRefresh={() => void loadTabData('inventory')}
+              onToast={onToast}
+            />
           )}
 
-          {/* OFFERS */}
           {tab === 'offers' && (
-            <div className="space-y-5">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-2xl">Promotional Campaigns & Coupons</h2>
-                <button
-                  type="button"
-                  onClick={() => setShowAddCoupon((s) => !s)}
-                  className="inline-flex items-center gap-2 bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-[#E87532]"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>New Campaign</span>
-                </button>
-              </div>
-
-              {showAddCoupon && (
-                <form onSubmit={handleCreateCoupon} className="grid gap-3 border border-[#E2DDD4] bg-white p-5 sm:grid-cols-3">
-                  <input
-                    required
-                    placeholder="Code (e.g. FESTIVE15)"
-                    value={newCoupon.code}
-                    onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value.toUpperCase() })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                  />
-                  <input
-                    required
-                    placeholder="Campaign Title"
-                    value={newCoupon.title}
-                    onChange={(e) => setNewCoupon({ ...newCoupon, title: e.target.value })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                  />
-                  <select
-                    value={newCoupon.type}
-                    onChange={(e) => setNewCoupon({ ...newCoupon, type: e.target.value as 'percentage' | 'fixed' | 'special_price' })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                  >
-                    <option value="special_price">Special Offer Price (₹)</option>
-                    <option value="percentage">Percentage Off (%)</option>
-                    <option value="fixed">Fixed Discount (₹)</option>
-                  </select>
-                  <input
-                    required
-                    type="number"
-                    placeholder="Value"
-                    value={newCoupon.value}
-                    onChange={(e) => setNewCoupon({ ...newCoupon, value: Number(e.target.value) })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                  />
-                  <input
-                    required
-                    placeholder="Description"
-                    value={newCoupon.description}
-                    onChange={(e) => setNewCoupon({ ...newCoupon, description: e.target.value })}
-                    className="h-10 border border-[#E2DDD4] px-3 text-xs sm:col-span-2"
-                  />
-                  <label className="flex items-center gap-2 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={newCoupon.requiresInstagramFollow}
-                      onChange={(e) => setNewCoupon({ ...newCoupon, requiresInstagramFollow: e.target.checked })}
-                    />
-                    <span>Requires Instagram Follow (Manual)</span>
-                  </label>
-                  <button type="submit" className="h-10 bg-[#E87532] text-xs font-medium text-white hover:bg-[#C95F20]">
-                    Save Campaign
-                  </button>
-                </form>
-              )}
-
-              <div className="grid gap-4 md:grid-cols-2">
-                {coupons.map((c) => (
-                  <div key={c.id} className="border border-[#E2DDD4] bg-white p-5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="font-mono text-sm font-semibold text-[#C95F20]">{c.code}</div>
-                        <h3 className="mt-1 font-medium text-[#171717]">{c.title}</h3>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleCoupon(c)}
-                        className={`border px-3 py-1 text-xs ${
-                          c.active ? 'border-emerald-700 text-emerald-800' : 'border-[#E2DDD4] text-[#66635E]'
-                        }`}
-                      >
-                        {c.active ? 'Active' : 'Paused'}
-                      </button>
-                    </div>
-                    <p className="mt-2 text-xs text-[#66635E]">{c.terms}</p>
-                    <div className="mt-3 text-xs tabular-nums text-[#66635E]">
-                      Used: {c.usedCount} / {c.usageLimit}
-                      {c.requiresInstagramFollow && ' · Manual Instagram verification required'}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <AdminOffersSection
+              coupons={coupons}
+              orders={orders}
+              products={products}
+              categories={categories}
+              openCreateExternal={openCreateCouponModal}
+              onConsumeOpenCreate={() => setOpenCreateCouponModal(false)}
+              onRefresh={() => void loadTabData('offers')}
+              onToast={onToast}
+            />
           )}
 
-          {/* CUSTOMERS */}
           {tab === 'customers' && (
-            <div className="space-y-4">
-              <h2 className="font-display text-2xl">Customers</h2>
-              <div className="overflow-x-auto border border-[#E2DDD4] bg-white">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E2DDD4] bg-[#F8F6F1] text-[#66635E]">
-                    <tr>
-                      <th className="px-4 py-3">Name</th>
-                      <th className="px-4 py-3">Email</th>
-                      <th className="px-4 py-3">Mobile</th>
-                      <th className="px-4 py-3 text-right">Orders</th>
-                      <th className="px-4 py-3 text-right">Total Spent</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EFECE6]">
-                    {customers.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="px-4 py-8 text-center text-[#66635E]">
-                          No registered customer accounts yet.
-                        </td>
-                      </tr>
-                    ) : (
-                      customers.map((c) => (
-                        <tr key={c.id}>
-                          <td className="px-4 py-3 font-medium">{c.name}</td>
-                          <td className="px-4 py-3">{c.email}</td>
-                          <td className="px-4 py-3 font-mono">{c.mobile}</td>
-                          <td className="px-4 py-3 text-right tabular-nums">{c.orderCount}</td>
-                          <td className="px-4 py-3 text-right font-mono tabular-nums">{formatINR(c.totalSpent)}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <AdminCustomersSection
+              customers={customers}
+              globalSearch={globalSearch}
+              onRefresh={() => void loadTabData('customers')}
+              onToast={onToast}
+            />
           )}
 
-          {/* PAYMENTS */}
           {tab === 'payments' && (
-            <div className="space-y-4">
-              <h2 className="font-display text-2xl">Payment Transactions</h2>
-              <div className="overflow-x-auto border border-[#E2DDD4] bg-white">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[#E2DDD4] bg-[#F8F6F1] text-[#66635E]">
-                    <tr>
-                      <th className="px-4 py-3">Order</th>
-                      <th className="px-4 py-3">Razorpay Payment ID</th>
-                      <th className="px-4 py-3">Mode</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3 text-right">Amount</th>
-                      <th className="px-4 py-3 text-right">Refund</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EFECE6]">
-                    {payments.map((p) => (
-                      <tr key={p.id}>
-                        <td className="px-4 py-3 font-mono">{p.orderNumber}</td>
-                        <td className="px-4 py-3 font-mono">{p.razorpayPaymentId || '—'}</td>
-                        <td className="px-4 py-3">{p.mode}</td>
-                        <td className="px-4 py-3 capitalize">{p.status}</td>
-                        <td className="px-4 py-3 text-right font-mono tabular-nums">{formatINR(p.amount)}</td>
-                        <td className="px-4 py-3 text-right">
-                          {p.status === 'paid' && (
-                            <button
-                              type="button"
-                              onClick={() => handleRefund(p.id)}
-                              className="text-xs underline hover:text-[#E87532]"
-                            >
-                              Record Refund
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            <AdminPaymentsSection
+              payments={payments}
+              returnsList={returnsList}
+              role={admin.role}
+              onRefresh={() => void loadTabData('payments')}
+              onToast={onToast}
+            />
           )}
 
-          {/* STORE SETTINGS */}
+          {tab === 'analytics' && (
+            <AdminAnalyticsSection overview={overview} orders={orders} coupons={coupons} />
+          )}
+
           {tab === 'settings' && settings && (
-            <form onSubmit={handleSaveSettings} className="max-w-3xl space-y-5 border border-[#E2DDD4] bg-white p-6">
-              <h2 className="font-display text-2xl">Store & Delivery Settings</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="text-xs text-[#66635E]">Store Name</label>
-                  <input
-                    value={settings.storeName}
-                    onChange={(e) => setSettings({ ...settings, storeName: e.target.value })}
-                    className="mt-1 h-10 w-full border border-[#E2DDD4] px-3 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-[#66635E]">Tamil Store Name</label>
-                  <input
-                    value={settings.storeNameTa}
-                    onChange={(e) => setSettings({ ...settings, storeNameTa: e.target.value })}
-                    className="mt-1 h-10 w-full border border-[#E2DDD4] px-3 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-[#66635E]">Instagram Handle</label>
-                  <input
-                    value={settings.instagramHandle}
-                    onChange={(e) => setSettings({ ...settings, instagramHandle: e.target.value })}
-                    className="mt-1 h-10 w-full border border-[#E2DDD4] px-3 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-[#66635E]">WhatsApp Number</label>
-                  <input
-                    value={settings.whatsappNumber}
-                    onChange={(e) => setSettings({ ...settings, whatsappNumber: e.target.value })}
-                    className="mt-1 h-10 w-full border border-[#E2DDD4] px-3 text-sm"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-xs text-[#66635E]">Announcement Bar Text</label>
-                  <input
-                    value={settings.announcementBar}
-                    onChange={(e) => setSettings({ ...settings, announcementBar: e.target.value })}
-                    className="mt-1 h-10 w-full border border-[#E2DDD4] px-3 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-[#66635E]">Free Shipping Threshold (₹)</label>
-                  <input
-                    type="number"
-                    value={settings.freeShippingThreshold}
-                    onChange={(e) => setSettings({ ...settings, freeShippingThreshold: Number(e.target.value) })}
-                    className="mt-1 h-10 w-full border border-[#E2DDD4] px-3 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-[#66635E]">Standard Shipping Charge (₹)</label>
-                  <input
-                    type="number"
-                    value={settings.standardShippingCharge}
-                    onChange={(e) => setSettings({ ...settings, standardShippingCharge: Number(e.target.value) })}
-                    className="mt-1 h-10 w-full border border-[#E2DDD4] px-3 text-sm"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="text-xs text-[#66635E]">Serviceable PIN Codes (comma-separated)</label>
-                  <input
-                    value={settings.serviceablePincodes.join(', ')}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        serviceablePincodes: e.target.value
-                          .split(',')
-                          .map((s) => s.trim())
-                          .filter(Boolean),
-                      })
-                    }
-                    className="mt-1 h-10 w-full border border-[#E2DDD4] px-3 font-mono text-xs"
-                  />
-                </div>
-                <label className="flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={settings.codEnabled}
-                    onChange={(e) => setSettings({ ...settings, codEnabled: e.target.checked })}
-                  />
-                  <span>Enable Cash on Delivery (COD)</span>
-                </label>
-                <label className="flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={settings.pickupEnabled}
-                    onChange={(e) => setSettings({ ...settings, pickupEnabled: e.target.checked })}
-                  />
-                  <span>Enable In-Store Pickup</span>
-                </label>
-              </div>
-              <button type="submit" className="h-11 bg-[#171717] px-6 text-sm font-medium text-white hover:bg-[#E87532]">
-                Save Store Settings
-              </button>
-            </form>
+            <AdminSettingsSection
+              settings={settings}
+              role={admin.role}
+              onSettingsUpdated={() => {
+                onSettingsUpdated();
+                void loadTabData('settings');
+              }}
+              onToast={onToast}
+            />
           )}
 
-          {/* TEAM ROLES */}
           {tab === 'team' && admin.role === 'super_admin' && (
-            <div className="space-y-6">
-              <h2 className="font-display text-2xl">Admin Team & Roles</h2>
-              <form onSubmit={handleAddTeamMember} className="grid gap-3 border border-[#E2DDD4] bg-white p-5 sm:grid-cols-4">
-                <input
-                  required
-                  placeholder="Name"
-                  value={newMember.name}
-                  onChange={(e) => setNewMember({ ...newMember, name: e.target.value })}
-                  className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                />
-                <input
-                  required
-                  type="email"
-                  placeholder="Email"
-                  value={newMember.email}
-                  onChange={(e) => setNewMember({ ...newMember, email: e.target.value })}
-                  className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                />
-                <input
-                  required
-                  type="password"
-                  minLength={8}
-                  placeholder="Password (8+ chars)"
-                  value={newMember.password}
-                  onChange={(e) => setNewMember({ ...newMember, password: e.target.value })}
-                  className="h-10 border border-[#E2DDD4] px-3 text-xs"
-                />
-                <div className="flex gap-2">
-                  <select
-                    value={newMember.role}
-                    onChange={(e) => setNewMember({ ...newMember, role: e.target.value as Role })}
-                    className="h-10 flex-1 border border-[#E2DDD4] px-2 text-xs"
-                  >
-                    <option value="admin">Admin</option>
-                    <option value="order_manager">Order Manager</option>
-                    <option value="inventory_manager">Inventory Manager</option>
-                  </select>
-                  <button type="submit" className="bg-[#171717] px-4 text-xs text-white hover:bg-[#E87532]">
-                    Add
-                  </button>
-                </div>
-              </form>
-              <div className="border border-[#E2DDD4] bg-white divide-y divide-[#EFECE6] text-xs">
-                {team.map((m) => (
-                  <div key={m.id} className="flex items-center justify-between px-5 py-3">
-                    <div>
-                      <span className="font-medium">{m.name}</span> · {m.email}
-                    </div>
-                    <span className="capitalize text-[#66635E]">{m.role.replace('_', ' ')}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <AdminTeamSection
+              team={team}
+              auditLogs={auditLogs}
+              loginHistory={loginHistory}
+              currentAdminId={admin.id}
+              onRefresh={() => void loadTabData('team')}
+              onToast={onToast}
+            />
+          )}
+
+          {tab === 'notifications' && (
+            <AdminNotificationsSection
+              notifications={notifications}
+              onMarkRead={(ids) => void handleMarkNotificationsRead(ids)}
+              onNavigateTab={(t) => setTab(t)}
+            />
+          )}
+
+          {tab === 'support' && (
+            <AdminSupportSection
+              tickets={tickets}
+              newsletter={newsletter}
+              onRefresh={() => void loadTabData('support')}
+              onToast={onToast}
+            />
           )}
         </main>
       </div>

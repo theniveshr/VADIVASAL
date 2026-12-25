@@ -18,6 +18,7 @@ export interface SessionPayload {
   role: Role;
   exp: number; // unix seconds
   scope: 'customer' | 'admin';
+  tokenVersion?: number;
 }
 
 export function hashPassword(password: string): string {
@@ -127,5 +128,13 @@ export function verifyCsrfOrigin(req: Request): boolean {
 }
 
 export function isAdminRole(role: Role): boolean {
-  return role === 'super_admin' || role === 'admin' || role === 'order_manager' || role === 'inventory_manager';
+  return (
+    role === 'super_admin' ||
+    role === 'admin' ||
+    role === 'order_manager' ||
+    role === 'inventory_manager' ||
+    role === 'marketing_manager' ||
+    role === 'support_executive' ||
+    role === 'finance_manager'
+  );
 }

@@ -1,0 +1,2879 @@
+{
+  "users": [
+    {
+      "id": "usr-6862c8a6c928",
+      "name": "NIVESH R",
+      "email": "arndas777@gmail.com",
+      "mobile": "7639520006",
+      "passwordHash": "341ba3475b8340b9a6ed87132bd3ed11:2f5f418a1bcda3c45b32f9c57d2ad56dce2bace75c092444aa78ba6611df9fdd726c3dbae5ae299e0faa542968c5f86223c57cdf2e64237a3d36b0277df83903",
+      "role": "customer",
+      "active": true,
+      "createdAt": "2026-12-25T17:27:41.621Z",
+      "lastLoginAt": "2026-12-25T20:51:38.817Z",
+      "avatarUrl": "data:image/jpeg;base64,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",
+      "dateOfBirth": "2005-12-01",
+      "gender": "Male",
+      "preferredLanguage": "en",
+      "sizePreferences": {
+        "shirtSize": "L",
+        "trouserSize": "36",
+        "footwearSize": "UK 10"
+      },
+      "communicationPreferences": {
+        "emailNotifications": true,
+        "smsNotifications": true,
+        "whatsappNotifications": false,
+        "orderUpdates": true,
+        "promotionalOffers": true,
+        "newCollections": true
+      }
+    },
+    {
+      "id": "adm-a4e688552188",
+      "name": "NIVESH R",
+      "email": "arndas777@gmail.com",
+      "mobile": "8428105104",
+      "passwordHash": "00a62b1b6eb62e51c363002737f4ce2c:a871b8b8c19f44376cae8f724a8e91431096691a1cd956746e5daff9deb50b1b4779009eba83c5f941f03f39f46f23b1142071b808a278917e9c2d856c149ee5",
+      "role": "super_admin",
+      "active": true,
+      "createdAt": "2026-12-25T20:29:57.257Z",
+      "lastLoginAt": "2026-12-25T20:54:58.176Z"
+    }
+  ],
+  "categories": [
+    {
+      "id": "cat-men",
+      "slug": "men",
+      "name": "Men's Wear",
+      "nameTa": "ஆண்கள் ஆடைகள்",
+      "description": "Crisp formal shirts, relaxed casual linen, polos, denim, and everyday trousers tailored for South Indian comfort.",
+      "image": "/src/assets/images/category_mens_wear_1798215826023.jpg",
+      "subcategories": [
+        "Casual Shirts",
+        "Formal Shirts",
+        "T-Shirts",
+        "Polo T-Shirts",
+        "Jeans",
+        "Formal Pants",
+        "Casual Pants",
+        "Shorts",
+        "Traditional Wear",
+        "Branded Clothing"
+      ],
+      "displayOrder": 1,
+      "active": true
+    },
+    {
+      "id": "cat-kids",
+      "slug": "kids",
+      "name": "Kids' Wear",
+      "nameTa": "குழந்தைகள் ஆடைகள்",
+      "description": "Breathable cotton shirts, playful everyday tees, durable shorts, and festive sets crafted for growing kids.",
+      "image": "/src/assets/images/category_kids_wear_1798215827404.jpg",
+      "subcategories": [
+        "Boys' Clothing",
+        "Girls' Clothing",
+        "Kids' T-Shirts",
+        "Kids' Shirts",
+        "Kids' Pants",
+        "Kids' Shorts",
+        "Kids' Festive Wear"
+      ],
+      "displayOrder": 2,
+      "active": true
+    },
+    {
+      "id": "cat-footwear",
+      "slug": "footwear",
+      "name": "Footwear",
+      "nameTa": "ஷூ மார்ட் & காலணிகள்",
+      "description": "From our in-store Shoe Mart — handcrafted tan chappals, everyday sandals, minimal sneakers, and running shoes.",
+      "image": "/src/assets/images/category_footwear_1798215826264.jpg",
+      "subcategories": [
+        "Men's Shoes",
+        "Casual Shoes",
+        "Sports Shoes",
+        "Sandals",
+        "Chappals",
+        "Kids' Footwear"
+      ],
+      "displayOrder": 3,
+      "active": true
+    }
+  ],
+  "products": [
+    {
+      "id": "prod-1",
+      "name": "Ivory Coastal Linen Casual Shirt",
+      "nameTa": "ஐவரி லினன் கேஷுவல் சட்டை",
+      "slug": "ivory-coastal-linen-casual-shirt",
+      "description": "Lightweight breathable linen-cotton weave shirt tailored in a sharp regular fit for humid Tamil Nadu summers. Pairs cleanly with pleated charcoal trousers or denim.",
+      "descriptionTa": "கோடை காலத்திற்கு ஏற்ற இலகுவான லினன்-காட்டன் சட்டை. தினசரி மற்றும் சிறப்பு நிகழ்வுகளுக்கு சிறந்தது.",
+      "category": "men",
+      "subcategory": "Casual Shirts",
+      "brand": "VADIVASAL Studio",
+      "sku": "VDV-MSH-001",
+      "images": [
+        "/src/assets/images/hero_menswear_editorial_1798215826790.jpg",
+        "/src/assets/images/product_shirt_showcase_1798215828393.jpg",
+        "/src/assets/images/category_mens_wear_1798215826023.jpg"
+      ],
+      "regularPrice": 1499,
+      "sellingPrice": 899,
+      "discountPercent": 40,
+      "variants": [
+        {
+          "id": "msh001-ivr-s",
+          "size": "S",
+          "color": "Warm Ivory",
+          "colorHex": "#F3EFE6",
+          "stock": 10,
+          "sku": "MSH001-IVR-S"
+        },
+        {
+          "id": "msh001-ivr-m",
+          "size": "M",
+          "color": "Warm Ivory",
+          "colorHex": "#F3EFE6",
+          "stock": 9,
+          "sku": "MSH001-IVR-M"
+        },
+        {
+          "id": "msh001-ivr-l",
+          "size": "L",
+          "color": "Warm Ivory",
+          "colorHex": "#F3EFE6",
+          "stock": 10,
+          "sku": "MSH001-IVR-L"
+        },
+        {
+          "id": "msh001-ivr-xl",
+          "size": "XL",
+          "color": "Warm Ivory",
+          "colorHex": "#F3EFE6",
+          "stock": 12,
+          "sku": "MSH001-IVR-XL"
+        },
+        {
+          "id": "msh001-ivr-xxl",
+          "size": "XXL",
+          "color": "Warm Ivory",
+          "colorHex": "#F3EFE6",
+          "stock": 12,
+          "sku": "MSH001-IVR-XXL"
+        },
+        {
+          "id": "msh001-ivr-3xl",
+          "size": "3XL",
+          "color": "Warm Ivory",
+          "colorHex": "#F3EFE6",
+          "stock": 7,
+          "sku": "MSH001-IVR-3XL"
+        },
+        {
+          "id": "msh001-ter-s",
+          "size": "S",
+          "color": "Terracotta",
+          "colorHex": "#C66A43",
+          "stock": 6,
+          "sku": "MSH001-TER-S"
+        },
+        {
+          "id": "msh001-ter-m",
+          "size": "M",
+          "color": "Terracotta",
+          "colorHex": "#C66A43",
+          "stock": 12,
+          "sku": "MSH001-TER-M"
+        },
+        {
+          "id": "msh001-ter-l",
+          "size": "L",
+          "color": "Terracotta",
+          "colorHex": "#C66A43",
+          "stock": 6,
+          "sku": "MSH001-TER-L"
+        },
+        {
+          "id": "msh001-ter-xl",
+          "size": "XL",
+          "color": "Terracotta",
+          "colorHex": "#C66A43",
+          "stock": 8,
+          "sku": "MSH001-TER-XL"
+        },
+        {
+          "id": "msh001-ter-xxl",
+          "size": "XXL",
+          "color": "Terracotta",
+          "colorHex": "#C66A43",
+          "stock": 8,
+          "sku": "MSH001-TER-XXL"
+        },
+        {
+          "id": "msh001-ter-3xl",
+          "size": "3XL",
+          "color": "Terracotta",
+          "colorHex": "#C66A43",
+          "stock": 10,
+          "sku": "MSH001-TER-3XL"
+        },
+        {
+          "id": "msh001-ind-s",
+          "size": "S",
+          "color": "Indigo Check",
+          "colorHex": "#283B52",
+          "stock": 10,
+          "sku": "MSH001-IND-S"
+        },
+        {
+          "id": "msh001-ind-m",
+          "size": "M",
+          "color": "Indigo Check",
+          "colorHex": "#283B52",
+          "stock": 9,
+          "sku": "MSH001-IND-M"
+        },
+        {
+          "id": "msh001-ind-l",
+          "size": "L",
+          "color": "Indigo Check",
+          "colorHex": "#283B52",
+          "stock": 10,
+          "sku": "MSH001-IND-L"
+        },
+        {
+          "id": "msh001-ind-xl",
+          "size": "XL",
+          "color": "Indigo Check",
+          "colorHex": "#283B52",
+          "stock": 12,
+          "sku": "MSH001-IND-XL"
+        },
+        {
+          "id": "msh001-ind-xxl",
+          "size": "XXL",
+          "color": "Indigo Check",
+          "colorHex": "#283B52",
+          "stock": 12,
+          "sku": "MSH001-IND-XXL"
+        },
+        {
+          "id": "msh001-ind-3xl",
+          "size": "3XL",
+          "color": "Indigo Check",
+          "colorHex": "#283B52",
+          "stock": 7,
+          "sku": "MSH001-IND-3XL"
+        }
+      ],
+      "status": "active",
+      "featured": true,
+      "newArrival": true,
+      "bestseller": true,
+      "rating": 4.8,
+      "reviewCount": 24,
+      "createdAt": "2026-12-05T16:57:44.677Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-2",
+      "name": "Heritage Indigo Check Cotton Shirt",
+      "nameTa": "இண்டிகோ செக்ஸ் காட்டன் சட்டை",
+      "slug": "heritage-indigo-check-cotton-shirt",
+      "description": "Combed 100% cotton yarn-dyed check shirt with mother-of-pearl style buttons and reinforced collar stand.",
+      "category": "men",
+      "subcategory": "Casual Shirts",
+      "brand": "VDV Classics",
+      "sku": "VDV-MSH-002",
+      "images": [
+        "/src/assets/images/product_shirt_showcase_1798215828393.jpg",
+        "/src/assets/images/category_mens_wear_1798215826023.jpg"
+      ],
+      "regularPrice": 1199,
+      "sellingPrice": 699,
+      "discountPercent": 42,
+      "variants": [
+        {
+          "id": "msh002-ind-s",
+          "size": "S",
+          "color": "Indigo Check",
+          "colorHex": "#283B52",
+          "stock": 8,
+          "sku": "MSH002-IND-S"
+        },
+        {
+          "id": "msh002-ind-m",
+          "size": "M",
+          "color": "Indigo Check",
+          "colorHex": "#283B52",
+          "stock": 7,
+          "sku": "MSH002-IND-M"
+        },
+        {
+          "id": "msh002-ind-l",
+          "size": "L",
+          "color": "Indigo Check",
+          "colorHex": "#283B52",
+          "stock": 8,
+          "sku": "MSH002-IND-L"
+        },
+        {
+          "id": "msh002-ind-xl",
+          "size": "XL",
+          "color": "Indigo Check",
+          "colorHex": "#283B52",
+          "stock": 10,
+          "sku": "MSH002-IND-XL"
+        },
+        {
+          "id": "msh002-ind-xxl",
+          "size": "XXL",
+          "color": "Indigo Check",
+          "colorHex": "#283B52",
+          "stock": 10,
+          "sku": "MSH002-IND-XXL"
+        },
+        {
+          "id": "msh002-olv-s",
+          "size": "S",
+          "color": "Olive",
+          "colorHex": "#555E47",
+          "stock": 9,
+          "sku": "MSH002-OLV-S"
+        },
+        {
+          "id": "msh002-olv-m",
+          "size": "M",
+          "color": "Olive",
+          "colorHex": "#555E47",
+          "stock": 8,
+          "sku": "MSH002-OLV-M"
+        },
+        {
+          "id": "msh002-olv-l",
+          "size": "L",
+          "color": "Olive",
+          "colorHex": "#555E47",
+          "stock": 9,
+          "sku": "MSH002-OLV-L"
+        },
+        {
+          "id": "msh002-olv-xl",
+          "size": "XL",
+          "color": "Olive",
+          "colorHex": "#555E47",
+          "stock": 4,
+          "sku": "MSH002-OLV-XL"
+        },
+        {
+          "id": "msh002-olv-xxl",
+          "size": "XXL",
+          "color": "Olive",
+          "colorHex": "#555E47",
+          "stock": 4,
+          "sku": "MSH002-OLV-XXL"
+        }
+      ],
+      "status": "active",
+      "featured": true,
+      "newArrival": false,
+      "bestseller": true,
+      "offerTag": "Eligible for Opening Offer",
+      "rating": 4.7,
+      "reviewCount": 18,
+      "createdAt": "2026-11-27T16:57:44.677Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-3",
+      "name": "Crisp Oxford Formal White Shirt",
+      "nameTa": "வெள்ளை ஆக்ஸ்போர்ட் பார்மல் சட்டை",
+      "slug": "crisp-oxford-formal-white-shirt",
+      "description": "Easy-care textured Oxford dress shirt engineered to hold its crisp collar from morning office meetings to evening gatherings.",
+      "category": "men",
+      "subcategory": "Formal Shirts",
+      "brand": "VADIVASAL Studio",
+      "sku": "VDV-MSH-003",
+      "images": [
+        "/src/assets/images/product_shirt_showcase_1798215828393.jpg",
+        "/src/assets/images/hero_menswear_editorial_1798215826790.jpg"
+      ],
+      "regularPrice": 1399,
+      "sellingPrice": 799,
+      "discountPercent": 43,
+      "variants": [
+        {
+          "id": "msh003-wht-s",
+          "size": "S",
+          "color": "Pure Ivory",
+          "colorHex": "#FAF8F5",
+          "stock": 12,
+          "sku": "MSH003-WHT-S"
+        },
+        {
+          "id": "msh003-wht-m",
+          "size": "M",
+          "color": "Pure Ivory",
+          "colorHex": "#FAF8F5",
+          "stock": 11,
+          "sku": "MSH003-WHT-M"
+        },
+        {
+          "id": "msh003-wht-l",
+          "size": "L",
+          "color": "Pure Ivory",
+          "colorHex": "#FAF8F5",
+          "stock": 12,
+          "sku": "MSH003-WHT-L"
+        },
+        {
+          "id": "msh003-wht-xl",
+          "size": "XL",
+          "color": "Pure Ivory",
+          "colorHex": "#FAF8F5",
+          "stock": 14,
+          "sku": "MSH003-WHT-XL"
+        },
+        {
+          "id": "msh003-wht-xxl",
+          "size": "XXL",
+          "color": "Pure Ivory",
+          "colorHex": "#FAF8F5",
+          "stock": 14,
+          "sku": "MSH003-WHT-XXL"
+        },
+        {
+          "id": "msh003-wht-3xl",
+          "size": "3XL",
+          "color": "Pure Ivory",
+          "colorHex": "#FAF8F5",
+          "stock": 9,
+          "sku": "MSH003-WHT-3XL"
+        },
+        {
+          "id": "msh003-chr-s",
+          "size": "S",
+          "color": "Charcoal",
+          "colorHex": "#2C2C2C",
+          "stock": 11,
+          "sku": "MSH003-CHR-S"
+        },
+        {
+          "id": "msh003-chr-m",
+          "size": "M",
+          "color": "Charcoal",
+          "colorHex": "#2C2C2C",
+          "stock": 10,
+          "sku": "MSH003-CHR-M"
+        },
+        {
+          "id": "msh003-chr-l",
+          "size": "L",
+          "color": "Charcoal",
+          "colorHex": "#2C2C2C",
+          "stock": 11,
+          "sku": "MSH003-CHR-L"
+        },
+        {
+          "id": "msh003-chr-xl",
+          "size": "XL",
+          "color": "Charcoal",
+          "colorHex": "#2C2C2C",
+          "stock": 13,
+          "sku": "MSH003-CHR-XL"
+        },
+        {
+          "id": "msh003-chr-xxl",
+          "size": "XXL",
+          "color": "Charcoal",
+          "colorHex": "#2C2C2C",
+          "stock": 13,
+          "sku": "MSH003-CHR-XXL"
+        },
+        {
+          "id": "msh003-chr-3xl",
+          "size": "3XL",
+          "color": "Charcoal",
+          "colorHex": "#2C2C2C",
+          "stock": 8,
+          "sku": "MSH003-CHR-3XL"
+        }
+      ],
+      "status": "active",
+      "featured": true,
+      "newArrival": true,
+      "bestseller": false,
+      "rating": 4.9,
+      "reviewCount": 31,
+      "createdAt": "2026-12-13T16:57:44.677Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-4",
+      "name": "Terracotta Textured Linen Shirt",
+      "nameTa": "டெரகோட்டா லினன் சட்டை",
+      "slug": "terracotta-textured-linen-shirt",
+      "description": "Rich burnt-terracotta linen blend woven for natural drape and airflow. Ideal for festive casual wear.",
+      "category": "men",
+      "subcategory": "Casual Shirts",
+      "brand": "VDV Classics",
+      "sku": "VDV-MSH-004",
+      "images": [
+        "/src/assets/images/product_shirt_showcase_1798215828393.jpg",
+        "/src/assets/images/category_mens_wear_1798215826023.jpg"
+      ],
+      "regularPrice": 1299,
+      "sellingPrice": 749,
+      "discountPercent": 42,
+      "variants": [
+        {
+          "id": "msh004-ter-m",
+          "size": "M",
+          "color": "Burnt Terracotta",
+          "colorHex": "#A95C3F",
+          "stock": 5,
+          "sku": "MSH004-TER-M"
+        },
+        {
+          "id": "msh004-ter-l",
+          "size": "L",
+          "color": "Burnt Terracotta",
+          "colorHex": "#A95C3F",
+          "stock": 6,
+          "sku": "MSH004-TER-L"
+        },
+        {
+          "id": "msh004-ter-xl",
+          "size": "XL",
+          "color": "Burnt Terracotta",
+          "colorHex": "#A95C3F",
+          "stock": 8,
+          "sku": "MSH004-TER-XL"
+        },
+        {
+          "id": "msh004-ter-xxl",
+          "size": "XXL",
+          "color": "Burnt Terracotta",
+          "colorHex": "#A95C3F",
+          "stock": 8,
+          "sku": "MSH004-TER-XXL"
+        },
+        {
+          "id": "msh004-snd-m",
+          "size": "M",
+          "color": "Sandstone",
+          "colorHex": "#C6B094",
+          "stock": 2,
+          "sku": "MSH004-SND-M"
+        },
+        {
+          "id": "msh004-snd-l",
+          "size": "L",
+          "color": "Sandstone",
+          "colorHex": "#C6B094",
+          "stock": 3,
+          "sku": "MSH004-SND-L"
+        },
+        {
+          "id": "msh004-snd-xl",
+          "size": "XL",
+          "color": "Sandstone",
+          "colorHex": "#C6B094",
+          "stock": 5,
+          "sku": "MSH004-SND-XL"
+        },
+        {
+          "id": "msh004-snd-xxl",
+          "size": "XXL",
+          "color": "Sandstone",
+          "colorHex": "#C6B094",
+          "stock": 5,
+          "sku": "MSH004-SND-XXL"
+        }
+      ],
+      "status": "active",
+      "featured": false,
+      "newArrival": true,
+      "bestseller": true,
+      "offerTag": "Promo Campaign Item",
+      "offerCampaignId": "cpn-open99",
+      "rating": 4.6,
+      "reviewCount": 15,
+      "createdAt": "2026-12-15T16:57:44.677Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-5",
+      "name": "Pique Knit Everyday Polo T-Shirt",
+      "nameTa": "பிக் காட்டன் போலோ டி-ஷர்ட்",
+      "slug": "pique-knit-everyday-polo-tshirt",
+      "description": "Breathable 220 GSM cotton pique polo with structured flat-knit collar and clean tonal placket.",
+      "category": "men",
+      "subcategory": "Polo T-Shirts",
+      "brand": "VDV Essentials",
+      "sku": "VDV-MPL-005",
+      "images": [
+        "/src/assets/images/category_mens_wear_1798215826023.jpg",
+        "/src/assets/images/product_denim_trousers_1798215830405.jpg"
+      ],
+      "regularPrice": 899,
+      "sellingPrice": 499,
+      "discountPercent": 44,
+      "variants": [
+        {
+          "id": "mpl005-nvy-s",
+          "size": "S",
+          "color": "Navy",
+          "colorHex": "#1E2A3A",
+          "stock": 15,
+          "sku": "MPL005-NVY-S"
+        },
+        {
+          "id": "mpl005-nvy-m",
+          "size": "M",
+          "color": "Navy",
+          "colorHex": "#1E2A3A",
+          "stock": 14,
+          "sku": "MPL005-NVY-M"
+        },
+        {
+          "id": "mpl005-nvy-l",
+          "size": "L",
+          "color": "Navy",
+          "colorHex": "#1E2A3A",
+          "stock": 15,
+          "sku": "MPL005-NVY-L"
+        },
+        {
+          "id": "mpl005-nvy-xl",
+          "size": "XL",
+          "color": "Navy",
+          "colorHex": "#1E2A3A",
+          "stock": 10,
+          "sku": "MPL005-NVY-XL"
+        },
+        {
+          "id": "mpl005-nvy-xxl",
+          "size": "XXL",
+          "color": "Navy",
+          "colorHex": "#1E2A3A",
+          "stock": 10,
+          "sku": "MPL005-NVY-XXL"
+        },
+        {
+          "id": "mpl005-olv-s",
+          "size": "S",
+          "color": "Olive",
+          "colorHex": "#4B563E",
+          "stock": 14,
+          "sku": "MPL005-OLV-S"
+        },
+        {
+          "id": "mpl005-olv-m",
+          "size": "M",
+          "color": "Olive",
+          "colorHex": "#4B563E",
+          "stock": 13,
+          "sku": "MPL005-OLV-M"
+        },
+        {
+          "id": "mpl005-olv-l",
+          "size": "L",
+          "color": "Olive",
+          "colorHex": "#4B563E",
+          "stock": 14,
+          "sku": "MPL005-OLV-L"
+        },
+        {
+          "id": "mpl005-olv-xl",
+          "size": "XL",
+          "color": "Olive",
+          "colorHex": "#4B563E",
+          "stock": 9,
+          "sku": "MPL005-OLV-XL"
+        },
+        {
+          "id": "mpl005-olv-xxl",
+          "size": "XXL",
+          "color": "Olive",
+          "colorHex": "#4B563E",
+          "stock": 9,
+          "sku": "MPL005-OLV-XXL"
+        },
+        {
+          "id": "mpl005-wht-s",
+          "size": "S",
+          "color": "Chalk White",
+          "colorHex": "#F2F0EC",
+          "stock": 12,
+          "sku": "MPL005-WHT-S"
+        },
+        {
+          "id": "mpl005-wht-m",
+          "size": "M",
+          "color": "Chalk White",
+          "colorHex": "#F2F0EC",
+          "stock": 11,
+          "sku": "MPL005-WHT-M"
+        },
+        {
+          "id": "mpl005-wht-l",
+          "size": "L",
+          "color": "Chalk White",
+          "colorHex": "#F2F0EC",
+          "stock": 12,
+          "sku": "MPL005-WHT-L"
+        },
+        {
+          "id": "mpl005-wht-xl",
+          "size": "XL",
+          "color": "Chalk White",
+          "colorHex": "#F2F0EC",
+          "stock": 14,
+          "sku": "MPL005-WHT-XL"
+        },
+        {
+          "id": "mpl005-wht-xxl",
+          "size": "XXL",
+          "color": "Chalk White",
+          "colorHex": "#F2F0EC",
+          "stock": 14,
+          "sku": "MPL005-WHT-XXL"
+        }
+      ],
+      "status": "active",
+      "featured": true,
+      "newArrival": false,
+      "bestseller": true,
+      "rating": 4.8,
+      "reviewCount": 29,
+      "createdAt": "2026-11-20T16:57:44.677Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-6",
+      "name": "Heavyweight Crew Neck Cotton Tee",
+      "nameTa": "ஹெவிவெயிட் காட்டன் டி-ஷர்ட்",
+      "slug": "heavyweight-crew-neck-cotton-tee",
+      "description": "240 GSM combed cotton crew-neck T-shirt designed to keep its neckline tight and drape relaxed wash after wash.",
+      "category": "men",
+      "subcategory": "T-Shirts",
+      "brand": "VDV Essentials",
+      "sku": "VDV-MTS-006",
+      "images": [
+        "/src/assets/images/product_denim_trousers_1798215830405.jpg",
+        "/src/assets/images/category_mens_wear_1798215826023.jpg"
+      ],
+      "regularPrice": 699,
+      "sellingPrice": 399,
+      "discountPercent": 43,
+      "variants": [
+        {
+          "id": "mts006-ivr-s",
+          "size": "S",
+          "color": "Ivory",
+          "colorHex": "#F4F1EA",
+          "stock": 13,
+          "sku": "MTS006-IVR-S"
+        },
+        {
+          "id": "mts006-ivr-m",
+          "size": "M",
+          "color": "Ivory",
+          "colorHex": "#F4F1EA",
+          "stock": 13,
+          "sku": "MTS006-IVR-M"
+        },
+        {
+          "id": "mts006-ivr-l",
+          "size": "L",
+          "color": "Ivory",
+          "colorHex": "#F4F1EA",
+          "stock": 14,
+          "sku": "MTS006-IVR-L"
+        },
+        {
+          "id": "mts006-ivr-xl",
+          "size": "XL",
+          "color": "Ivory",
+          "colorHex": "#F4F1EA",
+          "stock": 16,
+          "sku": "MTS006-IVR-XL"
+        },
+        {
+          "id": "mts006-ivr-xxl",
+          "size": "XXL",
+          "color": "Ivory",
+          "colorHex": "#F4F1EA",
+          "stock": 16,
+          "sku": "MTS006-IVR-XXL"
+        },
+        {
+          "id": "mts006-gry-s",
+          "size": "S",
+          "color": "Heather Grey",
+          "colorHex": "#9A9EA3",
+          "stock": 15,
+          "sku": "MTS006-GRY-S"
+        },
+        {
+          "id": "mts006-gry-m",
+          "size": "M",
+          "color": "Heather Grey",
+          "colorHex": "#9A9EA3",
+          "stock": 14,
+          "sku": "MTS006-GRY-M"
+        },
+        {
+          "id": "mts006-gry-l",
+          "size": "L",
+          "color": "Heather Grey",
+          "colorHex": "#9A9EA3",
+          "stock": 15,
+          "sku": "MTS006-GRY-L"
+        },
+        {
+          "id": "mts006-gry-xl",
+          "size": "XL",
+          "color": "Heather Grey",
+          "colorHex": "#9A9EA3",
+          "stock": 10,
+          "sku": "MTS006-GRY-XL"
+        },
+        {
+          "id": "mts006-gry-xxl",
+          "size": "XXL",
+          "color": "Heather Grey",
+          "colorHex": "#9A9EA3",
+          "stock": 10,
+          "sku": "MTS006-GRY-XXL"
+        },
+        {
+          "id": "mts006-nvy-s",
+          "size": "S",
+          "color": "Deep Navy",
+          "colorHex": "#1E2B40",
+          "stock": 12,
+          "sku": "MTS006-NVY-S"
+        },
+        {
+          "id": "mts006-nvy-m",
+          "size": "M",
+          "color": "Deep Navy",
+          "colorHex": "#1E2B40",
+          "stock": 11,
+          "sku": "MTS006-NVY-M"
+        },
+        {
+          "id": "mts006-nvy-l",
+          "size": "L",
+          "color": "Deep Navy",
+          "colorHex": "#1E2B40",
+          "stock": 12,
+          "sku": "MTS006-NVY-L"
+        },
+        {
+          "id": "mts006-nvy-xl",
+          "size": "XL",
+          "color": "Deep Navy",
+          "colorHex": "#1E2B40",
+          "stock": 14,
+          "sku": "MTS006-NVY-XL"
+        },
+        {
+          "id": "mts006-nvy-xxl",
+          "size": "XXL",
+          "color": "Deep Navy",
+          "colorHex": "#1E2B40",
+          "stock": 14,
+          "sku": "MTS006-NVY-XXL"
+        }
+      ],
+      "status": "active",
+      "featured": false,
+      "newArrival": true,
+      "bestseller": true,
+      "offerTag": "Branded T-Shirt Offer",
+      "rating": 4.7,
+      "reviewCount": 41,
+      "createdAt": "2026-12-17T16:57:44.677Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-7",
+      "name": "Selvedge-Look Indigo Slim Jeans",
+      "nameTa": "இண்டிகோ ஸ்லிம் ஜீன்ஸ்",
+      "slug": "selvedge-indigo-slim-jeans",
+      "description": "Comfort-stretch 12 oz dark indigo denim tailored with a clean tapered leg and antique copper rivets.",
+      "category": "men",
+      "subcategory": "Jeans",
+      "brand": "VADIVASAL Denim",
+      "sku": "VDV-MJN-007",
+      "images": [
+        "/src/assets/images/product_denim_trousers_1798215830405.jpg",
+        "/src/assets/images/hero_menswear_editorial_1798215826790.jpg"
+      ],
+      "regularPrice": 1799,
+      "sellingPrice": 1099,
+      "discountPercent": 39,
+      "variants": [
+        {
+          "id": "mjn007-ind-30",
+          "size": "30",
+          "color": "Dark Indigo",
+          "colorHex": "#1D2939",
+          "stock": 9,
+          "sku": "MJN007-IND-30"
+        },
+        {
+          "id": "mjn007-ind-32",
+          "size": "32",
+          "color": "Dark Indigo",
+          "colorHex": "#1D2939",
+          "stock": 9,
+          "sku": "MJN007-IND-32"
+        },
+        {
+          "id": "mjn007-ind-34",
+          "size": "34",
+          "color": "Dark Indigo",
+          "colorHex": "#1D2939",
+          "stock": 9,
+          "sku": "MJN007-IND-34"
+        },
+        {
+          "id": "mjn007-ind-36",
+          "size": "36",
+          "color": "Dark Indigo",
+          "colorHex": "#1D2939",
+          "stock": 9,
+          "sku": "MJN007-IND-36"
+        },
+        {
+          "id": "mjn007-ind-38",
+          "size": "38",
+          "color": "Dark Indigo",
+          "colorHex": "#1D2939",
+          "stock": 9,
+          "sku": "MJN007-IND-38"
+        },
+        {
+          "id": "mjn007-slt-30",
+          "size": "30",
+          "color": "Washed Slate",
+          "colorHex": "#4A5563",
+          "stock": 4,
+          "sku": "MJN007-SLT-30"
+        },
+        {
+          "id": "mjn007-slt-32",
+          "size": "32",
+          "color": "Washed Slate",
+          "colorHex": "#4A5563",
+          "stock": 4,
+          "sku": "MJN007-SLT-32"
+        },
+        {
+          "id": "mjn007-slt-34",
+          "size": "34",
+          "color": "Washed Slate",
+          "colorHex": "#4A5563",
+          "stock": 4,
+          "sku": "MJN007-SLT-34"
+        },
+        {
+          "id": "mjn007-slt-36",
+          "size": "36",
+          "color": "Washed Slate",
+          "colorHex": "#4A5563",
+          "stock": 4,
+          "sku": "MJN007-SLT-36"
+        },
+        {
+          "id": "mjn007-slt-38",
+          "size": "38",
+          "color": "Washed Slate",
+          "colorHex": "#4A5563",
+          "stock": 4,
+          "sku": "MJN007-SLT-38"
+        }
+      ],
+      "status": "active",
+      "featured": true,
+      "newArrival": false,
+      "bestseller": true,
+      "rating": 4.8,
+      "reviewCount": 22,
+      "createdAt": "2026-11-15T16:57:44.677Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-8",
+      "name": "Olive Stretch Twill Chino Pants",
+      "nameTa": "ஆலிவ் ட்வில் சினோ பேன்ட்",
+      "slug": "olive-stretch-twill-chino-pants",
+      "description": "Versatile mid-rise casual trousers cut in soft-washed cotton twill with subtle elastane for effortless movement.",
+      "category": "men",
+      "subcategory": "Casual Pants",
+      "brand": "VADIVASAL Studio",
+      "sku": "VDV-MCP-008",
+      "images": [
+        "/src/assets/images/product_denim_trousers_1798215830405.jpg",
+        "/src/assets/images/hero_menswear_editorial_1798215826790.jpg"
+      ],
+      "regularPrice": 1599,
+      "sellingPrice": 949,
+      "discountPercent": 41,
+      "variants": [
+        {
+          "id": "mcp008-olv-30",
+          "size": "30",
+          "color": "Olive Green",
+          "colorHex": "#5D664B",
+          "stock": 6,
+          "sku": "MCP008-OLV-30"
+        },
+        {
+          "id": "mcp008-olv-32",
+          "size": "32",
+          "color": "Olive Green",
+          "colorHex": "#5D664B",
+          "stock": 6,
+          "sku": "MCP008-OLV-32"
+        },
+        {
+          "id": "mcp008-olv-34",
+          "size": "34",
+          "color": "Olive Green",
+          "colorHex": "#5D664B",
+          "stock": 6,
+          "sku": "MCP008-OLV-34"
+        },
+        {
+          "id": "mcp008-olv-36",
+          "size": "36",
+          "color": "Olive Green",
+          "colorHex": "#5D664B",
+          "stock": 6,
+          "sku": "MCP008-OLV-36"
+        },
+        {
+          "id": "mcp008-olv-38",
+          "size": "38",
+          "color": "Olive Green",
+          "colorHex": "#5D664B",
+          "stock": 6,
+          "sku": "MCP008-OLV-38"
+        },
+        {
+          "id": "mcp008-chr-30",
+          "size": "30",
+          "color": "Charcoal",
+          "colorHex": "#2B2B2E",
+          "stock": 4,
+          "sku": "MCP008-CHR-30"
+        },
+        {
+          "id": "mcp008-chr-32",
+          "size": "32",
+          "color": "Charcoal",
+          "colorHex": "#2B2B2E",
+          "stock": 4,
+          "sku": "MCP008-CHR-32"
+        },
+        {
+          "id": "mcp008-chr-34",
+          "size": "34",
+          "color": "Charcoal",
+          "colorHex": "#2B2B2E",
+          "stock": 4,
+          "sku": "MCP008-CHR-34"
+        },
+        {
+          "id": "mcp008-chr-36",
+          "size": "36",
+          "color": "Charcoal",
+          "colorHex": "#2B2B2E",
+          "stock": 4,
+          "sku": "MCP008-CHR-36"
+        },
+        {
+          "id": "mcp008-chr-38",
+          "size": "38",
+          "color": "Charcoal",
+          "colorHex": "#2B2B2E",
+          "stock": 4,
+          "sku": "MCP008-CHR-38"
+        },
+        {
+          "id": "mcp008-khk-30",
+          "size": "30",
+          "color": "Khaki",
+          "colorHex": "#B9A383",
+          "stock": 10,
+          "sku": "MCP008-KHK-30"
+        },
+        {
+          "id": "mcp008-khk-32",
+          "size": "32",
+          "color": "Khaki",
+          "colorHex": "#B9A383",
+          "stock": 10,
+          "sku": "MCP008-KHK-32"
+        },
+        {
+          "id": "mcp008-khk-34",
+          "size": "34",
+          "color": "Khaki",
+          "colorHex": "#B9A383",
+          "stock": 10,
+          "sku": "MCP008-KHK-34"
+        },
+        {
+          "id": "mcp008-khk-36",
+          "size": "36",
+          "color": "Khaki",
+          "colorHex": "#B9A383",
+          "stock": 10,
+          "sku": "MCP008-KHK-36"
+        },
+        {
+          "id": "mcp008-khk-38",
+          "size": "38",
+          "color": "Khaki",
+          "colorHex": "#B9A383",
+          "stock": 10,
+          "sku": "MCP008-KHK-38"
+        }
+      ],
+      "status": "active",
+      "featured": false,
+      "newArrival": true,
+      "bestseller": false,
+      "rating": 4.6,
+      "reviewCount": 14,
+      "createdAt": "2026-12-10T16:57:44.677Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-9",
+      "name": "Pleated Charcoal Formal Trousers",
+      "nameTa": "சார்ம்கோல் பார்மல் பேன்ட்",
+      "slug": "pleated-charcoal-formal-trousers",
+      "description": "Refined single-pleat wool-feel poly-viscose trousers tailored for clean drape from desk to dinner.",
+      "category": "men",
+      "subcategory": "Formal Pants",
+      "brand": "VADIVASAL Studio",
+      "sku": "VDV-MFP-009",
+      "images": [
+        "/src/assets/images/hero_menswear_editorial_1798215826790.jpg",
+        "/src/assets/images/product_denim_trousers_1798215830405.jpg"
+      ],
+      "regularPrice": 1699,
+      "sellingPrice": 999,
+      "discountPercent": 41,
+      "variants": [
+        {
+          "id": "mfp009-chr-30",
+          "size": "30",
+          "color": "Charcoal",
+          "colorHex": "#2A2A2D",
+          "stock": 2,
+          "sku": "MFP009-CHR-30"
+        },
+        {
+          "id": "mfp009-chr-32",
+          "size": "32",
+          "color": "Charcoal",
+          "colorHex": "#2A2A2D",
+          "stock": 2,
+          "sku": "MFP009-CHR-32"
+        },
+        {
+          "id": "mfp009-chr-34",
+          "size": "34",
+          "color": "Charcoal",
+          "colorHex": "#2A2A2D",
+          "stock": 2,
+          "sku": "MFP009-CHR-34"
+        },
+        {
+          "id": "mfp009-chr-36",
+          "size": "36",
+          "color": "Charcoal",
+          "colorHex": "#2A2A2D",
+          "stock": 2,
+          "sku": "MFP009-CHR-36"
+        },
+        {
+          "id": "mfp009-chr-38",
+          "size": "38",
+          "color": "Charcoal",
+          "colorHex": "#2A2A2D",
+          "stock": 2,
+          "sku": "MFP009-CHR-38"
+        },
+        {
+          "id": "mfp009-nvy-30",
+          "size": "30",
+          "color": "Deep Navy",
+          "colorHex": "#1E2738",
+          "stock": 8,
+          "sku": "MFP009-NVY-30"
+        },
+        {
+          "id": "mfp009-nvy-32",
+          "size": "32",
+          "color": "Deep Navy",
+          "colorHex": "#1E2738",
+          "stock": 8,
+          "sku": "MFP009-NVY-32"
+        },
+        {
+          "id": "mfp009-nvy-34",
+          "size": "34",
+          "color": "Deep Navy",
+          "colorHex": "#1E2738",
+          "stock": 8,
+          "sku": "MFP009-NVY-34"
+        },
+        {
+          "id": "mfp009-nvy-36",
+          "size": "36",
+          "color": "Deep Navy",
+          "colorHex": "#1E2738",
+          "stock": 8,
+          "sku": "MFP009-NVY-36"
+        },
+        {
+          "id": "mfp009-nvy-38",
+          "size": "38",
+          "color": "Deep Navy",
+          "colorHex": "#1E2738",
+          "stock": 8,
+          "sku": "MFP009-NVY-38"
+        }
+      ],
+      "status": "active",
+      "featured": false,
+      "newArrival": false,
+      "bestseller": true,
+      "rating": 4.9,
+      "reviewCount": 19,
+      "createdAt": "2026-11-25T16:57:44.677Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-10",
+      "name": "Boys Washed Denim Overshirt Set",
+      "nameTa": "சிறுவர்கள் டெனிம் சட்டை",
+      "slug": "boys-washed-denim-overshirt",
+      "description": "Soft pre-washed cotton denim shirt for boys, designed for layering over crisp white tees with easy-roll cuffs.",
+      "category": "kids",
+      "subcategory": "Boys' Clothing",
+      "brand": "VDV Junior",
+      "sku": "VDV-KBY-010",
+      "images": [
+        "/src/assets/images/category_kids_wear_1798215827404.jpg"
+      ],
+      "regularPrice": 899,
+      "sellingPrice": 549,
+      "discountPercent": 39,
+      "variants": [
+        {
+          "id": "kby010-dnm-2-3y",
+          "size": "2-3Y",
+          "color": "Mid Denim",
+          "colorHex": "#385C85",
+          "stock": 9,
+          "sku": "KBY010-DNM-2-3Y"
+        },
+        {
+          "id": "kby010-dnm-3-4y",
+          "size": "3-4Y",
+          "color": "Mid Denim",
+          "colorHex": "#385C85",
+          "stock": 8,
+          "sku": "KBY010-DNM-3-4Y"
+        },
+        {
+          "id": "kby010-dnm-5-6y",
+          "size": "5-6Y",
+          "color": "Mid Denim",
+          "colorHex": "#385C85",
+          "stock": 6,
+          "sku": "KBY010-DNM-5-6Y"
+        },
+        {
+          "id": "kby010-dnm-7-8y",
+          "size": "7-8Y",
+          "color": "Mid Denim",
+          "colorHex": "#385C85",
+          "stock": 4,
+          "sku": "KBY010-DNM-7-8Y"
+        },
+        {
+          "id": "kby010-dnm-9-10y",
+          "size": "9-10Y",
+          "color": "Mid Denim",
+          "colorHex": "#385C85",
+          "stock": 9,
+          "sku": "KBY010-DNM-9-10Y"
+        },
+        {
+          "id": "kby010-dnm-11-12y",
+          "size": "11-12Y",
+          "color": "Mid Denim",
+          "colorHex": "#385C85",
+          "stock": 10,
+          "sku": "KBY010-DNM-11-12Y"
+        },
+        {
+          "id": "kby010-khk-2-3y",
+          "size": "2-3Y",
+          "color": "Khaki",
+          "colorHex": "#B9A383",
+          "stock": 4,
+          "sku": "KBY010-KHK-2-3Y"
+        },
+        {
+          "id": "kby010-khk-3-4y",
+          "size": "3-4Y",
+          "color": "Khaki",
+          "colorHex": "#B9A383",
+          "stock": 10,
+          "sku": "KBY010-KHK-3-4Y"
+        },
+        {
+          "id": "kby010-khk-5-6y",
+          "size": "5-6Y",
+          "color": "Khaki",
+          "colorHex": "#B9A383",
+          "stock": 8,
+          "sku": "KBY010-KHK-5-6Y"
+        },
+        {
+          "id": "kby010-khk-7-8y",
+          "size": "7-8Y",
+          "color": "Khaki",
+          "colorHex": "#B9A383",
+          "stock": 6,
+          "sku": "KBY010-KHK-7-8Y"
+        },
+        {
+          "id": "kby010-khk-9-10y",
+          "size": "9-10Y",
+          "color": "Khaki",
+          "colorHex": "#B9A383",
+          "stock": 4,
+          "sku": "KBY010-KHK-9-10Y"
+        },
+        {
+          "id": "kby010-khk-11-12y",
+          "size": "11-12Y",
+          "color": "Khaki",
+          "colorHex": "#B9A383",
+          "stock": 5,
+          "sku": "KBY010-KHK-11-12Y"
+        }
+      ],
+      "status": "active",
+      "featured": true,
+      "newArrival": true,
+      "bestseller": true,
+      "rating": 4.9,
+      "reviewCount": 21,
+      "createdAt": "2026-12-11T16:57:44.678Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-11",
+      "name": "Girls Floral Cotton Festive Dress",
+      "nameTa": "சிறுமிகள் காட்டன் பண்டிகை ஆடை",
+      "slug": "girls-floral-cotton-festive-dress",
+      "description": "Airy cotton dress with subtle ruffle shoulders, soft inner lining, and delicate floral block-inspired print.",
+      "category": "kids",
+      "subcategory": "Girls' Clothing",
+      "brand": "VDV Junior",
+      "sku": "VDV-KGR-011",
+      "images": [
+        "/src/assets/images/category_kids_wear_1798215827404.jpg"
+      ],
+      "regularPrice": 1099,
+      "sellingPrice": 649,
+      "discountPercent": 41,
+      "variants": [
+        {
+          "id": "kgr011-bls-2-3y",
+          "size": "2-3Y",
+          "color": "Blush Cream",
+          "colorHex": "#ECCFC8",
+          "stock": 5,
+          "sku": "KGR011-BLS-2-3Y"
+        },
+        {
+          "id": "kgr011-bls-3-4y",
+          "size": "3-4Y",
+          "color": "Blush Cream",
+          "colorHex": "#ECCFC8",
+          "stock": 4,
+          "sku": "KGR011-BLS-3-4Y"
+        },
+        {
+          "id": "kgr011-bls-5-6y",
+          "size": "5-6Y",
+          "color": "Blush Cream",
+          "colorHex": "#ECCFC8",
+          "stock": 9,
+          "sku": "KGR011-BLS-5-6Y"
+        },
+        {
+          "id": "kgr011-bls-7-8y",
+          "size": "7-8Y",
+          "color": "Blush Cream",
+          "colorHex": "#ECCFC8",
+          "stock": 7,
+          "sku": "KGR011-BLS-7-8Y"
+        },
+        {
+          "id": "kgr011-bls-9-10y",
+          "size": "9-10Y",
+          "color": "Blush Cream",
+          "colorHex": "#ECCFC8",
+          "stock": 5,
+          "sku": "KGR011-BLS-9-10Y"
+        },
+        {
+          "id": "kgr011-bls-11-12y",
+          "size": "11-12Y",
+          "color": "Blush Cream",
+          "colorHex": "#ECCFC8",
+          "stock": 6,
+          "sku": "KGR011-BLS-11-12Y"
+        },
+        {
+          "id": "kgr011-ivr-2-3y",
+          "size": "2-3Y",
+          "color": "Warm Ivory",
+          "colorHex": "#F4EFE7",
+          "stock": 5,
+          "sku": "KGR011-IVR-2-3Y"
+        },
+        {
+          "id": "kgr011-ivr-3-4y",
+          "size": "3-4Y",
+          "color": "Warm Ivory",
+          "colorHex": "#F4EFE7",
+          "stock": 4,
+          "sku": "KGR011-IVR-3-4Y"
+        },
+        {
+          "id": "kgr011-ivr-5-6y",
+          "size": "5-6Y",
+          "color": "Warm Ivory",
+          "colorHex": "#F4EFE7",
+          "stock": 9,
+          "sku": "KGR011-IVR-5-6Y"
+        },
+        {
+          "id": "kgr011-ivr-7-8y",
+          "size": "7-8Y",
+          "color": "Warm Ivory",
+          "colorHex": "#F4EFE7",
+          "stock": 7,
+          "sku": "KGR011-IVR-7-8Y"
+        },
+        {
+          "id": "kgr011-ivr-9-10y",
+          "size": "9-10Y",
+          "color": "Warm Ivory",
+          "colorHex": "#F4EFE7",
+          "stock": 5,
+          "sku": "KGR011-IVR-9-10Y"
+        },
+        {
+          "id": "kgr011-ivr-11-12y",
+          "size": "11-12Y",
+          "color": "Warm Ivory",
+          "colorHex": "#F4EFE7",
+          "stock": 6,
+          "sku": "KGR011-IVR-11-12Y"
+        }
+      ],
+      "status": "active",
+      "featured": true,
+      "newArrival": true,
+      "bestseller": false,
+      "rating": 4.8,
+      "reviewCount": 17,
+      "createdAt": "2026-12-16T16:57:44.678Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-12",
+      "name": "Kids' Cotton Chino Twill Shorts",
+      "nameTa": "குழந்தைகள் காட்டன் ஷார்ட்ஸ்",
+      "slug": "kids-cotton-chino-twill-shorts",
+      "description": "Play-ready soft cotton twill shorts with comfortable elastic back waist and deep side pockets.",
+      "category": "kids",
+      "subcategory": "Kids' Shorts",
+      "brand": "VDV Junior",
+      "sku": "VDV-KSH-012",
+      "images": [
+        "/src/assets/images/category_kids_wear_1798215827404.jpg",
+        "/src/assets/images/product_denim_trousers_1798215830405.jpg"
+      ],
+      "regularPrice": 599,
+      "sellingPrice": 349,
+      "discountPercent": 42,
+      "variants": [
+        {
+          "id": "ksh012-khk-2-3y",
+          "size": "2-3Y",
+          "color": "Khaki Sand",
+          "colorHex": "#BFA782",
+          "stock": 6,
+          "sku": "KSH012-KHK-2-3Y"
+        },
+        {
+          "id": "ksh012-khk-3-4y",
+          "size": "3-4Y",
+          "color": "Khaki Sand",
+          "colorHex": "#BFA782",
+          "stock": 12,
+          "sku": "KSH012-KHK-3-4Y"
+        },
+        {
+          "id": "ksh012-khk-5-6y",
+          "size": "5-6Y",
+          "color": "Khaki Sand",
+          "colorHex": "#BFA782",
+          "stock": 10,
+          "sku": "KSH012-KHK-5-6Y"
+        },
+        {
+          "id": "ksh012-khk-7-8y",
+          "size": "7-8Y",
+          "color": "Khaki Sand",
+          "colorHex": "#BFA782",
+          "stock": 8,
+          "sku": "KSH012-KHK-7-8Y"
+        },
+        {
+          "id": "ksh012-khk-9-10y",
+          "size": "9-10Y",
+          "color": "Khaki Sand",
+          "colorHex": "#BFA782",
+          "stock": 6,
+          "sku": "KSH012-KHK-9-10Y"
+        },
+        {
+          "id": "ksh012-khk-11-12y",
+          "size": "11-12Y",
+          "color": "Khaki Sand",
+          "colorHex": "#BFA782",
+          "stock": 7,
+          "sku": "KSH012-KHK-11-12Y"
+        },
+        {
+          "id": "ksh012-olv-2-3y",
+          "size": "2-3Y",
+          "color": "Olive",
+          "colorHex": "#5A634A",
+          "stock": 9,
+          "sku": "KSH012-OLV-2-3Y"
+        },
+        {
+          "id": "ksh012-olv-3-4y",
+          "size": "3-4Y",
+          "color": "Olive",
+          "colorHex": "#5A634A",
+          "stock": 8,
+          "sku": "KSH012-OLV-3-4Y"
+        },
+        {
+          "id": "ksh012-olv-5-6y",
+          "size": "5-6Y",
+          "color": "Olive",
+          "colorHex": "#5A634A",
+          "stock": 6,
+          "sku": "KSH012-OLV-5-6Y"
+        },
+        {
+          "id": "ksh012-olv-7-8y",
+          "size": "7-8Y",
+          "color": "Olive",
+          "colorHex": "#5A634A",
+          "stock": 11,
+          "sku": "KSH012-OLV-7-8Y"
+        },
+        {
+          "id": "ksh012-olv-9-10y",
+          "size": "9-10Y",
+          "color": "Olive",
+          "colorHex": "#5A634A",
+          "stock": 9,
+          "sku": "KSH012-OLV-9-10Y"
+        },
+        {
+          "id": "ksh012-olv-11-12y",
+          "size": "11-12Y",
+          "color": "Olive",
+          "colorHex": "#5A634A",
+          "stock": 10,
+          "sku": "KSH012-OLV-11-12Y"
+        }
+      ],
+      "status": "active",
+      "featured": false,
+      "newArrival": false,
+      "bestseller": true,
+      "rating": 4.7,
+      "reviewCount": 16,
+      "createdAt": "2026-11-30T16:57:44.678Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-13",
+      "name": "Kids' Everyday Combed Cotton Tee",
+      "nameTa": "குழந்தைகள் காட்டன் டி-ஷர்ட்",
+      "slug": "kids-everyday-combed-cotton-tee",
+      "description": "Tagless ultra-soft combed cotton T-shirt designed for school weekends, sports, and everyday wear.",
+      "category": "kids",
+      "subcategory": "Kids' T-Shirts",
+      "brand": "VDV Junior",
+      "sku": "VDV-KTS-013",
+      "images": [
+        "/src/assets/images/category_kids_wear_1798215827404.jpg",
+        "/src/assets/images/product_denim_trousers_1798215830405.jpg"
+      ],
+      "regularPrice": 449,
+      "sellingPrice": 249,
+      "discountPercent": 45,
+      "variants": [
+        {
+          "id": "kts013-wht-2-3y",
+          "size": "2-3Y",
+          "color": "Chalk White",
+          "colorHex": "#F4F2ED",
+          "stock": 2,
+          "sku": "KTS013-WHT-2-3Y"
+        },
+        {
+          "id": "kts013-wht-3-4y",
+          "size": "3-4Y",
+          "color": "Chalk White",
+          "colorHex": "#F4F2ED",
+          "stock": 2,
+          "sku": "KTS013-WHT-3-4Y"
+        },
+        {
+          "id": "kts013-wht-5-6y",
+          "size": "5-6Y",
+          "color": "Chalk White",
+          "colorHex": "#F4F2ED",
+          "stock": 3,
+          "sku": "KTS013-WHT-5-6Y"
+        },
+        {
+          "id": "kts013-wht-7-8y",
+          "size": "7-8Y",
+          "color": "Chalk White",
+          "colorHex": "#F4F2ED",
+          "stock": 2,
+          "sku": "KTS013-WHT-7-8Y"
+        },
+        {
+          "id": "kts013-wht-9-10y",
+          "size": "9-10Y",
+          "color": "Chalk White",
+          "colorHex": "#F4F2ED",
+          "stock": 2,
+          "sku": "KTS013-WHT-9-10Y"
+        },
+        {
+          "id": "kts013-wht-11-12y",
+          "size": "11-12Y",
+          "color": "Chalk White",
+          "colorHex": "#F4F2ED",
+          "stock": 2,
+          "sku": "KTS013-WHT-11-12Y"
+        },
+        {
+          "id": "kts013-ind-2-3y",
+          "size": "2-3Y",
+          "color": "Soft Indigo",
+          "colorHex": "#39557A",
+          "stock": 4,
+          "sku": "KTS013-IND-2-3Y"
+        },
+        {
+          "id": "kts013-ind-3-4y",
+          "size": "3-4Y",
+          "color": "Soft Indigo",
+          "colorHex": "#39557A",
+          "stock": 3,
+          "sku": "KTS013-IND-3-4Y"
+        },
+        {
+          "id": "kts013-ind-5-6y",
+          "size": "5-6Y",
+          "color": "Soft Indigo",
+          "colorHex": "#39557A",
+          "stock": 2,
+          "sku": "KTS013-IND-5-6Y"
+        },
+        {
+          "id": "kts013-ind-7-8y",
+          "size": "7-8Y",
+          "color": "Soft Indigo",
+          "colorHex": "#39557A",
+          "stock": 2,
+          "sku": "KTS013-IND-7-8Y"
+        },
+        {
+          "id": "kts013-ind-9-10y",
+          "size": "9-10Y",
+          "color": "Soft Indigo",
+          "colorHex": "#39557A",
+          "stock": 4,
+          "sku": "KTS013-IND-9-10Y"
+        },
+        {
+          "id": "kts013-ind-11-12y",
+          "size": "11-12Y",
+          "color": "Soft Indigo",
+          "colorHex": "#39557A",
+          "stock": 2,
+          "sku": "KTS013-IND-11-12Y"
+        }
+      ],
+      "status": "active",
+      "featured": false,
+      "newArrival": true,
+      "bestseller": true,
+      "rating": 4.8,
+      "reviewCount": 20,
+      "createdAt": "2026-12-19T16:57:44.678Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-14",
+      "name": "Handcrafted Tan Leather Chappals",
+      "nameTa": "கைவினை டான் லெதர் செருப்பு",
+      "slug": "handcrafted-tan-leather-chappals",
+      "description": "Signature Shoe Mart kolhapuri-inspired tan leather slip-on chappals featuring braided straps and cushioned footbed.",
+      "category": "footwear",
+      "subcategory": "Chappals",
+      "brand": "VADIVASAL Shoe Mart",
+      "sku": "VDV-FCH-014",
+      "images": [
+        "/src/assets/images/category_footwear_1798215826264.jpg"
+      ],
+      "regularPrice": 1299,
+      "sellingPrice": 749,
+      "discountPercent": 42,
+      "variants": [
+        {
+          "id": "fch014-tan-uk6",
+          "size": "UK 6",
+          "color": "Saddle Tan",
+          "colorHex": "#A86432",
+          "stock": 10,
+          "sku": "FCH014-TAN-UK 6"
+        },
+        {
+          "id": "fch014-tan-uk7",
+          "size": "UK 7",
+          "color": "Saddle Tan",
+          "colorHex": "#A86432",
+          "stock": 10,
+          "sku": "FCH014-TAN-UK 7"
+        },
+        {
+          "id": "fch014-tan-uk8",
+          "size": "UK 8",
+          "color": "Saddle Tan",
+          "colorHex": "#A86432",
+          "stock": 10,
+          "sku": "FCH014-TAN-UK 8"
+        },
+        {
+          "id": "fch014-tan-uk9",
+          "size": "UK 9",
+          "color": "Saddle Tan",
+          "colorHex": "#A86432",
+          "stock": 10,
+          "sku": "FCH014-TAN-UK 9"
+        },
+        {
+          "id": "fch014-tan-uk10",
+          "size": "UK 10",
+          "color": "Saddle Tan",
+          "colorHex": "#A86432",
+          "stock": 10,
+          "sku": "FCH014-TAN-UK 10"
+        },
+        {
+          "id": "fch014-tan-uk11",
+          "size": "UK 11",
+          "color": "Saddle Tan",
+          "colorHex": "#A86432",
+          "stock": 10,
+          "sku": "FCH014-TAN-UK 11"
+        },
+        {
+          "id": "fch014-esp-uk6",
+          "size": "UK 6",
+          "color": "Espresso",
+          "colorHex": "#4A2F22",
+          "stock": 10,
+          "sku": "FCH014-ESP-UK 6"
+        },
+        {
+          "id": "fch014-esp-uk7",
+          "size": "UK 7",
+          "color": "Espresso",
+          "colorHex": "#4A2F22",
+          "stock": 10,
+          "sku": "FCH014-ESP-UK 7"
+        },
+        {
+          "id": "fch014-esp-uk8",
+          "size": "UK 8",
+          "color": "Espresso",
+          "colorHex": "#4A2F22",
+          "stock": 10,
+          "sku": "FCH014-ESP-UK 8"
+        },
+        {
+          "id": "fch014-esp-uk9",
+          "size": "UK 9",
+          "color": "Espresso",
+          "colorHex": "#4A2F22",
+          "stock": 10,
+          "sku": "FCH014-ESP-UK 9"
+        },
+        {
+          "id": "fch014-esp-uk10",
+          "size": "UK 10",
+          "color": "Espresso",
+          "colorHex": "#4A2F22",
+          "stock": 10,
+          "sku": "FCH014-ESP-UK 10"
+        },
+        {
+          "id": "fch014-esp-uk11",
+          "size": "UK 11",
+          "color": "Espresso",
+          "colorHex": "#4A2F22",
+          "stock": 10,
+          "sku": "FCH014-ESP-UK 11"
+        }
+      ],
+      "status": "active",
+      "featured": true,
+      "newArrival": true,
+      "bestseller": true,
+      "rating": 4.9,
+      "reviewCount": 33,
+      "createdAt": "2026-12-07T16:57:44.678Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-15",
+      "name": "Minimalist Suede-Trim Court Sneakers",
+      "nameTa": "வெள்ளை கேஷுவல் ஸ்னீக்கர்ஸ்",
+      "slug": "minimalist-suede-trim-court-sneakers",
+      "description": "Clean white leather-look court sneakers accented with warm stone suede panels and stitched rubber cup sole.",
+      "category": "footwear",
+      "subcategory": "Casual Shoes",
+      "brand": "VADIVASAL Shoe Mart",
+      "sku": "VDV-FCS-015",
+      "images": [
+        "/src/assets/images/category_footwear_1798215826264.jpg"
+      ],
+      "regularPrice": 1999,
+      "sellingPrice": 1299,
+      "discountPercent": 35,
+      "variants": [
+        {
+          "id": "fcs015-ivr-uk6",
+          "size": "UK 6",
+          "color": "Ivory & Suede",
+          "colorHex": "#E9E6E0",
+          "stock": 5,
+          "sku": "FCS015-IVR-UK 6"
+        },
+        {
+          "id": "fcs015-ivr-uk7",
+          "size": "UK 7",
+          "color": "Ivory & Suede",
+          "colorHex": "#E9E6E0",
+          "stock": 5,
+          "sku": "FCS015-IVR-UK 7"
+        },
+        {
+          "id": "fcs015-ivr-uk8",
+          "size": "UK 8",
+          "color": "Ivory & Suede",
+          "colorHex": "#E9E6E0",
+          "stock": 5,
+          "sku": "FCS015-IVR-UK 8"
+        },
+        {
+          "id": "fcs015-ivr-uk9",
+          "size": "UK 9",
+          "color": "Ivory & Suede",
+          "colorHex": "#E9E6E0",
+          "stock": 5,
+          "sku": "FCS015-IVR-UK 9"
+        },
+        {
+          "id": "fcs015-ivr-uk10",
+          "size": "UK 10",
+          "color": "Ivory & Suede",
+          "colorHex": "#E9E6E0",
+          "stock": 5,
+          "sku": "FCS015-IVR-UK 10"
+        }
+      ],
+      "status": "active",
+      "featured": true,
+      "newArrival": true,
+      "bestseller": true,
+      "rating": 4.8,
+      "reviewCount": 27,
+      "createdAt": "2026-12-14T16:57:44.678Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-16",
+      "name": "Carbon Knit Cushion Running Shoes",
+      "nameTa": "ஸ்போர்ட்ஸ் ரன்னிங் ஷூஸ்",
+      "slug": "carbon-knit-cushion-running-shoes",
+      "description": "Breathable engineered-mesh sports shoes built on a responsive dual-density midsole for daily walks and gym sessions.",
+      "category": "footwear",
+      "subcategory": "Sports Shoes",
+      "brand": "VADIVASAL Shoe Mart",
+      "sku": "VDV-FSS-016",
+      "images": [
+        "/src/assets/images/category_footwear_1798215826264.jpg"
+      ],
+      "regularPrice": 2299,
+      "sellingPrice": 1499,
+      "discountPercent": 35,
+      "variants": [
+        {
+          "id": "fss016-chr-uk6",
+          "size": "UK 6",
+          "color": "Charcoal Mesh",
+          "colorHex": "#2F3134",
+          "stock": 3,
+          "sku": "FSS016-CHR-UK 6"
+        },
+        {
+          "id": "fss016-chr-uk7",
+          "size": "UK 7",
+          "color": "Charcoal Mesh",
+          "colorHex": "#2F3134",
+          "stock": 3,
+          "sku": "FSS016-CHR-UK 7"
+        },
+        {
+          "id": "fss016-chr-uk8",
+          "size": "UK 8",
+          "color": "Charcoal Mesh",
+          "colorHex": "#2F3134",
+          "stock": 3,
+          "sku": "FSS016-CHR-UK 8"
+        },
+        {
+          "id": "fss016-chr-uk9",
+          "size": "UK 9",
+          "color": "Charcoal Mesh",
+          "colorHex": "#2F3134",
+          "stock": 3,
+          "sku": "FSS016-CHR-UK 9"
+        },
+        {
+          "id": "fss016-chr-uk10",
+          "size": "UK 10",
+          "color": "Charcoal Mesh",
+          "colorHex": "#2F3134",
+          "stock": 3,
+          "sku": "FSS016-CHR-UK 10"
+        },
+        {
+          "id": "fss016-chr-uk11",
+          "size": "UK 11",
+          "color": "Charcoal Mesh",
+          "colorHex": "#2F3134",
+          "stock": 3,
+          "sku": "FSS016-CHR-UK 11"
+        }
+      ],
+      "status": "active",
+      "featured": true,
+      "newArrival": false,
+      "bestseller": true,
+      "rating": 4.7,
+      "reviewCount": 19,
+      "createdAt": "2026-12-03T16:57:44.678Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-17",
+      "name": "Cotton Twill Weekend Shorts",
+      "nameTa": "வீக்கெண்ட் காட்டன் ஷார்ட்ஸ்",
+      "slug": "cotton-twill-weekend-shorts",
+      "description": "Relaxed knee-length men’s cotton shorts built with deep pockets and soft garment wash for everyday comfort.",
+      "category": "men",
+      "subcategory": "Shorts",
+      "brand": "VDV Classics",
+      "sku": "VDV-MSH-017",
+      "images": [
+        "/src/assets/images/product_denim_trousers_1798215830405.jpg",
+        "/src/assets/images/category_mens_wear_1798215826023.jpg"
+      ],
+      "regularPrice": 899,
+      "sellingPrice": 549,
+      "discountPercent": 39,
+      "variants": [
+        {
+          "id": "msh017-olv-s",
+          "size": "S",
+          "color": "Olive",
+          "colorHex": "#545F47",
+          "stock": 2,
+          "sku": "MSH017-OLV-S"
+        },
+        {
+          "id": "msh017-olv-m",
+          "size": "M",
+          "color": "Olive",
+          "colorHex": "#545F47",
+          "stock": 2,
+          "sku": "MSH017-OLV-M"
+        },
+        {
+          "id": "msh017-olv-l",
+          "size": "L",
+          "color": "Olive",
+          "colorHex": "#545F47",
+          "stock": 2,
+          "sku": "MSH017-OLV-L"
+        },
+        {
+          "id": "msh017-olv-xl",
+          "size": "XL",
+          "color": "Olive",
+          "colorHex": "#545F47",
+          "stock": 2,
+          "sku": "MSH017-OLV-XL"
+        },
+        {
+          "id": "msh017-olv-xxl",
+          "size": "XXL",
+          "color": "Olive",
+          "colorHex": "#545F47",
+          "stock": 2,
+          "sku": "MSH017-OLV-XXL"
+        },
+        {
+          "id": "msh017-nvy-s",
+          "size": "S",
+          "color": "Navy",
+          "colorHex": "#212D40",
+          "stock": 3,
+          "sku": "MSH017-NVY-S"
+        },
+        {
+          "id": "msh017-nvy-m",
+          "size": "M",
+          "color": "Navy",
+          "colorHex": "#212D40",
+          "stock": 2,
+          "sku": "MSH017-NVY-M"
+        },
+        {
+          "id": "msh017-nvy-l",
+          "size": "L",
+          "color": "Navy",
+          "colorHex": "#212D40",
+          "stock": 3,
+          "sku": "MSH017-NVY-L"
+        },
+        {
+          "id": "msh017-nvy-xl",
+          "size": "XL",
+          "color": "Navy",
+          "colorHex": "#212D40",
+          "stock": 2,
+          "sku": "MSH017-NVY-XL"
+        },
+        {
+          "id": "msh017-nvy-xxl",
+          "size": "XXL",
+          "color": "Navy",
+          "colorHex": "#212D40",
+          "stock": 2,
+          "sku": "MSH017-NVY-XXL"
+        }
+      ],
+      "status": "active",
+      "featured": false,
+      "newArrival": false,
+      "bestseller": false,
+      "rating": 4.5,
+      "reviewCount": 9,
+      "createdAt": "2026-11-10T16:57:44.678Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    },
+    {
+      "id": "prod-18",
+      "name": "Grand Opening Campaign Shirt",
+      "nameTa": "திறப்பு விழா சிறப்பு சட்டை",
+      "slug": "grand-opening-campaign-shirt",
+      "description": "Selected cotton casual shirt included in VADIVASAL Kalayarkoil promotional offer campaigns (₹1, ₹49, ₹99). Eligibility terms apply and Instagram follow/tag conditions are verified manually before dispatch.",
+      "category": "men",
+      "subcategory": "Branded Clothing",
+      "brand": "VADIVASAL Promo",
+      "sku": "VDV-PRM-018",
+      "images": [
+        "/src/assets/images/product_shirt_showcase_1798215828393.jpg",
+        "/assets/aistudio/IMG_20261225_214322_4b1d75bb.jpg"
+      ],
+      "regularPrice": 699,
+      "sellingPrice": 99,
+      "discountPercent": 86,
+      "variants": [
+        {
+          "id": "prm018-chk-m",
+          "size": "M",
+          "color": "Assorted Check",
+          "colorHex": "#2C4257",
+          "stock": 2,
+          "sku": "PRM018-CHK-M"
+        },
+        {
+          "id": "prm018-chk-l",
+          "size": "L",
+          "color": "Assorted Check",
+          "colorHex": "#2C4257",
+          "stock": 3,
+          "sku": "PRM018-CHK-L"
+        },
+        {
+          "id": "prm018-chk-xl",
+          "size": "XL",
+          "color": "Assorted Check",
+          "colorHex": "#2C4257",
+          "stock": 2,
+          "sku": "PRM018-CHK-XL"
+        },
+        {
+          "id": "prm018-chk-xxl",
+          "size": "XXL",
+          "color": "Assorted Check",
+          "colorHex": "#2C4257",
+          "stock": 2,
+          "sku": "PRM018-CHK-XXL"
+        },
+        {
+          "id": "prm018-ter-m",
+          "size": "M",
+          "color": "Terracotta",
+          "colorHex": "#C0663E",
+          "stock": 4,
+          "sku": "PRM018-TER-M"
+        },
+        {
+          "id": "prm018-ter-l",
+          "size": "L",
+          "color": "Terracotta",
+          "colorHex": "#C0663E",
+          "stock": 2,
+          "sku": "PRM018-TER-L"
+        },
+        {
+          "id": "prm018-ter-xl",
+          "size": "XL",
+          "color": "Terracotta",
+          "colorHex": "#C0663E",
+          "stock": 2,
+          "sku": "PRM018-TER-XL"
+        },
+        {
+          "id": "prm018-ter-xxl",
+          "size": "XXL",
+          "color": "Terracotta",
+          "colorHex": "#C0663E",
+          "stock": 2,
+          "sku": "PRM018-TER-XXL"
+        }
+      ],
+      "status": "active",
+      "featured": false,
+      "newArrival": true,
+      "bestseller": false,
+      "offerTag": "₹1 / ₹49 / ₹99 Campaign Eligible",
+      "offerCampaignId": "cpn-open1",
+      "rating": 4.8,
+      "reviewCount": 12,
+      "createdAt": "2026-12-23T16:57:44.678Z",
+      "updatedAt": "2026-12-25T16:57:44.675Z"
+    }
+  ],
+  "carts": {
+    "usr-6862c8a6c928": []
+  },
+  "wishlists": {},
+  "addresses": [
+    {
+      "id": "adr-12d7c628957d",
+      "userId": "usr-6862c8a6c928",
+      "fullName": "NIVESH R",
+      "mobile": "7639520006",
+      "email": "arndas777@gmail.com",
+      "houseNo": "1/602(13)",
+      "street": "VASANTHAM NAGAR",
+      "area": "NEAR EB",
+      "city": "KalaiyarKovil",
+      "state": "Tamil Nadu",
+      "pincode": "630551"
+    }
+  ],
+  "orders": [
+    {
+      "id": "ord-ab32ae5708ad",
+      "orderNumber": "VDV-2026-1004",
+      "userId": "usr-6862c8a6c928",
+      "customerName": "NIVESH R",
+      "customerEmail": "arndas777@gmail.com",
+      "customerMobile": "+91 7639520006",
+      "items": [
+        {
+          "productId": "prod-6",
+          "variantId": "mts006-ivr-s",
+          "name": "Heavyweight Crew Neck Cotton Tee",
+          "brand": "VDV Essentials",
+          "image": "/src/assets/images/product_denim_trousers_1798215830405.jpg",
+          "sku": "MTS006-IVR-S",
+          "size": "S",
+          "color": "Ivory",
+          "quantity": 1,
+          "unitPrice": 399,
+          "regularPrice": 699,
+          "lineTotal": 399
+        }
+      ],
+      "shippingAddress": {
+        "fullName": "NIVESH R",
+        "mobile": "+91 7639520006",
+        "email": "arndas777@gmail.com",
+        "houseNo": "1/602(13)",
+        "street": "VASANTHAM NAGAR",
+        "area": "NEAR EB",
+        "city": "KalaiyarKovil",
+        "state": "Tamil Nadu",
+        "pincode": "630551"
+      },
+      "deliveryMethod": "local",
+      "subtotal": 399,
+      "discountAmount": 0,
+      "shippingCharge": 49,
+      "taxAmount": 0,
+      "totalAmount": 448,
+      "paymentMethod": "razorpay_test",
+      "paymentStatus": "paid",
+      "orderStatus": "Confirmed",
+      "estimatedDelivery": "Same-day / Next-day local delivery in Kalayarkoil",
+      "statusHistory": [
+        {
+          "status": "Pending Payment",
+          "note": "Awaiting Razorpay test payment",
+          "updatedBy": "customer",
+          "timestamp": "2026-12-25T20:27:02.357Z"
+        },
+        {
+          "status": "Confirmed",
+          "note": "Razorpay test payment verified (pay_test_a361216e5b4e)",
+          "updatedBy": "razorpay_verify",
+          "timestamp": "2026-12-25T20:27:09.471Z"
+        },
+        {
+          "status": "Packed",
+          "note": "Updated to Packed",
+          "updatedBy": "arndas777@gmail.com",
+          "timestamp": "2026-12-25T20:56:17.690Z"
+        },
+        {
+          "status": "Packed",
+          "note": "Tracking & courier updated",
+          "updatedBy": "arndas777@gmail.com",
+          "timestamp": "2026-12-25T20:56:20.191Z"
+        },
+        {
+          "status": "Confirmed",
+          "note": "Confirmed by Admin",
+          "updatedBy": "arndas777@gmail.com",
+          "timestamp": "2026-12-25T20:56:21.524Z"
+        }
+      ],
+      "createdAt": "2026-12-25T20:27:02.357Z",
+      "updatedAt": "2026-12-25T20:56:21.524Z",
+      "razorpayOrderId": "order_test_3bf238c8efe3",
+      "razorpayPaymentId": "pay_test_a361216e5b4e",
+      "trackingNumber": "",
+      "courierName": ""
+    },
+    {
+      "id": "ord-demo-1001",
+      "orderNumber": "VDV-2026-1001",
+      "userId": "usr-demo-1",
+      "customerName": "Aravind Natarajan",
+      "customerEmail": "aravind.demo@example.com",
+      "customerMobile": "9876543210",
+      "items": [
+        {
+          "productId": "prod-1",
+          "variantId": "msh001-ivr-l",
+          "name": "Ivory Coastal Linen Casual Shirt",
+          "brand": "VADIVASAL Studio",
+          "image": "/src/assets/images/hero_menswear_editorial_1798215826790.jpg",
+          "sku": "MSH001-IVR-L",
+          "size": "L",
+          "color": "Warm Ivory",
+          "quantity": 1,
+          "unitPrice": 899,
+          "regularPrice": 1499,
+          "lineTotal": 899
+        },
+        {
+          "productId": "prod-7",
+          "variantId": "mjn007-ind-32",
+          "name": "Selvedge-Look Indigo Slim Jeans",
+          "brand": "VADIVASAL Denim",
+          "image": "/src/assets/images/product_denim_trousers_1798215830405.jpg",
+          "sku": "MJN007-IND-32",
+          "size": "32",
+          "color": "Dark Indigo",
+          "quantity": 1,
+          "unitPrice": 1099,
+          "regularPrice": 1799,
+          "lineTotal": 1099
+        }
+      ],
+      "shippingAddress": {
+        "fullName": "Aravind Natarajan",
+        "mobile": "9876543210",
+        "email": "aravind.demo@example.com",
+        "houseNo": "14",
+        "street": "Main Bazaar Road",
+        "area": "Kalayarkoil",
+        "city": "Sivaganga",
+        "state": "Tamil Nadu",
+        "pincode": "630551"
+      },
+      "deliveryMethod": "local",
+      "subtotal": 1998,
+      "discountAmount": 200,
+      "couponCode": "VDV10",
+      "shippingCharge": 0,
+      "taxAmount": 0,
+      "totalAmount": 1798,
+      "paymentMethod": "razorpay_test",
+      "paymentStatus": "paid",
+      "razorpayOrderId": "order_test_demo1001",
+      "razorpayPaymentId": "pay_test_demo1001",
+      "orderStatus": "Delivered",
+      "trackingNumber": "VDVLOC1001",
+      "estimatedDelivery": "Same-day / Next-day local delivery",
+      "statusHistory": [
+        {
+          "status": "Pending Payment",
+          "note": "Order created",
+          "updatedBy": "system",
+          "timestamp": "2026-12-20T16:57:44.678Z"
+        },
+        {
+          "status": "Confirmed",
+          "note": "Test payment verified",
+          "updatedBy": "razorpay_webhook",
+          "timestamp": "2026-12-20T16:57:44.678Z"
+        },
+        {
+          "status": "Packed",
+          "note": "Packed at Kalayarkoil store",
+          "updatedBy": "admin",
+          "timestamp": "2026-12-21T16:57:44.678Z"
+        },
+        {
+          "status": "Delivered",
+          "note": "Handed over locally",
+          "updatedBy": "admin",
+          "timestamp": "2026-12-22T16:57:44.678Z"
+        }
+      ],
+      "createdAt": "2026-12-20T16:57:44.678Z",
+      "updatedAt": "2026-12-22T16:57:44.678Z"
+    },
+    {
+      "id": "ord-demo-1002",
+      "orderNumber": "VDV-2026-1002",
+      "userId": "usr-demo-2",
+      "customerName": "Prakash Velu",
+      "customerEmail": "prakash.demo@example.com",
+      "customerMobile": "9876543211",
+      "items": [
+        {
+          "productId": "prod-15",
+          "variantId": "fcs015-ivr-uk8",
+          "name": "Minimalist Suede-Trim Court Sneakers",
+          "brand": "VADIVASAL Shoe Mart",
+          "image": "/src/assets/images/category_footwear_1798215826264.jpg",
+          "sku": "FCS015-IVR-UK 8",
+          "size": "UK 8",
+          "color": "Ivory & Suede",
+          "quantity": 1,
+          "unitPrice": 1299,
+          "regularPrice": 1999,
+          "lineTotal": 1299
+        }
+      ],
+      "shippingAddress": {
+        "fullName": "Prakash Velu",
+        "mobile": "9876543211",
+        "email": "prakash.demo@example.com",
+        "houseNo": "7",
+        "street": "Bus Stand Road",
+        "area": "Kalayarkoil",
+        "city": "Sivaganga",
+        "state": "Tamil Nadu",
+        "pincode": "630551"
+      },
+      "deliveryMethod": "standard",
+      "subtotal": 1299,
+      "discountAmount": 0,
+      "shippingCharge": 79,
+      "taxAmount": 0,
+      "totalAmount": 1378,
+      "paymentMethod": "razorpay_test",
+      "paymentStatus": "paid",
+      "razorpayOrderId": "order_test_demo1002",
+      "razorpayPaymentId": "pay_test_demo1002",
+      "orderStatus": "Shipped",
+      "trackingNumber": "VDVSHIP1002",
+      "estimatedDelivery": "2–4 business days",
+      "statusHistory": [
+        {
+          "status": "Pending Payment",
+          "note": "Order created",
+          "updatedBy": "system",
+          "timestamp": "2026-12-23T16:57:44.678Z"
+        },
+        {
+          "status": "Confirmed",
+          "note": "Test payment verified",
+          "updatedBy": "razorpay_verify",
+          "timestamp": "2026-12-23T16:57:44.678Z"
+        },
+        {
+          "status": "Shipped",
+          "note": "Dispatched via local courier",
+          "updatedBy": "admin",
+          "timestamp": "2026-12-24T16:57:44.678Z"
+        }
+      ],
+      "createdAt": "2026-12-23T16:57:44.678Z",
+      "updatedAt": "2026-12-24T16:57:44.678Z"
+    },
+    {
+      "id": "ord-demo-1003",
+      "orderNumber": "VDV-2026-1003",
+      "userId": "usr-demo-3",
+      "customerName": "Divya Murugan",
+      "customerEmail": "divya.demo@example.com",
+      "customerMobile": "9876543212",
+      "items": [
+        {
+          "productId": "prod-11",
+          "variantId": "kgr011-bls-5-6y",
+          "name": "Girls Floral Cotton Festive Dress",
+          "brand": "VDV Junior",
+          "image": "/src/assets/images/category_kids_wear_1798215827404.jpg",
+          "sku": "KGR011-BLS-5-6Y",
+          "size": "5-6Y",
+          "color": "Blush Cream",
+          "quantity": 2,
+          "unitPrice": 649,
+          "regularPrice": 1099,
+          "lineTotal": 1298
+        }
+      ],
+      "shippingAddress": {
+        "fullName": "Divya Murugan",
+        "mobile": "9876543212",
+        "email": "divya.demo@example.com",
+        "houseNo": "22",
+        "street": "Temple Street",
+        "area": "Kalayarkoil",
+        "city": "Sivaganga",
+        "state": "Tamil Nadu",
+        "pincode": "630551"
+      },
+      "deliveryMethod": "local",
+      "subtotal": 1298,
+      "discountAmount": 0,
+      "shippingCharge": 49,
+      "taxAmount": 0,
+      "totalAmount": 1347,
+      "paymentMethod": "cod",
+      "paymentStatus": "pending",
+      "orderStatus": "Confirmed",
+      "estimatedDelivery": "Same-day / Next-day local delivery",
+      "statusHistory": [
+        {
+          "status": "Confirmed",
+          "note": "COD order placed",
+          "updatedBy": "system",
+          "timestamp": "2026-12-24T16:57:44.678Z"
+        }
+      ],
+      "createdAt": "2026-12-24T16:57:44.678Z",
+      "updatedAt": "2026-12-24T16:57:44.678Z"
+    }
+  ],
+  "payments": [
+    {
+      "id": "pay-1770a61998fe",
+      "orderId": "ord-ab32ae5708ad",
+      "orderNumber": "VDV-2026-1004",
+      "userId": "usr-6862c8a6c928",
+      "customerName": "NIVESH R",
+      "amount": 448,
+      "currency": "INR",
+      "method": "razorpay_test",
+      "mode": "demo_test_simulation",
+      "razorpayOrderId": "order_test_3bf238c8efe3",
+      "signatureVerified": true,
+      "status": "paid",
+      "refundStatus": "none",
+      "createdAt": "2026-12-25T20:27:02.369Z",
+      "updatedAt": "2026-12-25T20:27:09.471Z",
+      "razorpayPaymentId": "pay_test_a361216e5b4e"
+    },
+    {
+      "id": "pay-rec-1001",
+      "orderId": "ord-demo-1001",
+      "orderNumber": "VDV-2026-1001",
+      "userId": "usr-demo-1",
+      "customerName": "Aravind Natarajan",
+      "amount": 1798,
+      "currency": "INR",
+      "method": "razorpay_test",
+      "mode": "demo_test_simulation",
+      "razorpayOrderId": "order_test_demo1001",
+      "razorpayPaymentId": "pay_test_demo1001",
+      "signatureVerified": true,
+      "status": "paid",
+      "refundStatus": "none",
+      "createdAt": "2026-12-20T16:57:44.678Z",
+      "updatedAt": "2026-12-20T16:57:44.678Z"
+    },
+    {
+      "id": "pay-rec-1002",
+      "orderId": "ord-demo-1002",
+      "orderNumber": "VDV-2026-1002",
+      "userId": "usr-demo-2",
+      "customerName": "Prakash Velu",
+      "amount": 1378,
+      "currency": "INR",
+      "method": "razorpay_test",
+      "mode": "demo_test_simulation",
+      "razorpayOrderId": "order_test_demo1002",
+      "razorpayPaymentId": "pay_test_demo1002",
+      "signatureVerified": true,
+      "status": "paid",
+      "refundStatus": "none",
+      "createdAt": "2026-12-23T16:57:44.678Z",
+      "updatedAt": "2026-12-23T16:57:44.678Z"
+    }
+  ],
+  "coupons": [
+    {
+      "id": "cpn-open1",
+      "code": "INSTA1",
+      "title": "₹1 Grand Opening Shirt Offer",
+      "titleTa": "₹1 திறப்பு விழா சட்டை சலுகை",
+      "description": "Promotional shirt offer at ₹1 for customers who follow our Instagram page and tag 5 friends. Subject to manual verification and campaign stock.",
+      "type": "special_price",
+      "value": 1,
+      "minPurchase": 0,
+      "scope": "product",
+      "targetProductIds": [
+        "prod-18",
+        "prod-2",
+        "prod-4"
+      ],
+      "requiresInstagramFollow": true,
+      "requiresInstagramTagCount": 5,
+      "terms": "Requires Instagram follow & tagging 5 friends. Verified manually by store staff before dispatch. One promotional item per eligible customer; limited campaign stock.",
+      "startDate": "2026-12-23T16:57:44.678Z",
+      "endDate": "2027-01-24T16:57:44.678Z",
+      "usageLimit": 100,
+      "usedCount": 12,
+      "active": true,
+      "posterHighlightPrice": 1
+    },
+    {
+      "id": "cpn-open49",
+      "code": "INSTA49",
+      "title": "₹49 Instagram Follow Offer",
+      "titleTa": "₹49 இன்ஸ்டாகிராம் ஃபாலோ சலுகை",
+      "description": "Special ₹49 promotional shirt offer on following the store Instagram handle. Manually verified by store staff.",
+      "type": "special_price",
+      "value": 49,
+      "minPurchase": 0,
+      "scope": "product",
+      "targetProductIds": [
+        "prod-18",
+        "prod-2",
+        "prod-4"
+      ],
+      "requiresInstagramFollow": true,
+      "requiresInstagramTagCount": 0,
+      "terms": "Customer must submit their Instagram handle at checkout for manual staff verification. Valid while promotional stock lasts.",
+      "startDate": "2026-12-23T16:57:44.678Z",
+      "endDate": "2027-01-24T16:57:44.678Z",
+      "usageLimit": 200,
+      "usedCount": 28,
+      "active": true,
+      "posterHighlightPrice": 49
+    },
+    {
+      "id": "cpn-open99",
+      "code": "OPEN99",
+      "title": "₹99 Opening Special Offer",
+      "titleTa": "₹99 சிறப்பு திறப்பு விழா விலை",
+      "description": "Opening special flat ₹99 offer on selected casual shirts during campaign dates.",
+      "type": "special_price",
+      "value": 99,
+      "minPurchase": 0,
+      "scope": "product",
+      "targetProductIds": [
+        "prod-18",
+        "prod-2",
+        "prod-4"
+      ],
+      "requiresInstagramFollow": false,
+      "requiresInstagramTagCount": 0,
+      "terms": "Available on campaign-tagged shirt SKUs during active dates configured in Admin.",
+      "startDate": "2026-12-23T16:57:44.678Z",
+      "endDate": "2027-01-24T16:57:44.678Z",
+      "usageLimit": 300,
+      "usedCount": 44,
+      "active": true,
+      "posterHighlightPrice": 99
+    },
+    {
+      "id": "cpn-combo",
+      "code": "VDV10",
+      "title": "10% Off Branded Shirt, Pant & Tee Orders",
+      "titleTa": "10% தள்ளுபடி சலுகை",
+      "description": "Save 10% (up to ₹300) on orders of ₹1,499 or more across men’s wear, kids’ wear, and footwear.",
+      "type": "percentage",
+      "value": 10,
+      "minPurchase": 1499,
+      "maxDiscount": 300,
+      "scope": "all",
+      "requiresInstagramFollow": false,
+      "requiresInstagramTagCount": 0,
+      "terms": "Minimum cart value ₹1,499. Cannot be stacked with other coupon codes.",
+      "startDate": "2026-12-15T16:57:44.678Z",
+      "endDate": "2027-02-23T16:57:44.678Z",
+      "usageLimit": 500,
+      "usedCount": 19,
+      "active": true
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rev-1",
+      "productId": "prod-1",
+      "authorName": "Karthikeyan R. (Demo)",
+      "rating": 5,
+      "title": "Clean linen feel for Kalayarkoil heat",
+      "comment": "Picked up the warm ivory shirt in size L. Fabric breathes really well and the collar sits neatly even after washing.",
+      "verifiedPurchase": false,
+      "isDemoContent": true,
+      "createdAt": "2026-12-18T16:57:44.678Z"
+    },
+    {
+      "id": "rev-2",
+      "productId": "prod-14",
+      "authorName": "Senthil Kumar (Demo)",
+      "rating": 5,
+      "title": "Sturdy straps and soft sole",
+      "comment": "Visited Shoe Mart and ordered the tan chappals. Comfortable right out of the box with zero breaking-in discomfort.",
+      "verifiedPurchase": false,
+      "isDemoContent": true,
+      "createdAt": "2026-12-20T16:57:44.678Z"
+    },
+    {
+      "id": "rev-3",
+      "productId": "prod-10",
+      "authorName": "Meenakshi S. (Demo)",
+      "rating": 5,
+      "title": "Great stitching on kids denim shirt",
+      "comment": "Soft denim that does not feel stiff on my 6-year-old. True to age-size chart.",
+      "verifiedPurchase": false,
+      "isDemoContent": true,
+      "createdAt": "2026-12-21T16:57:44.678Z"
+    }
+  ],
+  "inventoryTransactions": [
+    {
+      "id": "inv-fb3d7cd9c065",
+      "productId": "prod-6",
+      "productName": "Heavyweight Crew Neck Cotton Tee",
+      "variantId": "mts006-ivr-s",
+      "sku": "MTS006-IVR-S",
+      "size": "S",
+      "color": "Ivory",
+      "change": -1,
+      "previousStock": 14,
+      "newStock": 13,
+      "reason": "Order VDV-2026-1004",
+      "actor": "razorpay_verify",
+      "createdAt": "2026-12-25T20:27:09.472Z"
+    },
+    {
+      "id": "inv-1",
+      "productId": "prod-1",
+      "productName": "Ivory Coastal Linen Casual Shirt",
+      "variantId": "msh001-ivr-l",
+      "sku": "MSH001-IVR-L",
+      "size": "L",
+      "color": "Warm Ivory",
+      "change": -1,
+      "previousStock": 11,
+      "newStock": 10,
+      "reason": "Demo order VDV-2026-1001",
+      "actor": "system",
+      "createdAt": "2026-12-20T16:57:44.678Z"
+    }
+  ],
+  "webhookEvents": [],
+  "newsletter": [
+    {
+      "id": "nl-e4fc7c29a19a",
+      "email": "arndas777@gmail.com",
+      "subscribedAt": "2026-12-25T19:54:29.055Z"
+    }
+  ],
+  "storeSettings": {
+    "storeName": "VADIVASAL",
+    "storeNameTa": "வாடிவாசல்",
+    "tagline": "Men's & Kids Wear · Shoe Mart",
+    "taglineTa": "மென்ஸ் & கிட்ஸ் வேர் · ஷூ மார்ட்",
+    "logoText": "VADIVASAL",
+    "phones": [
+      "8428105104",
+      "9787635949"
+    ],
+    "whatsappNumber": "8428105104",
+    "email": "arndas777@gmail.com",
+    "address": "Near Bus Stand, Kalayarkoil, Sivaganga District, Tamil Nadu 630551",
+    "town": "Kalayarkoil",
+    "townTa": "காளையார்கோவில்",
+    "instagramHandle": "VAADIVASAL GROUPS",
+    "instagramUrl": "",
+    "openingHours": "9:30 AM – 9:30 PM",
+    "announcementBar": "Opening Offers: ₹1, ₹49 & ₹99 campaign shirts — terms & manual Instagram verification apply · Free shipping over ₹1,499",
+    "announcementBarTa": "திறப்பு விழா சலுகைகள்: ₹1, ₹49 & ₹99 சட்டை சலுகை — விதிமுறைகளுக்கு உட்பட்டது · ₹1,499 மேல் இலவச டெலிவரி",
+    "announcementActive": true,
+    "currency": "INR",
+    "currencySymbol": "₹",
+    "taxPercent": 0,
+    "standardShippingCharge": 79,
+    "localDeliveryCharge": 49,
+    "freeShippingThreshold": 1499,
+    "serviceablePincodes": [
+      "630551",
+      "630561",
+      "630562",
+      "630001",
+      "630002",
+      "625001",
+      "625002",
+      "600001"
+    ],
+    "estimatedDeliveryStandard": "2–5 business days across Tamil Nadu",
+    "estimatedDeliveryLocal": "Same-day / Next-day local delivery in Kalayarkoil",
+    "codEnabled": true,
+    "pickupEnabled": true,
+    "returnPolicyDays": 7,
+    "returnPolicyText": "Unused items with original tags may be exchanged or returned within 7 days of delivery at our Kalayarkoil store or via courier.",
+    "shippingPolicyText": "Orders placed before 4 PM are processed the same business day. Local delivery covers serviceable PIN codes near Kalayarkoil; pan-Tamil Nadu shipping takes 2–5 business days.",
+    "privacyPolicyText": "Customer contact details and order records are used solely for order fulfillment, support, and delivery updates. Passwords are encrypted server-side and payment card details are never stored.",
+    "termsText": "Promotional ₹1, ₹49, and ₹99 campaigns are subject to active dates, limited stock, and manual Instagram eligibility verification by store staff. Demo payments operate in Online Payment Mode only.",
+    "demoModeBanner": "Demo Store · Online Payment Mode Only — No Real Money Charged",
+    "lowStockThreshold": 5
+  },
+  "returns": [],
+  "supportTickets": [],
+  "auditLogs": [
+    {
+      "id": "aud-22317f08178d",
+      "actorEmail": "arndas777@gmail.com",
+      "actorRole": "super_admin",
+      "action": "UPDATE_SETTINGS",
+      "targetType": "settings",
+      "targetId": "storeSettings",
+      "summary": "Updated store settings",
+      "createdAt": "2026-12-25T20:57:11.124Z"
+    },
+    {
+      "id": "aud-e905d9fc515a",
+      "actorEmail": "arndas777@gmail.com",
+      "actorRole": "super_admin",
+      "action": "UPDATE_ORDER_STATUS",
+      "targetType": "order",
+      "targetId": "VDV-2026-1004",
+      "summary": "Order VDV-2026-1004 → Confirmed",
+      "createdAt": "2026-12-25T20:56:21.524Z"
+    },
+    {
+      "id": "aud-618c375b0e03",
+      "actorEmail": "arndas777@gmail.com",
+      "actorRole": "super_admin",
+      "action": "UPDATE_ORDER_STATUS",
+      "targetType": "order",
+      "targetId": "VDV-2026-1004",
+      "summary": "Order VDV-2026-1004 → Packed",
+      "createdAt": "2026-12-25T20:56:20.191Z"
+    },
+    {
+      "id": "aud-41f79cdf4b78",
+      "actorEmail": "arndas777@gmail.com",
+      "actorRole": "super_admin",
+      "action": "UPDATE_ORDER_STATUS",
+      "targetType": "order",
+      "targetId": "VDV-2026-1004",
+      "summary": "Order VDV-2026-1004 → Packed",
+      "createdAt": "2026-12-25T20:56:17.691Z"
+    }
+  ],
+  "adminLoginHistory": [
+    {
+      "id": "log-88f1509708d8",
+      "email": "arndas777@gmail.com",
+      "role": "super_admin",
+      "timestamp": "2026-12-25T20:54:58.176Z"
+    }
+  ],
+  "readNotificationIds": []
+}
