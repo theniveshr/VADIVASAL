@@ -130,8 +130,8 @@ export default function CinematicHero({
             style={{
               fontFamily: "'Montserrat', sans-serif",
               fontWeight: 800,
-              fontSize: 'clamp(2.6rem, 6.8vw, 6.1rem)',
-              lineHeight: 0.9,
+              fontSize: 'clamp(3.35rem, 9vw, 7.8rem)',
+              lineHeight: 0.88,
               letterSpacing: '-0.025em',
             }}
           >
@@ -142,8 +142,8 @@ export default function CinematicHero({
             style={{
               fontFamily: "'Montserrat', sans-serif",
               fontWeight: 800,
-              fontSize: 'clamp(2.6rem, 6.8vw, 6.1rem)',
-              lineHeight: 0.92,
+              fontSize: 'clamp(3.35rem, 9vw, 7.8rem)',
+              lineHeight: 0.9,
               letterSpacing: '-0.025em',
             }}
           >
@@ -153,8 +153,8 @@ export default function CinematicHero({
             className="block text-[#ea0303]"
             style={{
               fontFamily: "'Kaushan Script', 'Caveat Brush', cursive",
-              fontSize: 'clamp(3.6rem, 9.4vw, 8.6rem)',
-              lineHeight: 0.95,
+              fontSize: 'clamp(4.6rem, 12.6vw, 11rem)',
+              lineHeight: 0.94,
               marginTop: '-0.2em',
               paddingLeft: '0.06em',
             }}
