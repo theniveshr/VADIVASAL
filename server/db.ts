@@ -2147,10 +2147,26 @@ export async function initDb(): Promise<void> {
   const dbName = process.env.MONGODB_DB_NAME?.trim() || 'vadivasal_production';
 
   if (uri) {
-    const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10_000 });
+    const client = new MongoClient(uri, {
+      serverSelectionTimeoutMS: 10_000,
+      maxPoolSize: 10,
+      minPoolSize: 1,
+      maxIdleTimeMS: 60_000,
+    });
     await client.connect();
     const db = client.db(dbName);
     await db.command({ ping: 1 });
+
+    // Ensure scalable query indexes on core collections (non-blocking best effort)
+    void Promise.all([
+      db.collection('products').createIndex({ id: 1 }),
+      db.collection('products').createIndex({ slug: 1 }),
+      db.collection('products').createIndex({ category: 1, status: 1 }),
+      db.collection('orders').createIndex({ orderNumber: 1 }),
+      db.collection('orders').createIndex({ userId: 1, createdAt: -1 }),
+      db.collection('users').createIndex({ email: 1 }),
+      db.collection('reviews').createIndex({ productId: 1 }),
+    ]).catch(() => {});
 
     mongoClient = client;
     mongoDb = db;

@@ -204,6 +204,8 @@ export default function ProductImageGallery({
               <SafeImage
                 src={img}
                 alt={`${title} (${selectedColor || 'Default'}) - ${slotLabels[i] || `View ${i + 1}`}`}
+                maxWidth={480}
+                sizes="80px"
                 draggable={false}
                 className={`h-full w-full object-cover ${isFootwear ? 'object-center' : 'object-top'}`}
               />
@@ -287,7 +289,11 @@ export default function ProductImageGallery({
                 <SafeImage
                   src={img}
                   alt={`${title} (${selectedColor || 'Default'}) - ${slotLabels[i] || `View ${i + 1}`}`}
-                  loading={i === 0 ? 'eager' : 'lazy'}
+                  loading={Math.abs(i - activeIndex) <= 1 ? 'eager' : 'lazy'}
+                  fetchPriority={i === 0 ? 'high' : undefined}
+                  maxWidth={zoomed && activeIndex === i ? 1600 : 960}
+                  disableWebp={zoomed && activeIndex === i}
+                  sizes="(max-width: 1024px) 92vw, 55vw"
                   draggable={false}
                   className={`h-full w-full object-cover transition-transform duration-500 ease-out ${
                     isFootwear ? 'object-center' : 'object-top'

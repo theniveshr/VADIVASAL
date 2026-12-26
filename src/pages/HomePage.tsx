@@ -110,6 +110,9 @@ export default function HomePage({
               <SafeImage
                 src={DENIM_IMG}
                 alt="VADIVASAL tailored trousers and everyday essentials"
+                loading="lazy"
+                maxWidth={960}
+                sizes="(max-width: 1024px) 46vw, 28vw"
                 className="aspect-[3/4] w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
               />
             </div>
@@ -118,6 +121,9 @@ export default function HomePage({
                 <SafeImage
                   src={HERO_IMG}
                   alt="VADIVASAL minimalist menswear lookbook"
+                  loading="lazy"
+                  maxWidth={960}
+                  sizes="(max-width: 1024px) 46vw, 28vw"
                   className="aspect-[3/4] w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
                 />
               </div>

@@ -18,7 +18,21 @@
       ]
     },
     {
-      "source": "/icons/(.*)",
+      "source": "/(robots\\.txt|llms\\.txt)",
+      "headers": [
+        { "key": "Content-Type", "value": "text/plain; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        { "key": "Content-Type", "value": "application/xml; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    },
+    {
+      "source": "/(icons|images|assets|src/assets)/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
       ]
@@ -30,7 +44,7 @@
       "destination": "https://vadivasal-api.onrender.com/api/:path*"
     },
     {
-      "source": "/((?!api/|manifest\\.webmanifest$|sw\\.js$|registerSW\\.js$|workbox-.*\\.js$|icons/|images/|assets/|src/assets/|videos/|favicon\\.ico$|apple-touch-icon\\.png$).*)",
+      "source": "/((?!api/|manifest\\.webmanifest$|sw\\.js$|registerSW\\.js$|workbox-.*\\.js$|robots\\.txt$|llms\\.txt$|sitemap\\.xml$|icons/|images/|assets/|src/assets/|videos/|favicon\\.ico$|apple-touch-icon\\.png$).*)",
       "destination": "/index.html"
     }
   ]

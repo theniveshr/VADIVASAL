@@ -7,11 +7,12 @@ import { usePwaInstall } from '@/hooks/usePwaInstall';
 import LanguageSwitcher from '@/components/ui/LanguageSwitcher';
 import SafeImage from '@/components/ui/SafeImage';
 import { BrandLogo } from '@/components/ui/BrandLogo';
-import menMenuImg from '@/assets/images/category_mens_wear_1798215826023.jpg';
-import kidsMenuImg from '@/assets/images/category_kids_wear_1798215827404.jpg';
-import footwearMenuImg from '@/assets/images/category_footwear_1798215826264.jpg';
-import newArrivalsMenuImg from '@/assets/images/product_shirt_showcase_1798215828393.jpg';
-import offersMenuImg from '@/assets/images/product_denim_trousers_1798215830405.jpg';
+
+const MEN_MENU_IMG = '/src/assets/images/category_mens_wear_1798215826023.jpg';
+const KIDS_MENU_IMG = '/src/assets/images/category_kids_wear_1798215827404.jpg';
+const FOOTWEAR_MENU_IMG = '/src/assets/images/category_footwear_1798215826264.jpg';
+const NEW_ARRIVALS_MENU_IMG = '/src/assets/images/product_shirt_showcase_1798215828393.jpg';
+const OFFERS_MENU_IMG = '/src/assets/images/product_denim_trousers_1798215830405.jpg';
 
 type MenuCategoryId = 'men' | 'kids' | 'footwear' | 'new_arrivals' | 'offers';
 
@@ -78,35 +79,35 @@ export default function FullScreenMenu({
       id: 'men',
       title: t.navMen,
       desc: t.menuMenDesc,
-      image: menMenuImg,
+      image: MEN_MENU_IMG,
       alt: "VADIVASAL Men's Wear — tailored shirts, casual wear and trousers",
     },
     {
       id: 'kids',
       title: t.navKids,
       desc: t.menuKidsDesc,
-      image: kidsMenuImg,
+      image: KIDS_MENU_IMG,
       alt: 'VADIVASAL Kids Wear — everyday outfits for growing children',
     },
     {
       id: 'footwear',
       title: t.navFootwear,
       desc: t.menuFootwearDesc,
-      image: footwearImage || footwearMenuImg,
+      image: footwearImage || FOOTWEAR_MENU_IMG,
       alt: 'VADIVASAL Shoe Mart — sneakers, formal shoes and sandals',
     },
     {
       id: 'new_arrivals',
       title: t.navNewArrivals,
       desc: t.menuNewArrivalsDesc,
-      image: newArrivalsMenuImg,
+      image: NEW_ARRIVALS_MENU_IMG,
       alt: 'VADIVASAL New Arrivals — latest seasonal collection',
     },
     {
       id: 'offers',
       title: t.navOffers,
       desc: t.menuOffersDesc,
-      image: offersMenuImg,
+      image: OFFERS_MENU_IMG,
       alt: 'VADIVASAL Grand Opening Offers — shirts, tees, trousers and denim',
       accent: true,
     },
@@ -296,7 +297,9 @@ export default function FullScreenMenu({
                       <SafeImage
                         src={cat.image}
                         alt={cat.alt}
-                        loading="eager"
+                        loading="lazy"
+                        maxWidth={480}
+                        sizes="(max-width: 768px) 90vw, 38vw"
                         className="h-full w-full object-cover object-center"
                       />
                     </div>

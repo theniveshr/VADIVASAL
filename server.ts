@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import zlib from 'zlib';
 import { z } from 'zod';
 import { createServer as createViteServer } from 'vite';
 import {
@@ -388,6 +389,61 @@ async function startServer() {
     })
   );
 
+  // Security default: never publicly cache API responses unless explicitly enabled on public read routes
+  app.use('/api', (req, res, next) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    const acceptEnc = String(req.headers['accept-encoding'] || '');
+    if (!acceptEnc.includes('gzip')) {
+      return next();
+    }
+    res.json = ((body: unknown) => {
+      const json = JSON.stringify(body);
+      if (json.length < 1024) {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        return res.send(json);
+      }
+      zlib.gzip(Buffer.from(json, 'utf8'), (err, compressed) => {
+        if (res.headersSent) return;
+        if (err) {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.send(json);
+          return;
+        }
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        res.send(compressed);
+      });
+      return res;
+    }) as typeof res.json;
+    next();
+  });
+
+  // Explicit SEO plain-text / XML endpoints (guaranteed never to fall through to SPA HTML)
+  app.get('/robots.txt', (_req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    const p = path.resolve(process.cwd(), 'public/robots.txt');
+    if (fs.existsSync(p)) return res.sendFile(p);
+    res.send('User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n');
+  });
+
+  app.get('/llms.txt', (_req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    const p = path.resolve(process.cwd(), 'public/llms.txt');
+    if (fs.existsSync(p)) return res.sendFile(p);
+    res.send("# VADIVASAL — Men's Wear, Kids' Wear & Footwear\nhttps://vadivasal-kkl.vercel.app/\n");
+  });
+
+  app.get('/sitemap.xml', (_req, res) => {
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    const p = path.resolve(process.cwd(), 'public/sitemap.xml');
+    if (fs.existsSync(p)) return res.sendFile(p);
+    res.status(404).end();
+  });
+
   // Health
   app.get('/api/health', (_req, res) => {
     const rzp = getRazorpayConfig();
@@ -396,6 +452,7 @@ async function startServer() {
 
   // Public Store Data (sanitizes unpublished CMS drafts & unpublished FAQs)
   app.get('/api/store/public', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     const db = getDb();
     const rzp = getRazorpayConfig();
     const now = Date.now();
@@ -742,6 +799,7 @@ async function startServer() {
 
   // Products Catalog (filtering, search, sorting, pagination)
   app.get('/api/products', (req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     const db = getDb();
     const q = String(req.query.q || '').trim().toLowerCase();
     const category = String(req.query.category || '').trim().toLowerCase();
@@ -808,10 +866,30 @@ async function startServer() {
       new Set(db.products.filter((p) => p.status === 'active').flatMap((p) => p.variants.map((v) => v.size)))
     );
 
-    res.json({ products: list, total: list.length, facets: { brands, subcategories, sizes } });
+    const total = list.length;
+    const limitParam = req.query.limit ? Math.max(1, Math.min(100, Number(req.query.limit) || 24)) : undefined;
+    const pageParam = req.query.page ? Math.max(1, Number(req.query.page) || 1) : 1;
+    const sliced =
+      limitParam !== undefined ? list.slice((pageParam - 1) * limitParam, pageParam * limitParam) : list;
+    const payloadProducts =
+      req.query.fields === 'card'
+        ? sliced.map((p) => ({
+            ...p,
+            description: '',
+            descriptionTa: undefined,
+            seoTitle: undefined,
+            seoDescription: undefined,
+            colorImages: undefined,
+            specifications: undefined,
+            images: p.images.slice(0, 2),
+          }))
+        : sliced;
+
+    res.json({ products: payloadProducts, total, facets: { brands, subcategories, sizes } });
   });
 
   app.get('/api/products/:slugOrId', (req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     const db = getDb();
     const key = req.params.slugOrId;
     const rawProduct = db.products.find((p) => (p.slug === key || p.id === key) && p.status === 'active');
@@ -3680,7 +3758,23 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
+    app.use(
+      '/images/optimized',
+      express.static(path.join(distDir, 'images/optimized'), { maxAge: '365d', immutable: true })
+    );
+    app.use(
+      '/icons',
+      express.static(path.join(distDir, 'icons'), { maxAge: '365d', immutable: true })
+    );
+    app.use(
+      express.static(distDir, {
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('sw.js')) {
+            res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+          }
+        },
+      })
+    );
     app.get('*', (_req, res) => {
       const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) res.sendFile(indexFile);

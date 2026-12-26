@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { Coupon, Product } from '@/types';
 import { apiFetch } from '@/services/api';
 import type { Lang } from '@/data/i18n';
-import { FALLBACK_PRODUCTS } from '@/data/fallbackCatalog';
 import GrandOpeningOffersSection from '@/components/home/GrandOpeningOffersSection';
 import ProductCard from '@/components/product/ProductCard';
 
@@ -108,7 +107,8 @@ export default function CatalogSection({
         );
         setPage(1);
       })
-      .catch(() => {
+      .catch(async () => {
+        const { FALLBACK_PRODUCTS } = await import('@/data/fallbackCatalog');
         if (!active) return;
         let filtered = FALLBACK_PRODUCTS.filter((p) => p.status === 'active');
         if (category && category !== 'all') filtered = filtered.filter((p) => p.category === category);

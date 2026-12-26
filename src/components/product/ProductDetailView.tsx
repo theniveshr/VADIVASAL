@@ -22,7 +22,6 @@ import {
   resolveProductImages,
   resolveProductModelFrontImage,
 } from '@/data/productImages';
-import { FALLBACK_PRODUCTS, FALLBACK_REVIEWS } from '@/data/fallbackCatalog';
 import type { Lang } from '@/data/i18n';
 import ProductCard from '@/components/product/ProductCard';
 import ProductImageGallery from '@/components/product/ProductImageGallery';
@@ -91,7 +90,8 @@ export default function ProductDetailView({
         }
         setQty(1);
       })
-      .catch(() => {
+      .catch(async () => {
+        const { FALLBACK_PRODUCTS, FALLBACK_REVIEWS } = await import('@/data/fallbackCatalog');
         if (!active) return;
         const found = FALLBACK_PRODUCTS.find((p) => p.id === productId || p.slug === productId) || null;
         setProduct(found);
@@ -129,6 +129,50 @@ export default function ProductDetailView({
     const timer = window.setTimeout(scrollToReviewsSection, 90);
     return () => window.clearTimeout(timer);
   }, [scrollToReviews, loading, product?.id]);
+
+  // Inject live Product JSON-LD structured data using real product attributes
+  useEffect(() => {
+    if (!product) return;
+    const inStock = product.variants.some((v) => v.stock > 0);
+    const liveCount = reviews.length > 0 ? reviews.length : product.reviewCount;
+    const liveAvg =
+      reviews.length > 0
+        ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1))
+        : product.rating;
+    const schema: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description: product.description,
+      sku: product.sku,
+      brand: { '@type': 'Brand', name: product.brand || 'VADIVASAL' },
+      image: resolveProductImages(product).map((src) =>
+        src.startsWith('http') ? src : `${window.location.origin}${src}`
+      ),
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'INR',
+        price: product.sellingPrice,
+        availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        url: window.location.href,
+      },
+    };
+    if (liveCount > 0 && liveAvg > 0) {
+      schema.aggregateRating = {
+        '@type': 'AggregateRating',
+        ratingValue: liveAvg,
+        reviewCount: liveCount,
+      };
+    }
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.id = 'vadivasal-product-jsonld';
+    script.textContent = JSON.stringify(schema);
+    document.head.appendChild(script);
+    return () => {
+      document.getElementById('vadivasal-product-jsonld')?.remove();
+    };
+  }, [product, reviews]);
 
   if (loading) {
     return (

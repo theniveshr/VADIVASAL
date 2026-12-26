@@ -1,5 +1,5 @@
+import { useState } from 'react';
 import { Eye, Heart, Plus } from 'lucide-react';
-import { motion } from 'framer-motion';
 import type { Product } from '@/types';
 import { formatINR } from '@/services/api';
 import { copy, type Lang } from '@/data/i18n';
@@ -44,6 +44,7 @@ export default function ProductCard({
   onQuickAdd,
 }: Props) {
   const t = copy[lang];
+  const [hovered, setHovered] = useState(false);
   const totalStock = product.variants.reduce((sum, v) => sum + v.stock, 0);
   const title = lang === 'ta' && product.nameTa ? product.nameTa : product.name;
   const uniqueColors = Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries());
@@ -52,13 +53,9 @@ export default function ProductCard({
   const categoryLine = getCategoryLabel(product.category, product.subcategory, lang);
 
   return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className="group flex flex-col bg-transparent"
+    <article
+      onMouseEnter={() => setHovered(true)}
+      className="group flex flex-col bg-transparent transition-transform duration-300"
     >
       <div
         onClick={() => onSelect(product)}
@@ -67,14 +64,18 @@ export default function ProductCard({
         <SafeImage
           src={images[0] || ''}
           alt={title}
+          maxWidth={480}
+          sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 24vw"
           className={`h-full w-full object-cover object-center transition-all duration-700 ease-out ${
             secondaryImg ? 'group-hover:opacity-0' : 'group-hover:scale-[1.04]'
           }`}
         />
-        {secondaryImg && (
+        {hovered && secondaryImg && (
           <SafeImage
             src={secondaryImg}
             alt={`${title} alternate view`}
+            maxWidth={480}
+            sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 24vw"
             className="absolute inset-0 h-full w-full object-cover object-center opacity-0 transition-all duration-700 ease-out group-hover:scale-[1.03] group-hover:opacity-100"
           />
         )}
@@ -206,6 +207,6 @@ export default function ProductCard({
           )}
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

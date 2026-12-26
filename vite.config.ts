@@ -17,7 +17,7 @@ export default defineConfig(() => {
           'favicon.ico',
           'apple-touch-icon.png',
           'icons/*.png',
-          'images/*.png',
+          'images/vadivasal-*.png',
         ],
         manifest: {
           name: "VADIVASAL — Men's & Kids Wear",
@@ -51,9 +51,9 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,jpg,jpeg,svg,webp,woff2}'],
-          globIgnores: ['videos/**'],
-          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          globPatterns: ['**/*.{js,css,html,ico}'],
+          globIgnores: ['videos/**', 'images/products/**', 'images/optimized/**'],
+          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,

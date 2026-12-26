@@ -168,7 +168,7 @@ export default function JustArrivedSection({
           onScroll={updateScrollState}
           className="mt-8 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:gap-7"
         >
-          {filteredProducts.map((product) => (
+          {filteredProducts.slice(0, 10).map((product) => (
             <div
               key={product.id}
               className="w-[68%] shrink-0 snap-start sm:w-[46%] md:w-[31.5%] lg:w-[23.3%]"

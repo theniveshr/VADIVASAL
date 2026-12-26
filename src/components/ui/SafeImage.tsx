@@ -1,19 +1,38 @@
 import { useState } from 'react';
 import { ShoppingBag } from 'lucide-react';
+import { getOptimizedImageMeta } from '@/utils/imageOpt';
 
 interface SafeImageProps {
   src: string;
   alt: string;
   className?: string;
   loading?: 'lazy' | 'eager';
+  decoding?: 'async' | 'sync' | 'auto';
+  fetchPriority?: 'high' | 'low' | 'auto';
+  sizes?: string;
+  maxWidth?: number;
+  width?: number;
+  height?: number;
+  disableWebp?: boolean;
   draggable?: boolean;
 }
 
+/**
+ * Responsive progressive image wrapper serving optimized WebP srcsets for local catalog/editorial assets
+ * with original-format fallbacks, explicit dimensions to prevent CLS, and error-state resilience.
+ */
 export default function SafeImage({
   src,
   alt,
   className = '',
   loading = 'lazy',
+  decoding = 'async',
+  fetchPriority,
+  sizes = '(max-width: 640px) 92vw, (max-width: 1024px) 48vw, 33vw',
+  maxWidth = 960,
+  width,
+  height,
+  disableWebp = false,
   draggable,
 }: SafeImageProps) {
   const [failed, setFailed] = useState(false);
@@ -31,15 +50,34 @@ export default function SafeImage({
     );
   }
 
-  return (
+  const meta = disableWebp ? {} : getOptimizedImageMeta(src, maxWidth);
+  const resolvedWidth = width ?? meta.width;
+  const resolvedHeight = height ?? meta.height;
+
+  const imgEl = (
     <img
       src={src}
       alt={alt}
       loading={loading}
+      decoding={decoding}
+      fetchPriority={fetchPriority}
+      width={resolvedWidth}
+      height={resolvedHeight}
       draggable={draggable}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}
     />
   );
+
+  if (meta.webpSrcSet) {
+    return (
+      <picture className="contents">
+        <source type="image/webp" srcSet={meta.webpSrcSet} sizes={sizes} />
+        {imgEl}
+      </picture>
+    );
+  }
+
+  return imgEl;
 }

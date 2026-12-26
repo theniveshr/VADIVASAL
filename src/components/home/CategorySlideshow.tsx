@@ -122,6 +122,8 @@ export default function CategorySlideshow({ lang, onSelectCategory }: Props) {
                   <SafeImage
                     src={prevSlide.image}
                     alt={prevSlide.alt}
+                    maxWidth={480}
+                    sizes="18vw"
                     className="h-full w-full object-cover opacity-55 transition-all duration-500 group-hover:scale-[1.04] group-hover:opacity-90"
                   />
                 </div>
@@ -149,7 +151,9 @@ export default function CategorySlideshow({ lang, onSelectCategory }: Props) {
                       <SafeImage
                         src={activeSlide.image}
                         alt={activeSlide.alt}
-                        loading="eager"
+                        loading="lazy"
+                        maxWidth={960}
+                        sizes="(max-width: 1024px) 92vw, 55vw"
                         className="h-full w-full object-cover object-center transition-transform duration-700 hover:scale-[1.02]"
                       />
                     </motion.div>
@@ -168,6 +172,8 @@ export default function CategorySlideshow({ lang, onSelectCategory }: Props) {
                   <SafeImage
                     src={nextSlide.image}
                     alt={nextSlide.alt}
+                    maxWidth={480}
+                    sizes="18vw"
                     className="h-full w-full object-cover opacity-55 transition-all duration-500 group-hover:scale-[1.04] group-hover:opacity-90"
                   />
                 </div>
@@ -185,7 +191,7 @@ export default function CategorySlideshow({ lang, onSelectCategory }: Props) {
                 className="flex items-center gap-3 overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#F7F7F5] p-2 text-left"
               >
                 <div className="h-14 w-12 shrink-0 overflow-hidden rounded-lg">
-                  <SafeImage src={prevSlide.image} alt={prevSlide.alt} className="h-full w-full object-cover" />
+                  <SafeImage src={prevSlide.image} alt={prevSlide.alt} maxWidth={480} sizes="64px" className="h-full w-full object-cover" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#888888]">PREV</div>
@@ -199,7 +205,7 @@ export default function CategorySlideshow({ lang, onSelectCategory }: Props) {
                 className="flex items-center gap-3 overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#F7F7F5] p-2 text-left"
               >
                 <div className="h-14 w-12 shrink-0 overflow-hidden rounded-lg">
-                  <SafeImage src={nextSlide.image} alt={nextSlide.alt} className="h-full w-full object-cover" />
+                  <SafeImage src={nextSlide.image} alt={nextSlide.alt} maxWidth={480} sizes="64px" className="h-full w-full object-cover" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#888888]">NEXT</div>

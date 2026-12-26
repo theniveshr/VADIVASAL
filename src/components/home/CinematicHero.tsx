@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { ArrowRight, Volume2, VolumeX } from 'lucide-react';
 import type { Lang } from '@/data/i18n';
 
@@ -9,17 +8,17 @@ interface Props {
 }
 
 const POSTER_DESKTOP = '/src/assets/images/hero_menswear_editorial_1798215826790.jpg';
+const POSTER_WEBP_SRCSET =
+  '/images/optimized/hero_menswear_editorial_1798215826790-480w.webp 480w, /images/optimized/hero_menswear_editorial_1798215826790-960w.webp 960w, /images/optimized/hero_menswear_editorial_1798215826790-1440w.webp 1440w';
 const VIDEO_DESKTOP = '/videos/vadivasal-campaign.mp4';
 const VIDEO_MOBILE = '/videos/vadivasal-campaign-mobile.mp4';
 
-export default function CinematicHero({
-  lang,
-  onShopOpeningOffers,
-}: Props) {
+export default function CinematicHero({ lang, onShopOpeningOffers }: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [muted, setMuted] = useState(true);
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
@@ -34,22 +33,35 @@ export default function CinematicHero({
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
+  // Defer video network download briefly after first paint so the LCP poster renders immediately on 4G
+  useEffect(() => {
+    if (reducedMotion) return;
+    let timerId: number | undefined;
+    const idleApi = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (idleApi.requestIdleCallback) {
+      const idleId = idleApi.requestIdleCallback(() => setShouldLoadVideo(true), { timeout: 650 });
+      return () => idleApi.cancelIdleCallback?.(idleId);
+    }
+    timerId = window.setTimeout(() => setShouldLoadVideo(true), 450);
+    return () => window.clearTimeout(timerId);
+  }, [reducedMotion]);
+
   useEffect(() => {
     const vid = videoRef.current;
     if (!vid || reducedMotion) return;
     vid.muted = muted;
     if (!muted) {
-      vid.play().catch(() => { });
+      vid.play().catch(() => {});
     }
   }, [muted, reducedMotion]);
 
-  // Clean video lifecycle cleanup
   useEffect(() => {
     const vid = videoRef.current;
     return () => {
-      if (vid) {
-        vid.pause();
-      }
+      if (vid) vid.pause();
     };
   }, []);
 
@@ -59,9 +71,7 @@ export default function CinematicHero({
     setMuted(nextMuted);
     if (vid) {
       vid.muted = nextMuted;
-      if (!nextMuted) {
-        vid.play().catch(() => { });
-      }
+      if (!nextMuted) vid.play().catch(() => {});
     }
   };
 
@@ -72,7 +82,7 @@ export default function CinematicHero({
     if (vid && !reducedMotion) {
       try {
         vid.currentTime = next === 1 ? 3.2 : 0.0;
-        vid.play().catch(() => { });
+        vid.play().catch(() => {});
       } catch {
         // ignore seek timing before metadata
       }
@@ -86,16 +96,24 @@ export default function CinematicHero({
       aria-label="VADIVASAL Opening Sale Hero"
       className="relative h-[92svh] min-h-[600px] w-full overflow-hidden bg-[#171717] md:h-[100vh] md:min-h-[650px] md:max-h-[920px]"
     >
-      {/* Poster Image underneath so there is zero black flash on load */}
-      <img
-        src={POSTER_DESKTOP}
-        alt="VADIVASAL Men's Fashion Campaign"
-        className="absolute inset-0 h-full w-full object-cover object-[72%_22%]"
-      />
+      {/* LCP Hero Poster (high priority WebP with original JPEG fallback) */}
+      <picture className="contents">
+        <source type="image/webp" srcSet={POSTER_WEBP_SRCSET} sizes="100vw" />
+        <img
+          src={POSTER_DESKTOP}
+          alt="VADIVASAL Men's Fashion Campaign"
+          width={1600}
+          height={1067}
+          loading="eager"
+          decoding="sync"
+          fetchPriority="high"
+          className="absolute inset-0 h-full w-full object-cover object-[72%_22%]"
+        />
+      </picture>
 
-      {/* Full-Bleed HTML5 Campaign Video */}
-      {!videoFailed && !reducedMotion && (
-        <motion.video
+      {/* Deferred HTML5 Campaign Video */}
+      {shouldLoadVideo && !videoFailed && !reducedMotion && (
+        <video
           ref={videoRef}
           key={videoSrc}
           src={videoSrc}
@@ -104,25 +122,21 @@ export default function CinematicHero({
           muted={muted}
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
           onCanPlay={() => setVideoReady(true)}
           onError={() => setVideoFailed(true)}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: videoReady ? 1 : 0 }}
-          transition={{ duration: 0.7 }}
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
+            videoReady ? 'opacity-100' : 'opacity-0'
+          }`}
         />
       )}
 
       {/* Left-Aligned Red & Brush-Script GRAND OPENING Sale Lockup */}
       <div className="relative z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-center px-4 pb-12 pt-14 sm:px-6 md:px-12 md:pb-20 md:pt-6 lg:px-16">
-        <motion.button
+        <button
           type="button"
           onClick={onShopOpeningOffers}
           aria-label={lang === 'ta' ? 'திறப்பு விழா சலுகைகளைக் காண்க' : 'Open Grand Opening Sale Offers'}
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55 }}
           className="group w-fit cursor-pointer text-left transition-opacity duration-200 hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#ea0303]"
         >
           <span
@@ -161,11 +175,11 @@ export default function CinematicHero({
           >
             Sale
           </span>
-        </motion.button>
+        </button>
       </div>
 
       {/* Bottom-Left: Minimal Mute / Unmute Toggle */}
-      {!videoFailed && !reducedMotion && (
+      {shouldLoadVideo && !videoFailed && !reducedMotion && (
         <button
           type="button"
           onClick={toggleMute}

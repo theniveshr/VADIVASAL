@@ -1,0 +1,20 @@
+# VADIVASAL — Men's & Kids Wear Storefront
+
+> Contemporary Men's Wear, Kids' Wear, and Shoe Mart retail store in Kalayarkoil, Sivaganga District, Tamil Nadu, India.
+
+## Storefront Pages
+- Home: https://vadivasal-kkl.vercel.app/
+- Men's Wear: https://vadivasal-kkl.vercel.app/men
+- Kids' Wear: https://vadivasal-kkl.vercel.app/kids
+- Footwear (Shoe Mart): https://vadivasal-kkl.vercel.app/footwear
+- About Us: https://vadivasal-kkl.vercel.app/about
+- Contact Us: https://vadivasal-kkl.vercel.app/contact
+- Shipping Information: https://vadivasal-kkl.vercel.app/shipping
+- Returns & Exchanges: https://vadivasal-kkl.vercel.app/returns
+- Order Tracking: https://vadivasal-kkl.vercel.app/track-order
+- FAQs: https://vadivasal-kkl.vercel.app/faqs
+
+## Customer Policies
+- Privacy Policy: https://vadivasal-kkl.vercel.app/privacy-policy
+- Terms & Conditions: https://vadivasal-kkl.vercel.app/terms-and-conditions
+- Refund Policy: https://vadivasal-kkl.vercel.app/refund-policy

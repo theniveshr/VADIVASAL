@@ -3,41 +3,35 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { CartItem, Category, Coupon, Product, Review, SafeUser, StoreSettings } from '@/types';
 import { apiFetch, setAdminToken, setCustomerToken } from '@/services/api';
 import { copy, getSavedLang, saveLang, type Lang } from '@/data/i18n';
-import {
-  FALLBACK_CATEGORIES,
-  FALLBACK_COUPONS,
-  FALLBACK_PRODUCTS,
-  FALLBACK_REVIEWS,
-} from '@/data/fallbackCatalog';
 import { StoreUIProvider } from '@/context/StoreUIContext';
 import { getPathFromView, getViewFromPath, type AppView } from '@/routes/AppRoutes';
 import MainNavbar from '@/components/layout/MainNavbar';
 import AuthHeader from '@/components/layout/AuthHeader';
-import FullScreenMenu from '@/components/layout/FullScreenMenu';
-import SearchOverlay from '@/components/layout/SearchOverlay';
 import Footer from '@/components/layout/Footer';
-import QuickViewModal from '@/components/product/QuickViewModal';
-import CatalogSection from '@/components/product/CatalogSection';
-import ProductDetailView from '@/components/product/ProductDetailView';
-import ShoppingBagPage from '@/components/cart/ShoppingBagPage';
-import CheckoutFlow from '@/components/cart/CheckoutFlow';
-import LoginPage from '@/components/account/LoginPage';
-import RegisterPage from '@/components/account/RegisterPage';
-import AccountView, { type AccountTabId } from '@/components/account/AccountView';
 import HomePage from '@/pages/HomePage';
-import WishlistPage from '@/pages/WishlistPage';
-import {
-  AboutStoryPage,
-  ContactPage,
-  FaqsPage,
-  InstagramPage,
-  NotFoundPage,
-  PolicyPage,
-  ReturnsPage,
-  ShippingPage,
-  TrackOrderPage,
-  type FooterNavigationHandlers,
-} from '@/pages/FooterInfoPages';
+import type { AccountTabId } from '@/components/account/AccountView';
+import type { FooterNavigationHandlers } from '@/pages/FooterInfoPages';
+
+const FullScreenMenu = lazy(() => import('@/components/layout/FullScreenMenu'));
+const SearchOverlay = lazy(() => import('@/components/layout/SearchOverlay'));
+const QuickViewModal = lazy(() => import('@/components/product/QuickViewModal'));
+const CatalogSection = lazy(() => import('@/components/product/CatalogSection'));
+const ProductDetailView = lazy(() => import('@/components/product/ProductDetailView'));
+const ShoppingBagPage = lazy(() => import('@/components/cart/ShoppingBagPage'));
+const CheckoutFlow = lazy(() => import('@/components/cart/CheckoutFlow'));
+const LoginPage = lazy(() => import('@/components/account/LoginPage'));
+const RegisterPage = lazy(() => import('@/components/account/RegisterPage'));
+const AccountView = lazy(() => import('@/components/account/AccountView'));
+const WishlistPage = lazy(() => import('@/pages/WishlistPage'));
+const AboutStoryPage = lazy(() => import('@/pages/FooterInfoPages').then((m) => ({ default: m.AboutStoryPage })));
+const ContactPage = lazy(() => import('@/pages/FooterInfoPages').then((m) => ({ default: m.ContactPage })));
+const FaqsPage = lazy(() => import('@/pages/FooterInfoPages').then((m) => ({ default: m.FaqsPage })));
+const InstagramPage = lazy(() => import('@/pages/FooterInfoPages').then((m) => ({ default: m.InstagramPage })));
+const NotFoundPage = lazy(() => import('@/pages/FooterInfoPages').then((m) => ({ default: m.NotFoundPage })));
+const PolicyPage = lazy(() => import('@/pages/FooterInfoPages').then((m) => ({ default: m.PolicyPage })));
+const ReturnsPage = lazy(() => import('@/pages/FooterInfoPages').then((m) => ({ default: m.ReturnsPage })));
+const ShippingPage = lazy(() => import('@/pages/FooterInfoPages').then((m) => ({ default: m.ShippingPage })));
+const TrackOrderPage = lazy(() => import('@/pages/FooterInfoPages').then((m) => ({ default: m.TrackOrderPage })));
 
 const AdminDashboard = lazy(() => import('@/components/admin/AdminDashboard'));
 
@@ -247,24 +241,26 @@ export default function App() {
         setReviews(Array.isArray(res?.reviews) ? res.reviews : []);
         if (res?.razorpayMode) setRazorpayMode(res.razorpayMode);
       })
-      .catch(() => {
-        setCategories((prev) => (prev.length > 0 ? prev : FALLBACK_CATEGORIES));
+      .catch(async () => {
+        const fb = await import('@/data/fallbackCatalog');
+        setCategories((prev) => (prev.length > 0 ? prev : fb.FALLBACK_CATEGORIES));
         setCoupons((prev) =>
           prev.length > 0
             ? prev
-            : FALLBACK_COUPONS.map((cpn) => ({
+            : fb.FALLBACK_COUPONS.map((cpn) => ({
                 ...cpn,
                 terms: stripInternalAdminCopy(cpn.terms || ''),
                 description: stripInternalAdminCopy(cpn.description || ''),
               }))
         );
-        setReviews((prev) => (prev.length > 0 ? prev : FALLBACK_REVIEWS));
+        setReviews((prev) => (prev.length > 0 ? prev : fb.FALLBACK_REVIEWS));
       });
 
     apiFetch<{ products: Product[] }>('/api/products')
       .then((res) => setProducts(Array.isArray(res?.products) ? res.products : []))
-      .catch(() => {
-        setProducts((prev) => (prev.length > 0 ? prev : FALLBACK_PRODUCTS));
+      .catch(async () => {
+        const fb = await import('@/data/fallbackCatalog');
+        setProducts((prev) => (prev.length > 0 ? prev : fb.FALLBACK_PRODUCTS));
       })
       .finally(() => setProductsLoading(false));
   };
@@ -614,46 +610,61 @@ export default function App() {
         />
       )}
 
-      {/* Full-Screen Zara-Inspired Hamburger Navigation Overlay */}
-      <FullScreenMenu
-        open={menuOpen}
-        logoText={settings.logoText || settings.storeName}
-        lang={lang}
-        user={user}
-        wishlistCount={wishlistedIds.length}
-        footwearImage={FOOTWEAR_CAMPAIGN_IMG}
-        onClose={() => setMenuOpen(false)}
-        onChangeLang={handleLanguageChange}
-        onSelectCategory={(cat) => {
-          if (cat === 'men' || cat === 'kids' || cat === 'footwear') {
-            navigate({ name: 'catalog', category: cat });
-          } else if (cat === 'new_arrivals') {
-            navigate({ name: 'catalog', category: 'all', newArrival: true });
-          } else {
-            scrollToReopeningOffers();
-          }
-        }}
-        onGoWishlist={() => navigate({ name: 'wishlist' })}
-        onGoAccount={() => {
-          setAccountTab('profile');
-          navigate({ name: 'account' });
-        }}
-        onGoLogin={() => goToAuth('login')}
-        onGoRegister={() => goToAuth('register')}
-      />
+      {/* Full-Screen Zara-Inspired Hamburger Navigation Overlay (Lazy Loaded) */}
+      {menuOpen && (
+        <Suspense fallback={null}>
+          <FullScreenMenu
+            open={menuOpen}
+            logoText={settings.logoText || settings.storeName}
+            lang={lang}
+            user={user}
+            wishlistCount={wishlistedIds.length}
+            footwearImage={FOOTWEAR_CAMPAIGN_IMG}
+            onClose={() => setMenuOpen(false)}
+            onChangeLang={handleLanguageChange}
+            onSelectCategory={(cat) => {
+              if (cat === 'men' || cat === 'kids' || cat === 'footwear') {
+                navigate({ name: 'catalog', category: cat });
+              } else if (cat === 'new_arrivals') {
+                navigate({ name: 'catalog', category: 'all', newArrival: true });
+              } else {
+                scrollToReopeningOffers();
+              }
+            }}
+            onGoWishlist={() => navigate({ name: 'wishlist' })}
+            onGoAccount={() => {
+              setAccountTab('profile');
+              navigate({ name: 'account' });
+            }}
+            onGoLogin={() => goToAuth('login')}
+            onGoRegister={() => goToAuth('register')}
+          />
+        </Suspense>
+      )}
 
-      {/* Full-Screen Search Overlay */}
-      <SearchOverlay
-        open={searchOpen}
-        lang={lang}
-        products={products}
-        onClose={() => setSearchOpen(false)}
-        onSelectProduct={(prod) => navigate({ name: 'product', productId: prod.id })}
-        onSubmitSearch={(q) => navigate({ name: 'catalog', category: 'all', query: q })}
-      />
+      {/* Full-Screen Search Overlay (Lazy Loaded) */}
+      {searchOpen && (
+        <Suspense fallback={null}>
+          <SearchOverlay
+            open={searchOpen}
+            lang={lang}
+            products={products}
+            onClose={() => setSearchOpen(false)}
+            onSelectProduct={(prod) => navigate({ name: 'product', productId: prod.id })}
+            onSubmitSearch={(q) => navigate({ name: 'catalog', category: 'all', query: q })}
+          />
+        </Suspense>
+      )}
 
       {/* MAIN CONTENT */}
       <main className="flex-1">
+        <Suspense
+          fallback={
+            <div className="mx-auto max-w-[1440px] px-6 py-24 text-center text-xs uppercase tracking-[0.2em] text-[#888888]">
+              Loading...
+            </div>
+          }
+        >
         {view.name === 'home' && (
           <HomePage
             lang={lang}
@@ -857,6 +868,7 @@ export default function App() {
           <PolicyPage pageKey={view.name} settings={settings} {...footerNavHandlers} />
         )}
         {view.name === 'not-found' && <NotFoundPage {...footerNavHandlers} />}
+        </Suspense>
       </main>
 
       <Footer
@@ -866,22 +878,26 @@ export default function App() {
         onScrollToOffers={scrollToReopeningOffers}
       />
 
-      {/* Quick View Modal */}
-      <QuickViewModal
-        product={quickViewProduct}
-        lang={lang}
-        wishlisted={quickViewProduct ? wishlistedIds.includes(quickViewProduct.id) : false}
-        onClose={() => setQuickViewProduct(null)}
-        onAddToCart={(product, variantId, quantity) => {
-          void handleAddToCart(product, variantId, quantity, false);
-        }}
-        onToggleWishlist={handleToggleWishlist}
-        onViewDetails={(prod) => navigate({ name: 'product', productId: prod.id })}
-        onOpenReviews={(prod) => {
-          setQuickViewProduct(null);
-          navigate({ name: 'product', productId: prod.id, scrollToReviews: true }, true);
-        }}
-      />
+      {/* Quick View Modal (Lazy Loaded) */}
+      {quickViewProduct && (
+        <Suspense fallback={null}>
+          <QuickViewModal
+            product={quickViewProduct}
+            lang={lang}
+            wishlisted={wishlistedIds.includes(quickViewProduct.id)}
+            onClose={() => setQuickViewProduct(null)}
+            onAddToCart={(product, variantId, quantity) => {
+              void handleAddToCart(product, variantId, quantity, false);
+            }}
+            onToggleWishlist={handleToggleWishlist}
+            onViewDetails={(prod) => navigate({ name: 'product', productId: prod.id })}
+            onOpenReviews={(prod) => {
+              setQuickViewProduct(null);
+              navigate({ name: 'product', productId: prod.id, scrollToReviews: true }, true);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Policy Modal */}
       <AnimatePresence>
