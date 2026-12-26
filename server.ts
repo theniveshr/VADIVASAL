@@ -814,6 +814,7 @@ async function startServer() {
     const newArrival = req.query.newArrival === 'true';
     const bestseller = req.query.bestseller === 'true';
     const offerOnly = req.query.offer === 'true';
+    const couponParam = String(req.query.coupon || '').trim().toUpperCase();
     const sort = String(req.query.sort || 'popular');
 
     let list = db.products.filter((p) => p.status === 'active').map((p) => computeProductRatings(p, db.reviews));
@@ -825,6 +826,20 @@ async function startServer() {
     if (newArrival) list = list.filter((p) => p.newArrival);
     if (bestseller) list = list.filter((p) => p.bestseller);
     if (offerOnly) list = list.filter((p) => Boolean(p.offerTag || p.offerCampaignId || p.sellingPrice <= 199));
+    if (couponParam) {
+      const matchedCoupon = db.coupons.find((cp) => cp.code.toUpperCase() === couponParam && cp.active);
+      if (matchedCoupon) {
+        if (matchedCoupon.targetSubcategories && matchedCoupon.targetSubcategories.length > 0) {
+          list = list.filter((p) => matchedCoupon.targetSubcategories!.includes(p.subcategory));
+        } else if (matchedCoupon.scope === 'category' && matchedCoupon.targetCategory) {
+          list = list.filter((p) => p.category === matchedCoupon.targetCategory);
+        } else if (matchedCoupon.scope === 'product' && matchedCoupon.targetProductIds?.length) {
+          list = list.filter((p) => matchedCoupon.targetProductIds!.includes(p.id));
+        }
+      } else {
+        list = [];
+      }
+    }
     if (typeof minPrice === 'number' && !Number.isNaN(minPrice)) list = list.filter((p) => p.sellingPrice >= minPrice);
     if (typeof maxPrice === 'number' && !Number.isNaN(maxPrice)) list = list.filter((p) => p.sellingPrice <= maxPrice);
     if (size) list = list.filter((p) => p.variants.some((v) => v.size.toLowerCase() === size && v.stock > 0));

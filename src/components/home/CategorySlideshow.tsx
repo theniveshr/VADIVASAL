@@ -127,9 +127,6 @@ export default function CategorySlideshow({ lang, onSelectCategory }: Props) {
                     className="h-full w-full object-cover opacity-55 transition-all duration-500 group-hover:scale-[1.04] group-hover:opacity-90"
                   />
                 </div>
-                <div className="border-t border-[#E5E5E5] bg-white px-2.5 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#888888] group-hover:text-[#264B82]">
-                  PREV
-                </div>
               </button>
 
               {/* Main Dominant Slide Image */}
@@ -177,9 +174,6 @@ export default function CategorySlideshow({ lang, onSelectCategory }: Props) {
                     className="h-full w-full object-cover opacity-55 transition-all duration-500 group-hover:scale-[1.04] group-hover:opacity-90"
                   />
                 </div>
-                <div className="border-t border-[#E5E5E5] bg-white px-2.5 py-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#888888] group-hover:text-[#264B82]">
-                  NEXT
-                </div>
               </button>
             </div>
 
@@ -188,13 +182,13 @@ export default function CategorySlideshow({ lang, onSelectCategory }: Props) {
               <button
                 type="button"
                 onClick={handlePrev}
+                aria-label={`Previous slide: ${prevSlide.title}`}
                 className="flex items-center gap-3 overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#F7F7F5] p-2 text-left"
               >
                 <div className="h-14 w-12 shrink-0 overflow-hidden rounded-lg">
                   <SafeImage src={prevSlide.image} alt={prevSlide.alt} maxWidth={480} sizes="64px" className="h-full w-full object-cover" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#888888]">PREV</div>
                   <div className="truncate text-xs font-semibold text-[#264B82]">{prevSlide.title}</div>
                 </div>
               </button>
@@ -202,13 +196,13 @@ export default function CategorySlideshow({ lang, onSelectCategory }: Props) {
               <button
                 type="button"
                 onClick={handleNext}
+                aria-label={`Next slide: ${nextSlide.title}`}
                 className="flex items-center gap-3 overflow-hidden rounded-xl border border-[#E5E5E5] bg-[#F7F7F5] p-2 text-left"
               >
                 <div className="h-14 w-12 shrink-0 overflow-hidden rounded-lg">
                   <SafeImage src={nextSlide.image} alt={nextSlide.alt} maxWidth={480} sizes="64px" className="h-full w-full object-cover" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#888888]">NEXT</div>
                   <div className="truncate text-xs font-semibold text-[#264B82]">{nextSlide.title}</div>
                 </div>
               </button>

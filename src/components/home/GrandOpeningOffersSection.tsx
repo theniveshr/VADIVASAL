@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Copy, ShieldAlert } from 'lucide-react';
-import type { Coupon } from '@/types';
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Copy, ShieldAlert, ShoppingBag } from 'lucide-react';
+import type { Coupon, Product } from '@/types';
 import type { Lang } from '@/data/i18n';
 
 interface Props {
   lang: Lang;
   coupons: Coupon[];
+  products?: Product[];
   copiedCoupon: string | null;
   onCopyCoupon: (code: string) => void;
   onExploreOffers: () => void;
+  onViewCouponProducts?: (coupon: Coupon) => void;
 }
 
 function getOfferHighlight(coupon: Coupon): string {
@@ -17,12 +19,46 @@ function getOfferHighlight(coupon: Coupon): string {
   return `₹${coupon.posterHighlightPrice ?? coupon.value}`;
 }
 
+function getEligibleProductsSummary(coupon: Coupon, products: Product[], lang: Lang): string {
+  const activeProducts = products.filter((p) => p.status === 'active');
+
+  if (coupon.scope === 'all' && (!coupon.targetSubcategories || coupon.targetSubcategories.length === 0)) {
+    return lang === 'ta'
+      ? 'அனைத்து ஆண்கள், குழந்தைகள் & காலணி தயாரிப்புகள்'
+      : "All Men's, Kids' & Footwear products";
+  }
+
+  let matched: Product[] = [];
+  if (coupon.targetSubcategories && coupon.targetSubcategories.length > 0) {
+    matched = activeProducts.filter((p) => coupon.targetSubcategories!.includes(p.subcategory));
+  } else if (coupon.scope === 'category' && coupon.targetCategory) {
+    matched = activeProducts.filter((p) => p.category === coupon.targetCategory);
+  } else if (coupon.scope === 'product' && coupon.targetProductIds && coupon.targetProductIds.length > 0) {
+    matched = activeProducts.filter((p) => coupon.targetProductIds!.includes(p.id));
+  }
+
+  if (matched.length > 0) {
+    const names = matched.slice(0, 3).map((p) => (lang === 'ta' && p.nameTa ? p.nameTa : p.name));
+    return matched.length > 3 ? `${names.join(', ')} +${matched.length - 3} more` : names.join(', ');
+  }
+
+  if (coupon.targetSubcategories && coupon.targetSubcategories.length > 0) {
+    return coupon.targetSubcategories.join(', ');
+  }
+  if (coupon.scope === 'category' && coupon.targetCategory) {
+    return `${coupon.targetCategory.toUpperCase()} collection`;
+  }
+  return 'Campaign-tagged shirts';
+}
+
 export default function GrandOpeningOffersSection({
   lang,
   coupons,
+  products = [],
   copiedCoupon,
   onCopyCoupon,
   onExploreOffers,
+  onViewCouponProducts,
 }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [canPrev, setCanPrev] = useState(false);
@@ -141,14 +177,15 @@ export default function GrandOpeningOffersSection({
                 day: '2-digit',
                 month: 'short',
               });
+              const applicableSummary = getEligibleProductsSummary(c, products, lang);
 
               return (
                 <article
                   key={c.id}
-                  className="flex w-[78%] shrink-0 snap-start flex-col justify-between rounded-xl border border-[#E5E7EB] bg-white p-5 transition-colors duration-200 hover:border-[#264B82] sm:w-[46%] sm:p-6 md:w-[32%] lg:w-[23.6%]"
+                  className="flex w-[84%] shrink-0 snap-start flex-col justify-between rounded-xl border border-[#E5E7EB] bg-white p-5 transition-colors duration-200 hover:border-[#264B82] sm:w-[48%] sm:p-6 md:w-[32%] lg:w-[24%]"
                 >
                   <div>
-                    {/* Top Row: Offer Amount (Caveat Brush) + Prominent Coupon Code */}
+                    {/* Top Row: Offer Amount + Prominent Coupon Code */}
                     <div className="flex items-start justify-between gap-3 border-b border-[#E5E7EB] pb-4">
                       <span
                         className="text-4xl leading-none text-[#264B82]"
@@ -170,17 +207,25 @@ export default function GrandOpeningOffersSection({
                     </h3>
 
                     {/* Eligibility Description */}
-                    <p className="mt-2.5 text-sm font-light leading-relaxed text-[#888888]">
+                    <p className="mt-2 text-sm font-light leading-relaxed text-[#888888]">
                       {c.terms || c.description}
                     </p>
+
+                    {/* Applicable Products Highlight */}
+                    <div className="mt-3.5 rounded-lg border border-[#EAEFF7] bg-[#F7FAFF] px-3 py-2">
+                      <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#264B82]">
+                        {lang === 'ta' ? 'பொருந்தும் தயாரிப்புகள்' : 'APPLICABLE PRODUCTS'}
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-xs font-medium leading-relaxed text-[#1E293B]">
+                        {applicableSummary}
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="mt-6 space-y-3 pt-4 border-t border-[#E5E7EB]">
+                  <div className="mt-5 space-y-3 border-t border-[#E5E7EB] pt-4">
                     {/* Dynamic Stock & Manual Verification Meta */}
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-[0.1em] text-[#888888]">
-                      <span>
-                        {remaining > 0 ? `${remaining} claims left` : 'Campaign quota full'}
-                      </span>
+                      <span>{remaining > 0 ? `${remaining} claims left` : 'Campaign quota full'}</span>
                       <span>Ends {endFormatted}</span>
                     </div>
 
@@ -198,30 +243,42 @@ export default function GrandOpeningOffersSection({
                       </div>
                     )}
 
-                    {/* Copy Code Button */}
-                    <button
-                      type="button"
-                      disabled={remaining === 0}
-                      onClick={() => onCopyCoupon(c.code)}
-                      className={`inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border text-xs font-semibold uppercase tracking-[0.16em] transition-colors ${
-                        isCopied
-                          ? 'border-[#264B82] bg-[#264B82] text-white'
-                          : 'border-[#264B82] bg-white text-[#264B82] hover:bg-[#264B82] hover:text-white'
-                      } disabled:cursor-not-allowed disabled:opacity-45`}
-                      style={{ fontFamily: "'Montserrat', sans-serif" }}
-                    >
-                      {isCopied ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" />
-                          <span>COPIED</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          <span>COPY CODE</span>
-                        </>
-                      )}
-                    </button>
+                    {/* Side-by-Side Actions: Copy Code & View Eligible Products */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        disabled={remaining === 0}
+                        onClick={() => onCopyCoupon(c.code)}
+                        className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors ${
+                          isCopied
+                            ? 'border-[#264B82] bg-[#264B82] text-white'
+                            : 'border-[#264B82] bg-white text-[#264B82] hover:bg-[#264B82] hover:text-white'
+                        } disabled:cursor-not-allowed disabled:opacity-45`}
+                        style={{ fontFamily: "'Montserrat', sans-serif" }}
+                      >
+                        {isCopied ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 shrink-0" />
+                            <span>COPIED</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5 shrink-0" />
+                            <span>COPY</span>
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => (onViewCouponProducts ? onViewCouponProducts(c) : onExploreOffers())}
+                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[#264B82] bg-[#264B82] px-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#1B3762]"
+                        style={{ fontFamily: "'Montserrat', sans-serif" }}
+                      >
+                        <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
+                        <span>PRODUCTS</span>
+                      </button>
+                    </div>
                   </div>
                 </article>
               );

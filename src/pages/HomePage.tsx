@@ -25,6 +25,7 @@ interface HomePageProps {
   onSelectCategory: (category: string) => void;
   onViewNewArrivals: () => void;
   onExploreOffers: () => void;
+  onViewCouponProducts: (coupon: Coupon) => void;
   onCopyCoupon: (code: string) => void;
   onSelectProduct: (product: Product, scrollToReviews?: boolean) => void;
   onQuickView: (product: Product) => void;
@@ -50,6 +51,7 @@ export default function HomePage({
   onSelectCategory,
   onViewNewArrivals,
   onExploreOffers,
+  onViewCouponProducts,
   onCopyCoupon,
   onSelectProduct,
   onQuickView,
@@ -80,9 +82,11 @@ export default function HomePage({
       <GrandOpeningOffersSection
         lang={lang}
         coupons={coupons}
+        products={products}
         copiedCoupon={copiedCoupon}
         onCopyCoupon={onCopyCoupon}
         onExploreOffers={onExploreOffers}
+        onViewCouponProducts={onViewCouponProducts}
       />
 
       <section className="bg-[#111111] py-20 text-white md:py-24">

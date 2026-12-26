@@ -50,6 +50,7 @@ import {
   isValidPinCode,
   normalizeIndianMobile,
 } from '@/utils/validation';
+import { scrollToFieldById } from '@/utils/scrollToError';
 import SafeImage from '@/components/ui/SafeImage';
 
 export type AccountTabId =
@@ -531,6 +532,7 @@ export default function AccountView({
     const cleanName = name.replace(/\s+/g, ' ').trim();
     if (cleanName.length < 2) {
       onToast('Full name is required.', 'error');
+      window.setTimeout(() => scrollToFieldById('acc-name', true), 40);
       return;
     }
     if (!isValidEmail(email)) {
@@ -865,10 +867,12 @@ export default function AccountView({
     e.preventDefault();
     if (newPassword.length < 6) {
       onToast('New password must be at least 6 characters.', 'error');
+      window.setTimeout(() => scrollToFieldById('acc-new-pw', true), 40);
       return;
     }
     if (newPassword !== confirmNewPassword) {
       onToast('New password and confirmation do not match.', 'error');
+      window.setTimeout(() => scrollToFieldById('acc-confirm-pw', true), 40);
       return;
     }
     setSavingPassword(true);
@@ -938,6 +942,10 @@ export default function AccountView({
     e.preventDefault();
     if (ticketSubject.trim().length < 3 || ticketMessage.trim().length < 10) {
       onToast('Please enter a subject and at least 10 characters describing your query.', 'error');
+      window.setTimeout(
+        () => scrollToFieldById(ticketSubject.trim().length < 3 ? 'acc-ticket-subject' : 'acc-ticket-msg', true),
+        40
+      );
       return;
     }
     setSubmittingTicket(true);
@@ -1324,6 +1332,7 @@ export default function AccountView({
                           Full Name *
                         </label>
                         <input
+                          id="acc-name"
                           required
                           value={name}
                           onChange={(e) => setName(e.target.value)}
@@ -2657,6 +2666,7 @@ export default function AccountView({
                         New Password (Min 6 characters)
                       </label>
                       <input
+                        id="acc-new-pw"
                         type="password"
                         required
                         minLength={6}
@@ -2670,6 +2680,7 @@ export default function AccountView({
                         Confirm New Password
                       </label>
                       <input
+                        id="acc-confirm-pw"
                         type="password"
                         required
                         minLength={6}
@@ -2874,6 +2885,7 @@ export default function AccountView({
                     <div>
                       <label className="block text-xs font-semibold text-[#264B82]">Subject *</label>
                       <input
+                        id="acc-ticket-subject"
                         required
                         placeholder="e.g. Delivery update, Instagram verification, size help"
                         value={ticketSubject}
@@ -2885,6 +2897,7 @@ export default function AccountView({
                   <div className="mt-4">
                     <label className="block text-xs font-semibold text-[#264B82]">Message *</label>
                     <textarea
+                      id="acc-ticket-msg"
                       required
                       rows={3}
                       placeholder="Describe how our team can assist you..."

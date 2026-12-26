@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { CartItem, Category, Coupon, Product, Review, SafeUser, StoreSettings } from '@/types';
 import { apiFetch, setAdminToken, setCustomerToken } from '@/services/api';
 import { copy, getSavedLang, saveLang, type Lang } from '@/data/i18n';
+import { scrollToElement, scrollToFirstError } from '@/utils/scrollToError';
 import { StoreUIProvider } from '@/context/StoreUIContext';
 import { getPathFromView, getViewFromPath, type AppView } from '@/routes/AppRoutes';
 import MainNavbar from '@/components/layout/MainNavbar';
@@ -98,7 +99,9 @@ export default function App() {
     saveLang(nextLang);
   };
 
-  const [view, setView] = useState<View>(() => getViewFromPath(window.location.pathname));
+  const [view, setView] = useState<View>(() =>
+    getViewFromPath(window.location.pathname, window.location.search)
+  );
   const [accountTab, setAccountTab] = useState<AccountTabId>('profile');
   const pendingScrollOffersRef = useRef(false);
 
@@ -134,21 +137,41 @@ export default function App() {
   const pushToast = (message: string, type: 'info' | 'success' | 'error' = 'info') => {
     const id = Date.now() + Math.random();
     setToasts((prev) => [...prev.slice(-2), { id, message, type }]);
+    if (type === 'error') {
+      window.setTimeout(() => {
+        scrollToFirstError(document.querySelector('main'));
+      }, 60);
+    }
     window.setTimeout(() => {
       setToasts((prev) => prev.filter((item) => item.id !== id));
     }, 3400);
   };
 
+  const overlayStateRef = useRef({
+    menuOpen: false,
+    searchOpen: false,
+    quickViewOpen: false,
+    policyOpen: false,
+  });
+
   const navigate = (next: View, skipScrollTop = false) => {
     setView(next);
     setMenuOpen(false);
+    setSearchOpen(false);
+    setQuickViewProduct(null);
+    setPolicyModal(null);
     if (next.name !== 'login' && next.name !== 'register') {
       setAuthPromptMessage(undefined);
     }
     const targetPath = getPathFromView(next);
     const keepAdminSubpath = next.name === 'admin' && window.location.pathname.startsWith('/admin/');
-    if (!keepAdminSubpath && window.location.pathname !== targetPath && next.name !== 'not-found') {
-      window.history.pushState({}, '', targetPath);
+    const currentFull = `${window.location.pathname}${window.location.search}`;
+    if (!keepAdminSubpath && next.name !== 'not-found') {
+      if (window.history.state?.vadivasalOverlay) {
+        window.history.replaceState({ vadivasalView: next }, '', targetPath);
+      } else if (currentFull !== targetPath || JSON.stringify(view) !== JSON.stringify(next)) {
+        window.history.pushState({ vadivasalView: next }, '', targetPath);
+      }
     }
     if (!skipScrollTop) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -295,12 +318,79 @@ export default function App() {
       })
       .catch(() => { });
 
-    const onPop = () => {
-      setView(getViewFromPath(window.location.pathname));
+    // Ensure initial browser history entry carries view state so mobile Back navigates cleanly
+    if (!window.history.state?.vadivasalView) {
+      window.history.replaceState(
+        { vadivasalView: getViewFromPath(window.location.pathname, window.location.search) },
+        '',
+        `${window.location.pathname}${window.location.search}`
+      );
+    }
+
+    const onPop = (event: PopStateEvent) => {
+      // Close any open modal/drawer first when mobile Back is pressed
+      if (overlayStateRef.current.quickViewOpen) {
+        setQuickViewProduct(null);
+      }
+      if (overlayStateRef.current.searchOpen) {
+        setSearchOpen(false);
+      }
+      if (overlayStateRef.current.menuOpen) {
+        setMenuOpen(false);
+      }
+      if (overlayStateRef.current.policyOpen) {
+        setPolicyModal(null);
+      }
+      const stateView = (event.state as { vadivasalView?: View } | null)?.vadivasalView;
+      if (stateView) {
+        setView(stateView);
+      } else {
+        setView(getViewFromPath(window.location.pathname, window.location.search));
+      }
     };
+    const onInvalidField = (e: Event) => {
+      const target = e.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLSelectElement ||
+        target instanceof HTMLTextAreaElement
+      ) {
+        const form = target.form;
+        const firstInvalid = form ? form.querySelector<HTMLElement>(':invalid') : target;
+        if (!firstInvalid || firstInvalid === target) {
+          window.requestAnimationFrame(() => scrollToElement(target, true));
+        }
+      }
+    };
+    document.addEventListener('invalid', onInvalidField, true);
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    return () => {
+      document.removeEventListener('invalid', onInvalidField, true);
+      window.removeEventListener('popstate', onPop);
+    };
   }, []);
+
+  // Keep modal/drawer ref synced and push lightweight history entry when opening overlays so phone Back closes them instead of leaving the page
+  useEffect(() => {
+    const prev = overlayStateRef.current;
+    const anyWasOpen = prev.menuOpen || prev.searchOpen || prev.quickViewOpen || prev.policyOpen;
+    const nextState = {
+      menuOpen,
+      searchOpen,
+      quickViewOpen: Boolean(quickViewProduct),
+      policyOpen: Boolean(policyModal),
+    };
+    overlayStateRef.current = nextState;
+    const anyNowOpen =
+      nextState.menuOpen || nextState.searchOpen || nextState.quickViewOpen || nextState.policyOpen;
+    if (!anyWasOpen && anyNowOpen) {
+      window.history.pushState(
+        { vadivasalView: view, vadivasalOverlay: true },
+        '',
+        `${window.location.pathname}${window.location.search}`
+      );
+    }
+  }, [menuOpen, searchOpen, quickViewProduct, policyModal, view]);
 
   const cartSubtotal = useMemo(
     () =>
@@ -681,6 +771,9 @@ export default function App() {
             onSelectCategory={(cat) => navigate({ name: 'catalog', category: cat })}
             onViewNewArrivals={() => navigate({ name: 'catalog', category: 'all', newArrival: true })}
             onExploreOffers={() => navigate({ name: 'catalog', category: 'all', offerOnly: true })}
+            onViewCouponProducts={(cpn) =>
+              navigate({ name: 'catalog', category: 'all', couponCode: cpn.code })
+            }
             onCopyCoupon={handleCopyCoupon}
             onSelectProduct={(prod, scroll) =>
               navigate({ name: 'product', productId: prod.id, scrollToReviews: Boolean(scroll) }, Boolean(scroll))
@@ -698,6 +791,7 @@ export default function App() {
             initialOfferOnly={view.offerOnly}
             initialNewArrival={view.newArrival}
             initialQuery={view.query}
+            initialCouponCode={view.couponCode}
             coupons={coupons}
             copiedCoupon={copiedCoupon}
             onCopyCoupon={handleCopyCoupon}

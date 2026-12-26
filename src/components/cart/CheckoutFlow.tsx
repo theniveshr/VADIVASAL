@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ArrowLeft, Check, CheckCircle2, CreditCard, MapPin, ShieldCheck, XCircle } from 'lucide-react';
 import type { Address, CartItem, Coupon, Order, SafeUser, StoreSettings } from '@/types';
 import { apiFetch, formatINR } from '@/services/api';
 import { INDIAN_STATES, isValidPinCode, normalizeIndianMobile } from '@/utils/validation';
+import { scrollToFieldById, scrollToFirstError } from '@/utils/scrollToError';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 
 interface Props {
@@ -54,17 +54,6 @@ function loadRazorpayScript(): Promise<boolean> {
     document.body.appendChild(script);
   });
 }
-
-const CELEBRATION_PARTICLES = [
-  { x: -90, y: -65, delay: 0.05, color: '#111111' },
-  { x: 92, y: -60, delay: 0.08, color: '#A65B35' },
-  { x: -110, y: 12, delay: 0.12, color: '#111111' },
-  { x: 112, y: 18, delay: 0.1, color: '#E87532' },
-  { x: -64, y: -96, delay: 0.16, color: '#666666' },
-  { x: 68, y: -92, delay: 0.14, color: '#A65B35' },
-  { x: -58, y: 74, delay: 0.18, color: '#999999' },
-  { x: 62, y: 72, delay: 0.2, color: '#111111' },
-];
 
 export default function CheckoutFlow({
   items,
@@ -163,6 +152,24 @@ export default function CheckoutFlow({
       .then((res) => setPreview(res))
       .catch(() => {});
   }, [items, deliveryMethod, appliedCode]);
+
+  useEffect(() => {
+    if (error) {
+      window.setTimeout(() => {
+        if (!scrollToFirstError(document.querySelector('main'))) {
+          scrollToFieldById('checkout-error-banner', false);
+        }
+      }, 40);
+    }
+  }, [error]);
+
+  useEffect(() => {
+    if (preview?.couponError) {
+      window.setTimeout(() => {
+        scrollToFieldById('checkout-coupon-box', false);
+      }, 40);
+    }
+  }, [preview?.couponError]);
 
   useEffect(() => {
     if (step !== 'success' || !successRef.current) return;
@@ -388,6 +395,54 @@ export default function CheckoutFlow({
     }
   };
 
+  const evaluateCheckoutCoupon = (c: Coupon): { eligible: boolean; reason: string } => {
+    const now = Date.now();
+    if (!c.active || new Date(c.startDate).getTime() > now || new Date(c.endDate).getTime() < now) {
+      return { eligible: false, reason: 'Inactive' };
+    }
+    if (c.usedCount >= c.usageLimit) {
+      return { eligible: false, reason: 'Sold out' };
+    }
+    const cartSubtotalLocal = items.reduce(
+      (sum, it) => sum + (it.product?.sellingPrice || 0) * it.quantity,
+      0
+    );
+    const matchesItem = (it: CartItem) => {
+      if (!it.product) return false;
+      if (c.targetSubcategories && c.targetSubcategories.length > 0) {
+        return c.targetSubcategories.includes(it.product.subcategory || '');
+      }
+      if (c.scope === 'category') return it.product.category === c.targetCategory;
+      if (c.scope === 'product') return (c.targetProductIds || []).includes(it.productId);
+      return true;
+    };
+
+    const hasMatchingItem =
+      c.scope === 'all' && (!c.targetSubcategories || c.targetSubcategories.length === 0)
+        ? items.length > 0
+        : items.some(matchesItem);
+
+    if (!hasMatchingItem) {
+      return {
+        eligible: false,
+        reason:
+          c.scope === 'product'
+            ? 'Not for selected items (eligible shirt required)'
+            : c.scope === 'category'
+            ? `Requires ${c.targetCategory} item`
+            : 'Not applicable to selected items',
+      };
+    }
+    if (c.minPurchase > 0 && cartSubtotalLocal < c.minPurchase) {
+      const more = Math.max(1, c.minPurchase - cartSubtotalLocal);
+      return {
+        eligible: false,
+        reason: `Add ${formatINR(more)} more (min. ${formatINR(c.minPurchase)})`,
+      };
+    }
+    return { eligible: true, reason: c.title };
+  };
+
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -396,16 +451,40 @@ export default function CheckoutFlow({
       return;
     }
     const mobileNorm = normalizeIndianMobile(mobile, '+91');
-    if (fullName.trim().length < 2 || !mobileNorm.valid) {
-      setError('Please enter a valid recipient full name and 10-digit mobile number.');
+    if (fullName.trim().length < 2) {
+      setEditingDelivery(true);
+      setError('Please enter a valid recipient full name.');
+      window.setTimeout(() => scrollToFieldById('checkout-fullname', true), 40);
+      return;
+    }
+    if (!mobileNorm.valid) {
+      setEditingDelivery(true);
+      setError('Please enter a valid 10-digit Indian mobile number.');
+      window.setTimeout(() => scrollToFieldById('checkout-mobile', true), 40);
       return;
     }
     if (!houseNo.trim() || !street.trim() || !area.trim() || !city.trim() || !stateName.trim()) {
+      setEditingDelivery(true);
       setError('Please complete all required delivery address fields (landmark is optional).');
+      const missingId = !houseNo.trim()
+        ? 'checkout-house'
+        : !street.trim()
+        ? 'checkout-street'
+        : !area.trim()
+        ? 'checkout-area'
+        : 'checkout-city';
+      window.setTimeout(() => scrollToFieldById(missingId, true), 40);
       return;
     }
     if (!isValidPinCode(pincode)) {
+      setEditingDelivery(true);
       setError('Please enter a valid 6-digit PIN code.');
+      window.setTimeout(() => scrollToFieldById('checkout-pincode', true), 40);
+      return;
+    }
+    if (preview?.appliedCoupon?.requiresInstagramFollow && !instagramHandle.trim()) {
+      setError('Please enter your Instagram handle for manual staff verification before placing the order.');
+      window.setTimeout(() => scrollToFieldById('checkout-instagram-input', true), 40);
       return;
     }
     const effectiveDistrict = district.trim() || city.trim();
@@ -503,26 +582,39 @@ export default function CheckoutFlow({
   if (step === 'success' && activeOrder) {
     return (
       <section ref={successRef} className="mx-auto max-w-2xl px-6 py-20 text-center">
-        <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
-          {CELEBRATION_PARTICLES.map((p, i) => (
-            <motion.span
-              key={i}
-              initial={{ scale: 0, x: 0, y: 0, opacity: 1 }}
-              animate={{ scale: [0, 1.2, 0.8], x: p.x, y: p.y, opacity: [1, 1, 0] }}
-              transition={{ duration: 0.9, delay: p.delay, ease: 'easeOut' }}
-              className="pointer-events-none absolute h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: p.color }}
-              aria-hidden="true"
-            />
-          ))}
-          <motion.div
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-            className="flex h-22 w-22 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm"
-          >
-            <CheckCircle2 className="h-12 w-12" />
-          </motion.div>
+        <div
+          className="relative mx-auto mb-3 flex h-24 w-full max-w-[300px] items-center justify-center overflow-visible"
+          aria-hidden="true"
+        >
+          {/* Expanding green ripple ring when arrow reaches center */}
+          <span className="order-success-ripple pointer-events-none absolute h-22 w-22 rounded-full border-2 border-[#10b981] bg-[#10b981]/10" />
+
+          {/* Sending paper-plane arrow flying from right to center with subtle fading trail */}
+          <div className="order-success-plane-wrap pointer-events-none absolute flex items-center">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-9 w-9 text-[#059669]"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M22 2L11 13" transform="scale(-1 1) translate(-24 0)" />
+              <path
+                d="M22 2L15 22L11 13L2 9L22 2Z"
+                fill="#059669"
+                fillOpacity="0.14"
+                transform="scale(-1 1) translate(-24 0)"
+              />
+            </svg>
+            <span className="order-success-trail -ml-1 h-1 w-16 rounded-full bg-gradient-to-r from-[#059669]/70 via-[#10b981]/35 to-transparent" />
+          </div>
+
+          {/* Final green checkmark circle badge */}
+          <div className="order-success-badge relative z-10 flex h-22 w-22 items-center justify-center rounded-full border border-[#10b981]/30 bg-[#ecfdf5] text-[#059669] shadow-sm">
+            <CheckCircle2 className="h-12 w-12 stroke-[2]" />
+          </div>
         </div>
 
         <div className="success-reveal mb-5 flex justify-center">
@@ -705,9 +797,18 @@ export default function CheckoutFlow({
         </div>
       )}
 
-      {error && <div className="mb-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {error && (
+        <div
+          id="checkout-error-banner"
+          data-error-alert="true"
+          role="alert"
+          className="mb-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
+        >
+          {error}
+        </div>
+      )}
 
-      <form onSubmit={handlePlaceOrder} className="grid gap-10 lg:grid-cols-12">
+      <form onSubmit={handlePlaceOrder} noValidate className="grid gap-10 lg:grid-cols-12">
         <div className="space-y-8 lg:col-span-7">
           {/* Saved Delivery Addresses */}
           {savedAddresses.length > 0 && (
@@ -842,6 +943,7 @@ export default function CheckoutFlow({
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-[#264B82]">1. Customer Details</h2>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <input
+                    id="checkout-fullname"
                     type="text"
                     required
                     placeholder="Full name *"
@@ -850,6 +952,7 @@ export default function CheckoutFlow({
                     className="h-12 rounded-lg border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
                   />
                   <input
+                    id="checkout-mobile"
                     type="tel"
                     required
                     placeholder="Mobile number *"
@@ -858,6 +961,7 @@ export default function CheckoutFlow({
                     className="h-12 rounded-lg border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
                   />
                   <input
+                    id="checkout-email"
                     type="email"
                     required
                     placeholder="Email address *"
@@ -891,6 +995,7 @@ export default function CheckoutFlow({
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <input
+                    id="checkout-house"
                     type="text"
                     required
                     placeholder="House / Door No. *"
@@ -899,6 +1004,7 @@ export default function CheckoutFlow({
                     className="h-12 rounded-lg border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
                   />
                   <input
+                    id="checkout-street"
                     type="text"
                     required
                     placeholder="Street / Road name *"
@@ -907,6 +1013,7 @@ export default function CheckoutFlow({
                     className="h-12 rounded-lg border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
                   />
                   <input
+                    id="checkout-area"
                     type="text"
                     required
                     placeholder="Area / Locality *"
@@ -922,6 +1029,7 @@ export default function CheckoutFlow({
                     className="h-12 rounded-lg border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
                   />
                   <input
+                    id="checkout-city"
                     type="text"
                     required
                     placeholder="Village / Town / City *"
@@ -948,6 +1056,7 @@ export default function CheckoutFlow({
                     ))}
                   </select>
                   <input
+                    id="checkout-pincode"
                     type="text"
                     required
                     maxLength={6}
@@ -1091,7 +1200,7 @@ export default function CheckoutFlow({
             </div>
 
             {/* Coupon / Offer Code */}
-            <div className="mt-5 border-t border-[#E0D9CE] pt-5">
+            <div id="checkout-coupon-box" className="mt-5 border-t border-[#E0D9CE] pt-5 scroll-mt-28">
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -1112,23 +1221,55 @@ export default function CheckoutFlow({
                 One promotional code per order — coupon codes cannot be stacked.
               </p>
               {coupons.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-2">
-                  {coupons.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => {
-                        setCouponInput(c.code);
-                        setAppliedCode(c.code);
-                      }}
-                      className="rounded-md border border-[#B8D8F8] bg-[#B8D8F8]/25 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#264B82] hover:border-[#264B82]"
-                    >
-                      {c.code}
-                    </button>
-                  ))}
+                <div className="mt-2.5 space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    {coupons.map((c) => {
+                      const status = evaluateCheckoutCoupon(c);
+                      const isApplied = appliedCode.toUpperCase() === c.code.toUpperCase() && status.eligible;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          disabled={!status.eligible}
+                          title={status.eligible ? `Apply ${c.code}` : status.reason}
+                          onClick={() => {
+                            if (!status.eligible) return;
+                            setCouponInput(c.code);
+                            setAppliedCode(c.code);
+                          }}
+                          className={`rounded-md border px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
+                            !status.eligible
+                              ? 'cursor-not-allowed border-[#E5E7EB] bg-[#F3F4F6] text-[#9CA3AF] opacity-65'
+                              : isApplied
+                              ? 'border-[#264B82] bg-[#264B82] text-white'
+                              : 'border-[#B8D8F8] bg-[#B8D8F8]/25 text-[#264B82] hover:border-[#264B82]'
+                          }`}
+                        >
+                          {c.code}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="space-y-1 text-[11px] text-[#6B7280]">
+                    {coupons.map((c) => {
+                      const status = evaluateCheckoutCoupon(c);
+                      return (
+                        <div key={`hint-${c.id}`} className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-semibold text-[#374151]">{c.code}</span>
+                          <span className={status.eligible ? 'text-emerald-700 font-medium' : 'text-[#9CA3AF]'}>
+                            {status.eligible ? 'Eligible · Click to apply' : status.reason}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
-              {preview?.couponError && <p className="mt-2 text-xs text-red-700">{preview.couponError}</p>}
+              {preview?.couponError && (
+                <p data-error-alert="true" className="mt-2 text-xs text-red-700">
+                  {preview.couponError}
+                </p>
+              )}
               {preview?.appliedCoupon && (
                 <p className="mt-2 text-xs font-medium text-emerald-800">
                   Applied {preview.appliedCoupon.code} — {preview.appliedCoupon.title}
@@ -1136,7 +1277,7 @@ export default function CheckoutFlow({
               )}
               {preview?.appliedCoupon?.requiresInstagramFollow && (
                 <div className="mt-3 rounded-xl border border-[#B8D8F8] bg-[#B8D8F8]/20 p-3">
-                  <label className="text-xs font-medium text-[#264B82]">
+                  <label htmlFor="checkout-instagram-input" className="text-xs font-medium text-[#264B82]">
                     Instagram Handle (required for manual staff verification)
                   </label>
                   <p className="mt-1 text-[11px] text-[#555555]">
@@ -1147,6 +1288,7 @@ export default function CheckoutFlow({
                     manually before dispatch.
                   </p>
                   <input
+                    id="checkout-instagram-input"
                     type="text"
                     required
                     placeholder="@yourhandle"

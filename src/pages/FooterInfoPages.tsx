@@ -34,6 +34,7 @@ import type {
 } from '@/types';
 import { apiFetch, formatINR } from '@/services/api';
 import { isValidEmail, normalizeIndianMobile } from '@/utils/validation';
+import { scrollToFirstError } from '@/utils/scrollToError';
 import SafeImage from '@/components/ui/SafeImage';
 
 export type FooterRouteName =
@@ -223,19 +224,23 @@ export function ContactPage({
     setSubmittedId(null);
     if (name.trim().length < 2) {
       setError('Please enter your full name.');
+      window.setTimeout(() => scrollToFirstError(document.querySelector('main')), 40);
       return;
     }
     if (!isValidEmail(email)) {
       setError('Please enter a valid email address.');
+      window.setTimeout(() => scrollToFirstError(document.querySelector('main')), 40);
       return;
     }
     const mobileNorm = normalizeIndianMobile(phone, '+91');
     if (!mobileNorm.valid) {
       setError('Please enter a valid 10-digit mobile number.');
+      window.setTimeout(() => scrollToFirstError(document.querySelector('main')), 40);
       return;
     }
     if (subject.trim().length < 3 || message.trim().length < 10) {
       setError('Please include a clear subject and message (at least 10 characters).');
+      window.setTimeout(() => scrollToFirstError(document.querySelector('main')), 40);
       return;
     }
 
@@ -365,7 +370,11 @@ export function ContactPage({
             Enquiries are logged directly with our Kalayarkoil support desk for tracking and reply.
           </p>
 
-          {error && <div className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+          {error && (
+            <div data-error-alert="true" role="alert" className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+              {error}
+            </div>
+          )}
           {submittedId && (
             <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
               Thank you — your enquiry (Ref: <span className="font-mono font-semibold">{submittedId}</span>) has been saved. Our store team will respond promptly.
@@ -704,6 +713,7 @@ export function ReturnsPage({
     setSuccessReturn(null);
     if (!orderNumber.trim() || !contact.trim()) {
       setError('Order ID and registered email or mobile number are required.');
+      window.setTimeout(() => scrollToFirstError(document.querySelector('main')), 40);
       return;
     }
     setSubmitting(true);
@@ -811,7 +821,11 @@ export function ReturnsPage({
           )}
         </div>
 
-        {error && <div className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+        {error && (
+          <div data-error-alert="true" role="alert" className="mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {error}
+          </div>
+        )}
         {successReturn && (
           <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
             Return request <span className="font-mono font-semibold">{successReturn.id}</span> submitted for{' '}
@@ -1142,6 +1156,7 @@ export function TrackOrderPage({
       }
       setTracking(null);
       setError(err instanceof Error ? err.message : 'Unable to locate order.');
+      window.setTimeout(() => scrollToFirstError(document.querySelector('main')), 40);
     } finally {
       setLoading(false);
     }
@@ -1228,7 +1243,11 @@ export function TrackOrderPage({
         )}
       </div>
 
-      {error && <div className="mt-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</div>}
+      {error && (
+        <div data-error-alert="true" role="alert" className="mt-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+          {error}
+        </div>
+      )}
 
       {tracking && (
         <div className="mt-8 space-y-6">

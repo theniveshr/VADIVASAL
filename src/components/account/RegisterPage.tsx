@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, MapPin, ShieldCheck, 
 import type { SafeUser } from '@/types';
 import { apiFetch, setCustomerToken } from '@/services/api';
 import { copy, type Lang } from '@/data/i18n';
+import { scrollToFieldById } from '@/utils/scrollToError';
 import {
   COUNTRY_CODES,
   INDIAN_STATES,
@@ -216,6 +217,31 @@ export default function RegisterPage({
     return errs;
   };
 
+  const focusFirstFieldError = (errs: FieldErrors) => {
+    const map: Array<[keyof FieldErrors, string]> = [
+      ['name', 'reg-name'],
+      ['email', 'reg-email'],
+      ['mobile', 'reg-mobile'],
+      ['password', 'reg-password'],
+      ['confirmPassword', 'reg-confirm'],
+      ['houseNo', 'reg-house'],
+      ['street', 'reg-street'],
+      ['area', 'reg-area'],
+      ['city', 'reg-city'],
+      ['district', 'reg-district'],
+      ['state', 'reg-state'],
+      ['pincode', 'reg-pin'],
+      ['terms', 'reg-terms-box'],
+    ];
+    for (const [k, id] of map) {
+      if (errs[k]) {
+        window.setTimeout(() => scrollToFieldById(id, k !== 'terms'), 50);
+        return;
+      }
+    }
+    window.setTimeout(() => scrollToFieldById('reg-error-banner', false), 50);
+  };
+
   const handleContinueToAddress = () => {
     setError('');
     const personalErrs = validatePersonalDetails();
@@ -229,6 +255,7 @@ export default function RegisterPage({
     }));
     if (Object.keys(personalErrs).length > 0) {
       setError('Please complete your personal details before continuing to delivery address.');
+      focusFirstFieldError(personalErrs);
       return;
     }
     setStep(2);
@@ -250,6 +277,7 @@ export default function RegisterPage({
       setFieldErrors(personalErrs);
       setStep(1);
       setError('Please review your personal details.');
+      focusFirstFieldError(personalErrs);
       return;
     }
 
@@ -257,6 +285,7 @@ export default function RegisterPage({
     setFieldErrors(addressErrs);
     if (Object.keys(addressErrs).length > 0) {
       setError('Please review the highlighted delivery address fields below.');
+      focusFirstFieldError(addressErrs);
       return;
     }
 
@@ -288,6 +317,7 @@ export default function RegisterPage({
       onSuccess(res.user);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to create account. Please try again.');
+      window.setTimeout(() => scrollToFieldById('reg-error-banner', false), 50);
     } finally {
       setLoading(false);
     }
@@ -312,7 +342,12 @@ export default function RegisterPage({
         </p>
 
         {error && (
-          <div role="alert" className="mt-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <div
+            id="reg-error-banner"
+            data-error-alert="true"
+            role="alert"
+            className="mt-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
             {error}
           </div>
         )}
@@ -796,7 +831,7 @@ export default function RegisterPage({
           </div>
 
           <div>
-            <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-relaxed text-[#1E293B]">
+            <label id="reg-terms-box" className="flex cursor-pointer items-start gap-2.5 text-sm leading-relaxed text-[#1E293B]">
               <input
                 type="checkbox"
                 checked={acceptedTerms}

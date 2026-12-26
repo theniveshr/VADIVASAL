@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Eye, EyeOff, ShoppingBag } from 'lucide-react';
 import type { SafeUser } from '@/types';
 import { apiFetch, setAdminToken, setCustomerToken } from '@/services/api';
 import { copy, type Lang } from '@/data/i18n';
+import { scrollToFieldById } from '@/utils/scrollToError';
 
 interface Props {
   user: SafeUser | null;
@@ -33,6 +34,12 @@ export default function LoginPage({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    if (error) {
+      window.setTimeout(() => scrollToFieldById('login-error-banner', false), 40);
+    }
+  }, [error]);
 
   if (user) {
     return (
@@ -80,10 +87,12 @@ export default function LoginPage({
     setNotice('');
     if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError('Please enter a valid email address.');
+      window.setTimeout(() => scrollToFieldById('login-email', true), 40);
       return;
     }
     if (!forgotMode && !password) {
       setError('Please enter your password.');
+      window.setTimeout(() => scrollToFieldById('login-password', true), 40);
       return;
     }
 
@@ -142,7 +151,12 @@ export default function LoginPage({
         </p>
 
         {error && (
-          <div role="alert" className="mt-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <div
+            id="login-error-banner"
+            data-error-alert="true"
+            role="alert"
+            className="mt-6 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
             {error}
           </div>
         )}

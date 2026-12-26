@@ -13,6 +13,7 @@ interface Props {
   initialOfferOnly?: boolean;
   initialNewArrival?: boolean;
   initialQuery?: string;
+  initialCouponCode?: string;
   coupons?: Coupon[];
   copiedCoupon?: string | null;
   onCopyCoupon?: (code: string) => void;
@@ -33,6 +34,7 @@ export default function CatalogSection({
   initialOfferOnly = false,
   initialNewArrival = false,
   initialQuery = '',
+  initialCouponCode = '',
   coupons = [],
   copiedCoupon = null,
   onCopyCoupon,
@@ -63,15 +65,17 @@ export default function CatalogSection({
   const [newArrivalOnly, setNewArrivalOnly] = useState(initialNewArrival);
   const [sort, setSort] = useState('popular');
   const [query, setQuery] = useState(initialQuery);
+  const [couponCode, setCouponCode] = useState(initialCouponCode);
   const [page, setPage] = useState(1);
 
   useEffect(() => {
     setCategory(initialCategory || 'all');
     setOfferOnly(initialOfferOnly);
     setNewArrivalOnly(initialNewArrival);
+    setCouponCode(initialCouponCode);
     setSubcategory('');
     setPage(1);
-  }, [initialCategory, initialOfferOnly, initialNewArrival]);
+  }, [initialCategory, initialOfferOnly, initialNewArrival, initialCouponCode]);
 
   useEffect(() => {
     setQuery(initialQuery);
@@ -90,6 +94,7 @@ export default function CatalogSection({
     if (inStock) params.set('inStock', 'true');
     if (offerOnly) params.set('offer', 'true');
     if (newArrivalOnly) params.set('newArrival', 'true');
+    if (couponCode) params.set('coupon', couponCode);
     if (query.trim()) params.set('q', query.trim());
     params.set('sort', sort);
 
@@ -108,7 +113,7 @@ export default function CatalogSection({
         setPage(1);
       })
       .catch(async () => {
-        const { FALLBACK_PRODUCTS } = await import('@/data/fallbackCatalog');
+        const { FALLBACK_COUPONS, FALLBACK_PRODUCTS } = await import('@/data/fallbackCatalog');
         if (!active) return;
         let filtered = FALLBACK_PRODUCTS.filter((p) => p.status === 'active');
         if (category && category !== 'all') filtered = filtered.filter((p) => p.category === category);
@@ -119,6 +124,20 @@ export default function CatalogSection({
         if (inStock) filtered = filtered.filter((p) => p.variants.some((v) => v.stock > 0));
         if (offerOnly) filtered = filtered.filter((p) => Boolean(p.offerTag || p.offerCampaignId));
         if (newArrivalOnly) filtered = filtered.filter((p) => p.newArrival);
+        if (couponCode) {
+          const matchedCpn = [...coupons, ...FALLBACK_COUPONS].find(
+            (cp) => cp.code.toUpperCase() === couponCode.toUpperCase()
+          );
+          if (matchedCpn) {
+            if (matchedCpn.targetSubcategories && matchedCpn.targetSubcategories.length > 0) {
+              filtered = filtered.filter((p) => matchedCpn.targetSubcategories!.includes(p.subcategory));
+            } else if (matchedCpn.scope === 'category' && matchedCpn.targetCategory) {
+              filtered = filtered.filter((p) => p.category === matchedCpn.targetCategory);
+            } else if (matchedCpn.scope === 'product' && matchedCpn.targetProductIds?.length) {
+              filtered = filtered.filter((p) => matchedCpn.targetProductIds!.includes(p.id));
+            }
+          }
+        }
         if (query.trim()) {
           const q = query.trim().toLowerCase();
           filtered = filtered.filter(
@@ -145,7 +164,7 @@ export default function CatalogSection({
     return () => {
       active = false;
     };
-  }, [category, subcategory, brand, size, maxPrice, inStock, offerOnly, newArrivalOnly, sort, query]);
+  }, [category, subcategory, brand, size, maxPrice, inStock, offerOnly, newArrivalOnly, sort, query, couponCode]);
 
   const totalPages = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
   const paginatedProducts = useMemo(() => {
@@ -162,6 +181,7 @@ export default function CatalogSection({
     setInStock(false);
     setOfferOnly(false);
     setNewArrivalOnly(false);
+    setCouponCode('');
     setQuery('');
     setPage(1);
   };
@@ -180,7 +200,9 @@ export default function CatalogSection({
     footwear: 'Minimal leather sandals, chappals, loafers, and clean everyday sneakers.',
   };
 
-  const currentTitle = offerOnly
+  const currentTitle = couponCode
+    ? `${couponCode.toUpperCase()} ELIGIBLE PRODUCTS`
+    : offerOnly
     ? 'SPECIAL OFFERS'
     : newArrivalOnly
     ? 'NEW ARRIVALS'
@@ -398,8 +420,14 @@ export default function CatalogSection({
         <GrandOpeningOffersSection
           lang={lang}
           coupons={coupons}
+          products={products}
           copiedCoupon={copiedCoupon}
           onCopyCoupon={onCopyCoupon}
+          onViewCouponProducts={(cpn) => {
+            setOfferOnly(false);
+            setCouponCode(cpn.code);
+            document.getElementById('offers-product-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
           onExploreOffers={() => {
             document.getElementById('offers-product-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }}
