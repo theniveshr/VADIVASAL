@@ -150,9 +150,9 @@ export default function JustArrivedSection({
 
       {/* Horizontal Editorial Product Carousel */}
       {loading && products.length === 0 ? (
-        <div className="mt-8 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4 lg:gap-7">
+        <div className="mt-8 flex gap-5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:gap-7">
           {Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="animate-pulse">
+            <div key={idx} className="w-[68%] shrink-0 animate-pulse sm:w-[46%] md:w-[31.5%] lg:w-[23.3%]">
               <div className="aspect-[3/4] w-full bg-[#F4F3EF]" />
               <div className="mt-3 h-3 w-24 bg-[#EAEAEA]" />
               <div className="mt-2 h-4 w-3/4 bg-[#EAEAEA]" />

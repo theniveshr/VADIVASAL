@@ -22,11 +22,11 @@ export default function LanguageSwitcher({
       onClick={() => onChange(nextLang)}
       aria-label={lang === 'en' ? 'Switch language to Tamil' : 'Switch language to English'}
       title={lang === 'en' ? 'Switch to தமிழ்' : 'Switch to English'}
-      className={`inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
+      className={`inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs font-bold uppercase tracking-[0.12em] transition-colors sm:text-[13px] ${
         inverted ? 'text-white hover:text-white/75' : 'text-[#264B82] hover:text-[#1E293B]'
       } ${className}`}
     >
-      <Globe className="h-3.5 w-3.5 stroke-[1.75]" aria-hidden="true" />
+      <Globe className="h-4 w-4 stroke-[2.25] sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
       <span>{lang === 'en' ? 'தமிழ்' : 'EN'}</span>
     </button>
   );

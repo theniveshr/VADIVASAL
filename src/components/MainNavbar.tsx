@@ -9,6 +9,7 @@ interface Props {
   logoText: string;
   lang: Lang;
   user: SafeUser | null;
+  hasAdminSession?: boolean;
   cartCount: number;
   overlayOverHero?: boolean;
   onChangeLang: (lang: Lang) => void;
@@ -18,6 +19,7 @@ interface Props {
   onGoLogin: () => void;
   onGoAccount: (tab?: 'orders' | 'addresses' | 'profile') => void;
   onGoWishlist: () => void;
+  onGoAdmin?: () => void;
   onLogout: () => void;
   onOpenMenu: () => void;
 }
@@ -26,6 +28,7 @@ export default function MainNavbar({
   logoText,
   lang,
   user,
+  hasAdminSession = false,
   cartCount,
   overlayOverHero = false,
   onChangeLang,
@@ -35,6 +38,7 @@ export default function MainNavbar({
   onGoLogin,
   onGoAccount,
   onGoWishlist,
+  onGoAdmin,
   onLogout,
   onOpenMenu,
 }: Props) {
@@ -60,12 +64,12 @@ export default function MainNavbar({
         transparent ? 'bg-transparent text-white' : 'bg-white text-[#264B82]'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-3 sm:h-18 sm:gap-4 sm:px-6 md:px-10">
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-2.5 sm:h-18 sm:gap-4 sm:px-6 md:px-10">
         {/* LEFT: Brand Logo ONLY */}
         <button
           type="button"
           onClick={onGoHome}
-          className={`inline-flex min-h-[44px] min-w-0 shrink-0 items-center whitespace-nowrap font-display text-[17px] font-bold tracking-[0.06em] transition-opacity hover:opacity-75 sm:text-[26px] sm:tracking-[0.14em] md:text-[30px] ${navTextClass}`}
+          className={`inline-flex min-h-[44px] min-w-0 shrink-0 items-center whitespace-nowrap font-display text-[17px] font-bold tracking-[0.05em] transition-opacity hover:opacity-75 sm:text-[26px] sm:tracking-[0.14em] md:text-[30px] ${navTextClass}`}
         >
           {logoText}
         </button>
@@ -91,23 +95,23 @@ export default function MainNavbar({
                 : 'text-[#264B82] hover:text-[#1E293B]'
             }`}
           >
-            <Search className="h-[18px] w-[18px] stroke-[1.75] sm:h-[19px] sm:w-[19px]" />
+            <Search className="h-[21px] w-[21px] stroke-[2.25] sm:h-6 sm:w-6" />
           </button>
 
           <button
             type="button"
             onClick={onOpenBag}
             aria-label={`Shopping bag (${cartCount} items)`}
-            className={`relative flex h-10 min-w-[36px] items-center justify-center gap-1 px-1 font-semibold transition-colors sm:h-11 sm:min-w-[44px] sm:gap-1.5 sm:px-1.5 ${
+            className={`relative flex h-10 min-w-[36px] items-center justify-center gap-1 px-1 font-bold transition-colors sm:h-11 sm:min-w-[44px] sm:gap-1.5 sm:px-1.5 ${
               transparent
                 ? 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)] hover:text-white/80'
                 : 'text-[#264B82] hover:text-[#1E293B]'
             }`}
           >
-            <ShoppingBag className="h-[18px] w-[18px] stroke-[1.75] sm:h-[19px] sm:w-[19px]" />
+            <ShoppingBag className="h-[21px] w-[21px] stroke-[2.25] sm:h-6 sm:w-6" />
             {cartCount > 0 && (
               <span
-                className={`text-[11px] font-semibold tabular-nums tracking-wider sm:text-xs ${
+                className={`text-xs font-bold tabular-nums tracking-wider sm:text-sm ${
                   transparent ? 'text-white' : 'text-[#264B82]'
                 }`}
               >
@@ -119,11 +123,13 @@ export default function MainNavbar({
           <div className={`px-0.5 ${transparent ? 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)]' : ''}`}>
             <AccountAvatar
               user={user}
+              hasAdminSession={hasAdminSession}
               lang={lang}
               inverted={transparent}
               onGoLogin={onGoLogin}
               onGoAccount={onGoAccount}
               onGoWishlist={onGoWishlist}
+              onGoAdmin={onGoAdmin}
               onLogout={onLogout}
             />
           </div>
@@ -138,7 +144,7 @@ export default function MainNavbar({
                 : 'text-[#264B82] hover:text-[#1E293B]'
             }`}
           >
-            <Menu className="h-5 w-5 stroke-[1.75]" />
+            <Menu className="h-[22px] w-[22px] stroke-[2.25] sm:h-6 sm:w-6" />
           </button>
         </div>
       </div>

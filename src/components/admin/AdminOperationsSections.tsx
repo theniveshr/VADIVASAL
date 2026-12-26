@@ -901,11 +901,18 @@ export function AdminSettingsSection({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div><label className="block font-semibold">Store Name</label><input value={draft.storeName} onChange={(e) => setDraft({ ...draft, storeName: e.target.value })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
               <div><label className="block font-semibold">Logo Text</label><input value={draft.logoText} onChange={(e) => setDraft({ ...draft, logoText: e.target.value })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
-              <div><label className="block font-semibold">Support Email</label><input value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
+              <div><label className="block font-semibold">Support Email</label><input value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder="support@vadivasal.store" className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
               <div><label className="block font-semibold">WhatsApp Number</label><input value={draft.whatsappNumber} onChange={(e) => setDraft({ ...draft, whatsappNumber: e.target.value })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
               <div className="sm:col-span-2"><label className="block font-semibold">Showroom Address</label><input value={draft.address} onChange={(e) => setDraft({ ...draft, address: e.target.value })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
               <div><label className="block font-semibold">Opening Hours</label><input value={draft.openingHours} onChange={(e) => setDraft({ ...draft, openingHours: e.target.value })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
-              <div><label className="block font-semibold">Instagram Handle</label><input value={draft.instagramHandle} onChange={(e) => setDraft({ ...draft, instagramHandle: e.target.value })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
+              <div><label className="block font-semibold">Support Working Days</label><input value={draft.workingDaysNote || ''} onChange={(e) => setDraft({ ...draft, workingDaysNote: e.target.value })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
+              <div><label className="block font-semibold">Instagram Handle</label><input value={draft.instagramHandle} onChange={(e) => setDraft({ ...draft, instagramHandle: e.target.value, socialLinks: { instagramHandle: e.target.value, instagramUrl: draft.socialLinks?.instagramUrl ?? draft.instagramUrl, instagramEnabled: draft.socialLinks?.instagramEnabled ?? true, whatsappEnabled: draft.socialLinks?.whatsappEnabled ?? true, facebookUrl: draft.socialLinks?.facebookUrl, youtubeUrl: draft.socialLinks?.youtubeUrl } })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
+              <div><label className="block font-semibold">Official Instagram Profile URL</label><input value={draft.instagramUrl} onChange={(e) => setDraft({ ...draft, instagramUrl: e.target.value, socialLinks: { instagramHandle: draft.socialLinks?.instagramHandle ?? draft.instagramHandle, instagramUrl: e.target.value, instagramEnabled: draft.socialLinks?.instagramEnabled ?? true, whatsappEnabled: draft.socialLinks?.whatsappEnabled ?? true, facebookUrl: draft.socialLinks?.facebookUrl, youtubeUrl: draft.socialLinks?.youtubeUrl } })} placeholder="https://instagram.com/..." className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
+              <div className="sm:col-span-2"><label className="block font-semibold">Contact Us Introduction Text</label><textarea rows={2} value={draft.contactIntro || ''} onChange={(e) => setDraft({ ...draft, contactIntro: e.target.value })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
+              <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
+                <label className="flex items-center gap-1.5 font-semibold"><input type="checkbox" checked={draft.whatsappEnabled ?? true} onChange={(e) => setDraft({ ...draft, whatsappEnabled: e.target.checked })} /> Enable WhatsApp Contact Button</label>
+                <label className="flex items-center gap-1.5 font-semibold"><input type="checkbox" checked={draft.socialLinks?.instagramEnabled ?? true} onChange={(e) => setDraft({ ...draft, socialLinks: { instagramHandle: draft.socialLinks?.instagramHandle ?? draft.instagramHandle, instagramUrl: draft.socialLinks?.instagramUrl ?? draft.instagramUrl, instagramEnabled: e.target.checked, whatsappEnabled: draft.socialLinks?.whatsappEnabled ?? true, facebookUrl: draft.socialLinks?.facebookUrl, youtubeUrl: draft.socialLinks?.youtubeUrl } })} /> Show Instagram in Footer</label>
+              </div>
             </div>
           )}
 
@@ -915,21 +922,32 @@ export function AdminSettingsSection({
               <div><label className="block font-semibold">Standard Shipping Charge (₹)</label><input type="number" value={draft.standardShippingCharge} onChange={(e) => setDraft({ ...draft, standardShippingCharge: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
               <div><label className="block font-semibold">Local Delivery Charge (₹)</label><input type="number" value={draft.localDeliveryCharge} onChange={(e) => setDraft({ ...draft, localDeliveryCharge: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
               <div><label className="block font-semibold">GST / Tax Rate (%)</label><input type="number" min={0} max={28} value={draft.taxPercent} onChange={(e) => setDraft({ ...draft, taxPercent: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
+              <div><label className="block font-semibold">Estimated Standard Delivery</label><input value={draft.estimatedDeliveryStandard} onChange={(e) => setDraft({ ...draft, estimatedDeliveryStandard: e.target.value })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
+              <div><label className="block font-semibold">Estimated Local Delivery</label><input value={draft.estimatedDeliveryLocal} onChange={(e) => setDraft({ ...draft, estimatedDeliveryLocal: e.target.value })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
               <div><label className="block font-semibold">Low Stock Alert Threshold (Units)</label><input type="number" min={1} max={100} value={draft.lowStockThreshold ?? 5} onChange={(e) => setDraft({ ...draft, lowStockThreshold: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
-              <div className="flex items-center gap-4 pt-5">
+              <div className="flex flex-wrap items-center gap-4 pt-5">
                 <label className="flex items-center gap-1.5 font-semibold"><input type="checkbox" checked={draft.codEnabled} onChange={(e) => setDraft({ ...draft, codEnabled: e.target.checked })} /> COD Enabled</label>
                 <label className="flex items-center gap-1.5 font-semibold"><input type="checkbox" checked={draft.pickupEnabled} onChange={(e) => setDraft({ ...draft, pickupEnabled: e.target.checked })} /> Store Pickup Enabled</label>
+                <label className="flex items-center gap-1.5 font-semibold"><input type="checkbox" checked={Boolean(draft.shippingConfig?.expressAvailable)} onChange={(e) => setDraft({ ...draft, shippingConfig: { availableLocations: draft.shippingConfig?.availableLocations || '', orderProcessingTime: draft.shippingConfig?.orderProcessingTime || '', expressAvailable: e.target.checked, expressCharge: draft.shippingConfig?.expressCharge ?? 149, estimatedDeliveryExpress: draft.shippingConfig?.estimatedDeliveryExpress || '', restrictions: draft.shippingConfig?.restrictions || '', addressChangePolicy: draft.shippingConfig?.addressChangePolicy || '', delayedShipmentInfo: draft.shippingConfig?.delayedShipmentInfo || '' } })} /> Express Enabled</label>
               </div>
               <div className="sm:col-span-2"><label className="block font-semibold">Serviceable PIN Codes (comma-separated)</label><input value={draft.serviceablePincodes.join(', ')} onChange={(e) => setDraft({ ...draft, serviceablePincodes: e.target.value.split(',').map((p) => p.trim()).filter(Boolean) })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
+              <div className="sm:col-span-2"><label className="block font-semibold">Available Delivery Locations</label><textarea rows={2} value={draft.shippingConfig?.availableLocations || ''} onChange={(e) => setDraft({ ...draft, shippingConfig: { ...(draft.shippingConfig!), availableLocations: e.target.value } })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
+              <div className="sm:col-span-2"><label className="block font-semibold">Order Processing Time</label><input value={draft.shippingConfig?.orderProcessingTime || ''} onChange={(e) => setDraft({ ...draft, shippingConfig: { ...(draft.shippingConfig!), orderProcessingTime: e.target.value } })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
+              <div className="sm:col-span-2"><label className="block font-semibold">Delayed / Address Change Policy</label><textarea rows={2} value={draft.shippingConfig?.delayedShipmentInfo || ''} onChange={(e) => setDraft({ ...draft, shippingConfig: { ...(draft.shippingConfig!), delayedShipmentInfo: e.target.value } })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
             </div>
           )}
 
           {section === 'policies' && (
             <div className="space-y-4">
-              <div><label className="block font-semibold">Return Policy</label><textarea rows={3} value={draft.returnPolicyText} onChange={(e) => setDraft({ ...draft, returnPolicyText: e.target.value })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
-              <div><label className="block font-semibold">Shipping Policy</label><textarea rows={3} value={draft.shippingPolicyText} onChange={(e) => setDraft({ ...draft, shippingPolicyText: e.target.value })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
-              <div><label className="block font-semibold">Privacy Policy</label><textarea rows={3} value={draft.privacyPolicyText} onChange={(e) => setDraft({ ...draft, privacyPolicyText: e.target.value })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
-              <div><label className="block font-semibold">Terms &amp; Conditions</label><textarea rows={3} value={draft.termsText} onChange={(e) => setDraft({ ...draft, termsText: e.target.value })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div><label className="block font-semibold">Return Window (Days)</label><input type="number" min={0} max={60} value={draft.returnPolicyDays} onChange={(e) => setDraft({ ...draft, returnPolicyDays: Number(e.target.value) })} className="mt-1 h-10 w-full rounded-lg border border-[#E5E7EB] px-3" /></div>
+              </div>
+              <div><label className="block font-semibold">Return Policy Summary</label><textarea rows={2} value={draft.returnPolicyText} onChange={(e) => setDraft({ ...draft, returnPolicyText: e.target.value })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
+              <div><label className="block font-semibold">Eligible Products Note</label><textarea rows={2} value={draft.returnsConfig?.eligibleProductsNote || ''} onChange={(e) => setDraft({ ...draft, returnsConfig: { ...(draft.returnsConfig!), eligibleProductsNote: e.target.value } })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
+              <div><label className="block font-semibold">Non-Returnable Products Note</label><textarea rows={2} value={draft.returnsConfig?.nonReturnableProductsNote || ''} onChange={(e) => setDraft({ ...draft, returnsConfig: { ...(draft.returnsConfig!), nonReturnableProductsNote: e.target.value } })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
+              <div><label className="block font-semibold">Shipping Policy Summary</label><textarea rows={2} value={draft.shippingPolicyText} onChange={(e) => setDraft({ ...draft, shippingPolicyText: e.target.value })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
+              <div><label className="block font-semibold">Privacy Policy Summary</label><textarea rows={2} value={draft.privacyPolicyText} onChange={(e) => setDraft({ ...draft, privacyPolicyText: e.target.value })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
+              <div><label className="block font-semibold">Terms &amp; Conditions Summary</label><textarea rows={2} value={draft.termsText} onChange={(e) => setDraft({ ...draft, termsText: e.target.value })} className="mt-1 w-full rounded-lg border border-[#E5E7EB] p-3" /></div>
             </div>
           )}
 
@@ -1171,21 +1189,49 @@ export function AdminNotificationsSection({
 export function AdminSupportSection({
   tickets,
   newsletter,
+  returnsList = [],
   onRefresh,
   onToast,
 }: {
   tickets: SupportTicketRecord[];
   newsletter: NewsletterRecord[];
+  returnsList?: ReturnRequestRecord[];
   onRefresh: () => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }) {
-  const updateTicketStatus = async (id: string, status: SupportTicketRecord['status']) => {
+  const [subTab, setSubTab] = useState<'enquiries' | 'returns'>('enquiries');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [returnNotes, setReturnNotes] = useState<Record<string, string>>({});
+
+  const updateTicket = async (id: string, body: { status?: SupportTicketRecord['status']; adminReply?: string }) => {
     try {
-      await apiFetch(`/api/admin/support/${id}`, { method: 'PATCH', scope: 'admin', body: JSON.stringify({ status }) });
-      onToast(`Ticket marked as ${status}.`, 'success');
+      await apiFetch(`/api/admin/support/${id}`, { method: 'PATCH', scope: 'admin', body: JSON.stringify(body) });
+      onToast(body.adminReply !== undefined ? 'Reply saved and enquiry updated.' : `Ticket marked as ${body.status}.`, 'success');
       onRefresh();
     } catch (err) {
       onToast(err instanceof Error ? err.message : 'Unable to update ticket.', 'error');
+    }
+  };
+
+  const updateReturn = async (
+    id: string,
+    body: {
+      approvalStatus?: 'Pending' | 'Approved' | 'Rejected';
+      pickupStatus?: ReturnRequestRecord['pickupStatus'];
+      refundStatus?: ReturnRequestRecord['refundStatus'];
+      adminNote?: string;
+    }
+  ) => {
+    try {
+      await apiFetch(`/api/admin/returns/${id}`, {
+        method: 'PATCH',
+        scope: 'admin',
+        body: JSON.stringify(body),
+      });
+      onToast('Return request updated.', 'success');
+      onRefresh();
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Unable to update return request.', 'error');
     }
   };
 
@@ -1193,8 +1239,8 @@ export function AdminSupportSection({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-[#172B4D]">Customer Support &amp; Enquiries</h1>
-          <p className="text-xs text-[#64748B]">Respond to order issues, customer tickets, and view newsletter subscribers.</p>
+          <h1 className="text-xl font-bold text-[#172B4D]">Customer Support, Enquiries &amp; Returns</h1>
+          <p className="text-xs text-[#64748B]">Respond to Contact Us enquiries, approve or reject returns, and manage newsletter subscribers.</p>
         </div>
         <button
           type="button"
@@ -1212,40 +1258,179 @@ export function AdminSupportSection({
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
-        {tickets.length === 0 ? (
-          <div className="p-12 text-center text-xs text-[#64748B]">No customer support tickets submitted yet.</div>
-        ) : (
-          <div className="divide-y divide-[#F1F5F9]">
-            {tickets.map((t) => (
-              <div key={t.id} className="flex flex-wrap items-start justify-between gap-4 p-5 text-xs">
-                <div className="max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-[#172B4D]">{t.subject}</span>
-                    {t.orderNumber && <span className="font-mono text-[11px] text-[#356AE6]">Order {t.orderNumber}</span>}
-                    <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${statusBadgeClass(t.status)}`}>
-                      {t.status}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-[#64748B]">{t.message}</p>
-                  <p className="mt-1.5 text-[11px] text-[#94A3B8]">
-                    {t.userName} ({t.userEmail}) · {new Date(t.createdAt).toLocaleString('en-IN')}
-                  </p>
-                </div>
-                <select
-                  value={t.status}
-                  onChange={(e) => void updateTicketStatus(t.id, e.target.value as SupportTicketRecord['status'])}
-                  className="h-9 rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs font-semibold"
-                >
-                  {['Open', 'In Review', 'Resolved'].map((st) => (
-                    <option key={st} value={st}>{st}</option>
-                  ))}
-                </select>
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-white p-1">
+        <button
+          type="button"
+          onClick={() => setSubTab('enquiries')}
+          className={`rounded-lg px-4 py-2 text-xs font-semibold ${subTab === 'enquiries' ? 'bg-[#172B4D] text-white' : 'text-[#64748B]'}`}
+        >
+          Enquiries &amp; Tickets ({tickets.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setSubTab('returns')}
+          className={`rounded-lg px-4 py-2 text-xs font-semibold ${subTab === 'returns' ? 'bg-[#172B4D] text-white' : 'text-[#64748B]'}`}
+        >
+          Return Requests ({returnsList.length})
+        </button>
       </div>
+
+      {subTab === 'enquiries' ? (
+        <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
+          {tickets.length === 0 ? (
+            <div className="p-12 text-center text-xs text-[#64748B]">No customer enquiries submitted yet.</div>
+          ) : (
+            <div className="divide-y divide-[#F1F5F9]">
+              {tickets.map((t) => (
+                <div key={t.id} className="space-y-3 p-5 text-xs">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-[#172B4D]">{t.subject}</span>
+                        {t.orderNumber && <span className="font-mono text-[11px] text-[#356AE6]">Order {t.orderNumber}</span>}
+                        <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${statusBadgeClass(t.status)}`}>
+                          {t.status}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-[#475569]">{t.message}</p>
+                      <p className="mt-1.5 text-[11px] text-[#94A3B8]">
+                        {t.userName} ({t.userEmail}{t.phone ? ` · ${t.phone}` : ''}) · {new Date(t.createdAt).toLocaleString('en-IN')}
+                      </p>
+                      {t.adminReply && (
+                        <div className="mt-2 rounded-lg bg-[#F7F8FA] p-2.5 text-[#172B4D]">
+                          <strong>Admin Response:</strong> {t.adminReply}
+                        </div>
+                      )}
+                    </div>
+                    <select
+                      value={t.status}
+                      onChange={(e) => void updateTicket(t.id, { status: e.target.value as SupportTicketRecord['status'] })}
+                      className="h-9 rounded-lg border border-[#E5E7EB] bg-white px-3 text-xs font-semibold"
+                    >
+                      {['Open', 'In Review', 'Resolved'].map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <input
+                      value={replyDrafts[t.id] ?? t.adminReply ?? ''}
+                      onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [t.id]: e.target.value }))}
+                      placeholder="Write staff response note..."
+                      className="h-9 flex-1 rounded-lg border border-[#E5E7EB] px-3 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void updateTicket(t.id, {
+                          adminReply: (replyDrafts[t.id] ?? t.adminReply ?? '').trim(),
+                          status: t.status === 'Open' ? 'In Review' : t.status,
+                        })
+                      }
+                      className="h-9 rounded-lg bg-[#172B4D] px-4 text-xs font-semibold text-white hover:bg-[#356AE6]"
+                    >
+                      Save Reply
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-[#E5E7EB] bg-white">
+          {returnsList.length === 0 ? (
+            <div className="p-12 text-center text-xs text-[#64748B]">No return requests submitted yet.</div>
+          ) : (
+            <div className="divide-y divide-[#F1F5F9]">
+              {returnsList.map((r) => (
+                <div key={r.id} className="space-y-3 p-5 text-xs">
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono font-bold text-[#172B4D]">{r.orderNumber}</span>
+                        <span className="rounded bg-[#F1F5F9] px-2 py-0.5 font-semibold uppercase text-[#172B4D]">
+                          {r.requestType}
+                        </span>
+                        <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${statusBadgeClass(r.approvalStatus || 'Pending')}`}>
+                          Approval: {r.approvalStatus || 'Pending'}
+                        </span>
+                      </div>
+                      <p className="mt-1 font-semibold text-[#172B4D]">
+                        {r.productName ? `${r.productName} (Qty ${r.quantity || 1}) · ` : ''}
+                        Reason: {r.reason}
+                      </p>
+                      {r.details && <p className="mt-1 text-[#64748B]">{r.details}</p>}
+                      <p className="mt-1 text-[11px] text-[#94A3B8]">
+                        {r.customerName || 'Customer'} {r.customerEmail ? `(${r.customerEmail})` : ''} {r.customerPhone || ''} · Refund Est: {formatINR(r.refundAmount)}
+                      </p>
+                      {r.images && r.images.length > 0 && (
+                        <div className="mt-2 flex gap-2">
+                          {r.images.map((src, i) => (
+                            <img key={i} src={src} alt={`Return evidence ${i + 1}`} className="h-14 w-14 rounded border border-[#E5E7EB] object-cover" />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void updateReturn(r.id, { approvalStatus: 'Approved', pickupStatus: 'Scheduled' })}
+                        className="rounded-lg bg-[#16A36A] px-3 py-1.5 font-semibold text-white hover:opacity-90"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void updateReturn(r.id, { approvalStatus: 'Rejected' })}
+                        className="rounded-lg bg-[#DC4545] px-3 py-1.5 font-semibold text-white hover:opacity-90"
+                      >
+                        Reject
+                      </button>
+                      <select
+                        value={r.pickupStatus}
+                        onChange={(e) => void updateReturn(r.id, { pickupStatus: e.target.value as ReturnRequestRecord['pickupStatus'] })}
+                        className="h-8 rounded-lg border border-[#E5E7EB] bg-white px-2 font-semibold"
+                      >
+                        {['Requested', 'Scheduled', 'Picked Up', 'Completed'].map((st) => (
+                          <option key={st} value={st}>Pickup: {st}</option>
+                        ))}
+                      </select>
+                      <select
+                        value={r.refundStatus}
+                        onChange={(e) => void updateReturn(r.id, { refundStatus: e.target.value as ReturnRequestRecord['refundStatus'] })}
+                        className="h-8 rounded-lg border border-[#E5E7EB] bg-white px-2 font-semibold"
+                      >
+                        {['Pending', 'Initiated', 'Refunded', 'Not Applicable'].map((st) => (
+                          <option key={st} value={st}>Refund: {st}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={returnNotes[r.id] ?? r.adminNote ?? ''}
+                      onChange={(e) => setReturnNotes((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                      placeholder="Staff return note (visible to customer)..."
+                      className="h-8 flex-1 rounded-lg border border-[#E5E7EB] px-3"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void updateReturn(r.id, { adminNote: (returnNotes[r.id] ?? r.adminNote ?? '').trim() })}
+                      className="h-8 rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] px-3 font-semibold text-[#172B4D]"
+                    >
+                      Save Note
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

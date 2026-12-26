@@ -114,8 +114,8 @@ export default function CinematicHero({
         />
       )}
 
-      {/* Left-Aligned Navy & Brush-Script OPENING Sale Lockup */}
-      <div className="relative z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-end px-4 pb-16 pt-20 sm:px-6 md:justify-center md:px-12 md:pb-20 md:pt-6 lg:px-16">
+      {/* Left-Aligned Red & Brush-Script OPENING Sale Lockup */}
+      <div className="relative z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-center px-4 pb-12 pt-14 sm:px-6 md:px-12 md:pb-20 md:pt-6 lg:px-16">
         <motion.button
           type="button"
           onClick={onShopOpeningOffers}
@@ -123,25 +123,25 @@ export default function CinematicHero({
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55 }}
-          className="group w-fit cursor-pointer text-left transition-opacity duration-200 hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#264B82]"
+          className="group w-fit cursor-pointer text-left transition-opacity duration-200 hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#ea0303]"
         >
           <span
-            className="block uppercase text-[#264B82]"
+            className="block uppercase text-[#ea0303]"
             style={{
               fontFamily: "'Montserrat', sans-serif",
               fontWeight: 800,
-              fontSize: 'clamp(2.25rem, 7vw, 6.25rem)',
+              fontSize: 'clamp(3rem, 8.5vw, 7.5rem)',
               lineHeight: 0.92,
-              letterSpacing: '-0.02em',
+              letterSpacing: '-0.025em',
             }}
           >
             OPENING
           </span>
           <span
-            className="block text-[#264B82]"
+            className="block text-[#ea0303]"
             style={{
               fontFamily: "'Kaushan Script', 'Caveat Brush', cursive",
-              fontSize: 'clamp(3.15rem, 9.6vw, 8.75rem)',
+              fontSize: 'clamp(4.15rem, 11.5vw, 10.5rem)',
               lineHeight: 0.95,
               marginTop: '-0.22em',
               paddingLeft: '0.06em',

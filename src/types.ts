@@ -290,6 +290,115 @@ export interface InventoryTransaction {
   createdAt: string;
 }
 
+export type FaqCategory =
+  | 'Orders & Purchases'
+  | 'Payments'
+  | 'Shipping & Delivery'
+  | 'Returns & Refunds'
+  | 'Products & Sizing'
+  | 'Account & Security'
+  | 'Contact & Support'
+  | 'Orders'
+  | 'Shipping'
+  | 'Returns'
+  | 'Refunds'
+  | 'Account'
+  | 'Products'
+  | 'Offers';
+
+export interface FaqItem {
+  id: string;
+  category: FaqCategory;
+  question: string;
+  answer: string;
+  displayOrder: number;
+  published: boolean;
+}
+
+export interface CmsPageSection {
+  heading: string;
+  body: string;
+}
+
+export type CmsPageKey =
+  | 'contact'
+  | 'shipping'
+  | 'returns'
+  | 'track-order'
+  | 'faqs'
+  | 'about'
+  | 'privacy-policy'
+  | 'terms-and-conditions'
+  | 'refund-policy';
+
+export interface CmsPageConfig {
+  title: string;
+  subtitle?: string;
+  sections: CmsPageSection[];
+  seoTitle?: string;
+  seoDescription?: string;
+  status: 'published' | 'draft';
+  draftTitle?: string;
+  draftSubtitle?: string;
+  draftSections?: CmsPageSection[];
+  lastUpdated: string;
+}
+
+export type FooterLinkKey =
+  | 'contact'
+  | 'shipping'
+  | 'returns'
+  | 'track-order'
+  | 'faqs'
+  | 'about'
+  | 'instagram'
+  | 'admin'
+  | 'privacy-policy'
+  | 'terms-and-conditions'
+  | 'refund-policy';
+
+export interface ShippingDetailsConfig {
+  availableLocations: string;
+  orderProcessingTime: string;
+  expressAvailable: boolean;
+  expressCharge: number;
+  estimatedDeliveryExpress: string;
+  restrictions: string;
+  addressChangePolicy: string;
+  delayedShipmentInfo: string;
+}
+
+export interface ReturnsDetailsConfig {
+  eligibleProductsNote: string;
+  nonReturnableProductsNote: string;
+  conditionsNote: string;
+  howToInitiateNote: string;
+  pickupProcessNote: string;
+  inspectionNote: string;
+  refundExchangeProcedure: string;
+  damagedItemsNote: string;
+  returnShippingChargeNote: string;
+}
+
+export interface AboutDetailsConfig {
+  intro: string;
+  beginning: string;
+  vision: string;
+  mission: string;
+  values: Array<{ title: string; description: string }>;
+  collectionsSummary: string;
+  commitment: string;
+}
+
+export interface SocialLinksConfig {
+  instagramHandle: string;
+  instagramUrl: string;
+  instagramEnabled: boolean;
+  whatsappEnabled: boolean;
+  facebookUrl?: string;
+  youtubeUrl?: string;
+}
+
 export interface StoreSettings {
   storeName: string;
   storeNameTa: string;
@@ -298,6 +407,7 @@ export interface StoreSettings {
   logoText: string;
   phones: string[];
   whatsappNumber: string;
+  whatsappEnabled?: boolean;
   email: string;
   address: string;
   town: string;
@@ -305,6 +415,8 @@ export interface StoreSettings {
   instagramHandle: string;
   instagramUrl: string;
   openingHours: string;
+  workingDaysNote?: string;
+  contactIntro?: string;
   announcementBar: string;
   announcementBarTa: string;
   announcementActive: boolean;
@@ -334,6 +446,13 @@ export interface StoreSettings {
   notifyNewOrderEmail?: boolean;
   notifyLowStockAlert?: boolean;
   notifySmsEnabled?: boolean;
+  shippingConfig?: ShippingDetailsConfig;
+  returnsConfig?: ReturnsDetailsConfig;
+  aboutDetails?: AboutDetailsConfig;
+  socialLinks?: SocialLinksConfig;
+  faqs?: FaqItem[];
+  cmsPages?: Record<CmsPageKey, CmsPageConfig>;
+  footerLinksEnabled?: Record<FooterLinkKey, boolean>;
 }
 
 export interface AuditLogRecord {
@@ -363,10 +482,19 @@ export interface NewsletterRecord {
 export interface ReturnRequestRecord {
   id: string;
   userId: string;
+  customerName?: string;
+  customerEmail?: string;
+  customerPhone?: string;
   orderNumber: string;
+  productId?: string;
+  productName?: string;
+  quantity?: number;
   requestType: 'return' | 'exchange';
   reason: string;
   details?: string;
+  images?: string[];
+  approvalStatus?: 'Pending' | 'Approved' | 'Rejected';
+  adminNote?: string;
   pickupStatus: 'Requested' | 'Scheduled' | 'Picked Up' | 'Completed';
   refundAmount: number;
   refundStatus: 'Pending' | 'Initiated' | 'Refunded' | 'Not Applicable';
@@ -379,10 +507,14 @@ export interface SupportTicketRecord {
   userId: string;
   userName: string;
   userEmail: string;
+  phone?: string;
   orderNumber?: string;
   subject: string;
   message: string;
   status: 'Open' | 'In Review' | 'Resolved';
+  adminReply?: string;
+  repliedBy?: string;
+  repliedAt?: string;
   createdAt: string;
   updatedAt: string;
 }

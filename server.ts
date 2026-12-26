@@ -366,7 +366,7 @@ async function startServer() {
   app.use(cookieParser());
   app.use(
     express.json({
-      limit: '2mb',
+      limit: '4mb',
       verify: (req: AuthedRequest, _res, buf) => {
         req.rawBody = buf.toString('utf8');
       },
@@ -379,13 +379,38 @@ async function startServer() {
     res.json({ ok: true, razorpayMode: rzp.mode, ...getDbInfo() });
   });
 
-  // Public Store Data
+  // Public Store Data (sanitizes unpublished CMS drafts & unpublished FAQs)
   app.get('/api/store/public', (_req, res) => {
     const db = getDb();
     const rzp = getRazorpayConfig();
     const now = Date.now();
+    const rawSettings = db.storeSettings;
+    const sanitizedCms = rawSettings.cmsPages
+      ? Object.fromEntries(
+          Object.entries(rawSettings.cmsPages).map(([key, cfg]) => [
+            key,
+            {
+              title: cfg.title,
+              subtitle: cfg.subtitle,
+              sections: cfg.sections,
+              seoTitle: cfg.seoTitle,
+              seoDescription: cfg.seoDescription,
+              status: cfg.status,
+              lastUpdated: cfg.lastUpdated,
+            },
+          ])
+        )
+      : undefined;
+    const publicFaqs = (rawSettings.faqs || [])
+      .filter((f) => f.published)
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+
     res.json({
-      settings: db.storeSettings,
+      settings: {
+        ...rawSettings,
+        cmsPages: sanitizedCms,
+        faqs: publicFaqs,
+      },
       categories: db.categories.filter((c) => c.active).sort((a, b) => a.displayOrder - b.displayOrder),
       coupons: db.coupons.filter(
         (c) =>
@@ -438,6 +463,266 @@ async function startServer() {
       saveDb();
     }
     res.json({ ok: true, message: 'Thank you for subscribing to store updates.' });
+  });
+
+  // Public Contact Us Enquiry Submission (saves directly to Support & Enquiries in Admin Console)
+  app.post('/api/contact/enquiries', rateLimit(25, 60_000), (req, res) => {
+    const parsed = z
+      .object({
+        name: z.string().trim().min(2, 'Please enter your full name.').max(100),
+        email: z.string().trim().email('Please enter a valid email address.'),
+        phone: z.string().trim().min(10, 'Please enter a valid 10-digit mobile number.').max(18),
+        orderNumber: z.string().trim().max(40).optional(),
+        subject: z.string().trim().min(3, 'Please enter a subject.').max(120),
+        message: z.string().trim().min(10, 'Please enter a detailed message (at least 10 characters).').max(2000),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Please complete all required fields.' });
+    }
+    const mobileNorm = normalizeIndianMobile(parsed.data.phone, '+91');
+    if (!mobileNorm.valid) {
+      return res.status(400).json({ error: 'Please enter a valid 10-digit Indian mobile number.' });
+    }
+    const { token } = extractTokenFromRequest(req, 'customer');
+    const session = verifySession(token);
+    const db = getDb();
+    const now = new Date().toISOString();
+    const ticket: SupportTicketRecord = {
+      id: generateId('tkt'),
+      userId: session?.userId || 'guest',
+      userName: parsed.data.name,
+      userEmail: parsed.data.email.toLowerCase(),
+      phone: mobileNorm.formatted,
+      orderNumber: parsed.data.orderNumber?.trim() || undefined,
+      subject: parsed.data.subject,
+      message: parsed.data.message,
+      status: 'Open',
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.supportTickets.unshift(ticket);
+    saveDb();
+    res.status(201).json({
+      ticket,
+      message: 'Your enquiry has been received by our Kalayarkoil support team.',
+    });
+  });
+
+  // Public Order Tracking (verifies Order ID + registered email or phone; returns only real order/shipment fields)
+  app.post('/api/orders/track', rateLimit(30, 60_000), (req, res) => {
+    const parsed = z
+      .object({
+        orderNumber: z.string().trim().min(3, 'Please enter your Order ID.'),
+        contact: z.string().trim().min(4, 'Please enter your registered email or mobile number.'),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Order ID and contact are required.' });
+    }
+
+    const db = getDb();
+    const orderKey = parsed.data.orderNumber.trim().toUpperCase();
+    const contactRaw = parsed.data.contact.trim();
+    const contactLower = contactRaw.toLowerCase();
+    const contactDigits = contactRaw.replace(/\D/g, '').slice(-10);
+
+    const order = db.orders.find((o) => {
+      if (o.orderNumber.toUpperCase() !== orderKey) return false;
+      const emailMatch = o.customerEmail.toLowerCase() === contactLower || (o.shippingAddress?.email || '').toLowerCase() === contactLower;
+      const mobileDigits = (o.customerMobile || '').replace(/\D/g, '').slice(-10);
+      const addrDigits = (o.shippingAddress?.mobile || '').replace(/\D/g, '').slice(-10);
+      const phoneMatch = contactDigits.length === 10 && (mobileDigits === contactDigits || addrDigits === contactDigits);
+      return emailMatch || phoneMatch;
+    });
+
+    if (!order) {
+      return res.status(404).json({
+        error: 'No matching order found. Please verify both your Order ID and registered email or 10-digit mobile number.',
+      });
+    }
+
+    const linkedReturn = (db.returns || []).find((r) => r.orderNumber === order.orderNumber);
+
+    res.json({
+      tracking: {
+        orderNumber: order.orderNumber,
+        createdAt: order.createdAt,
+        updatedAt: order.updatedAt,
+        orderStatus: order.orderStatus,
+        paymentStatus: order.paymentStatus,
+        paymentMethod: order.paymentMethod,
+        deliveryMethod: order.deliveryMethod,
+        courierName: order.courierName || null,
+        trackingNumber: order.trackingNumber || null,
+        trackingUrl: null,
+        estimatedDelivery: order.estimatedDelivery || null,
+        subtotal: order.subtotal,
+        discountAmount: order.discountAmount,
+        shippingCharge: order.shippingCharge,
+        totalAmount: order.totalAmount,
+        items: order.items.map((it) => ({
+          name: it.name,
+          brand: it.brand,
+          image: it.image,
+          size: it.size,
+          color: it.color,
+          quantity: it.quantity,
+          lineTotal: it.lineTotal,
+        })),
+        shippingSummary: {
+          fullName: order.shippingAddress.fullName,
+          area: order.shippingAddress.area,
+          city: order.shippingAddress.city,
+          district: order.shippingAddress.district,
+          state: order.shippingAddress.state,
+          pincode: order.shippingAddress.pincode,
+        },
+        statusHistory: order.statusHistory,
+        returnRequest: linkedReturn || null,
+      },
+    });
+  });
+
+  // Public Verified Return Request & Status Lookup (/returns page)
+  app.post('/api/returns/lookup', rateLimit(30, 60_000), (req, res) => {
+    const parsed = z
+      .object({
+        orderNumber: z.string().trim().min(3, 'Enter your Order ID.'),
+        contact: z.string().trim().min(4, 'Enter registered email or mobile.'),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Order ID and contact are required.' });
+    }
+    const db = getDb();
+    const orderKey = parsed.data.orderNumber.trim().toUpperCase();
+    const contactLower = parsed.data.contact.trim().toLowerCase();
+    const contactDigits = parsed.data.contact.replace(/\D/g, '').slice(-10);
+
+    const order = db.orders.find((o) => {
+      if (o.orderNumber.toUpperCase() !== orderKey) return false;
+      const emailMatch = o.customerEmail.toLowerCase() === contactLower;
+      const mobileDigits = (o.customerMobile || '').replace(/\D/g, '').slice(-10);
+      const addrDigits = (o.shippingAddress?.mobile || '').replace(/\D/g, '').slice(-10);
+      return emailMatch || (contactDigits.length === 10 && (mobileDigits === contactDigits || addrDigits === contactDigits));
+    });
+
+    if (!order) {
+      return res.status(404).json({ error: 'Order not found or registered email/phone did not match.' });
+    }
+    const existingReturns = (db.returns || []).filter((r) => r.orderNumber === order.orderNumber);
+    res.json({
+      order: {
+        orderNumber: order.orderNumber,
+        orderStatus: order.orderStatus,
+        createdAt: order.createdAt,
+        updatedAt: order.updatedAt,
+        totalAmount: order.totalAmount,
+        couponCode: order.couponCode,
+        items: order.items,
+      },
+      returns: existingReturns,
+    });
+  });
+
+  app.post('/api/returns/request', rateLimit(20, 60_000), (req, res) => {
+    const parsed = z
+      .object({
+        orderNumber: z.string().trim().min(3, 'Please enter your Order ID.'),
+        contact: z.string().trim().min(4, 'Please enter your registered email or mobile number.'),
+        productId: z.string().trim().optional(),
+        productName: z.string().trim().max(150).optional(),
+        quantity: z.number().int().min(1).max(20).optional(),
+        requestType: z.enum(['return', 'exchange']).optional(),
+        reason: z.string().trim().min(2, 'Please select a reason for return.').max(200),
+        details: z.string().trim().max(1000).optional(),
+        images: z.array(z.string().max(1_500_000)).max(3).optional(),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Please complete the return form.' });
+    }
+
+    const db = getDb();
+    const orderKey = parsed.data.orderNumber.trim().toUpperCase();
+    const contactLower = parsed.data.contact.trim().toLowerCase();
+    const contactDigits = parsed.data.contact.replace(/\D/g, '').slice(-10);
+
+    const { token } = extractTokenFromRequest(req, 'customer');
+    const session = verifySession(token);
+
+    const order = db.orders.find((o) => {
+      if (o.orderNumber.toUpperCase() !== orderKey) return false;
+      if (session?.userId && o.userId === session.userId) return true;
+      const emailMatch = o.customerEmail.toLowerCase() === contactLower || (o.shippingAddress?.email || '').toLowerCase() === contactLower;
+      const mobileDigits = (o.customerMobile || '').replace(/\D/g, '').slice(-10);
+      const addrDigits = (o.shippingAddress?.mobile || '').replace(/\D/g, '').slice(-10);
+      return emailMatch || (contactDigits.length === 10 && (mobileDigits === contactDigits || addrDigits === contactDigits));
+    });
+
+    if (!order) {
+      return res.status(404).json({ error: 'No matching order found for the given Order ID and registered email/phone.' });
+    }
+    if (order.orderStatus !== 'Delivered') {
+      return res.status(400).json({ error: `Returns can only be requested once the order is Delivered (current status: ${order.orderStatus}).` });
+    }
+
+    const windowDays = db.storeSettings.returnPolicyDays ?? 7;
+    if (windowDays > 0) {
+      const deliveredEntry = [...order.statusHistory].reverse().find((h) => h.status === 'Delivered');
+      const refTime = new Date(deliveredEntry?.timestamp || order.updatedAt).getTime();
+      const diffDays = (Date.now() - refTime) / (1000 * 60 * 60 * 24);
+      if (diffDays > windowDays) {
+        return res.status(400).json({ error: `This order is outside our configured ${windowDays}-day return window.` });
+      }
+    }
+
+    const safeImages = (parsed.data.images || []).filter((src) => src.startsWith('data:image/') || src.startsWith('/uploads/'));
+    const selectedItem =
+      (parsed.data.productId ? order.items.find((it) => it.productId === parsed.data.productId) : order.items[0]) ||
+      order.items[0];
+    const reqQty = parsed.data.quantity || 1;
+    const estRefund =
+      selectedItem && order.items.length > 1
+        ? Math.min(order.totalAmount, selectedItem.unitPrice * Math.min(selectedItem.quantity, reqQty))
+        : order.totalAmount;
+    const reqType = parsed.data.requestType || 'return';
+
+    const now = new Date().toISOString();
+    order.orderStatus = 'Return Requested';
+    order.updatedAt = now;
+    order.statusHistory.push({
+      status: 'Return Requested',
+      note: `Customer requested ${reqType}: ${parsed.data.reason}`,
+      updatedBy: order.customerEmail,
+      timestamp: now,
+    });
+
+    const record: ReturnRequestRecord = {
+      id: generateId('ret'),
+      userId: order.userId,
+      customerName: order.customerName,
+      customerEmail: order.customerEmail,
+      customerPhone: order.customerMobile,
+      orderNumber: order.orderNumber,
+      productId: selectedItem?.productId,
+      productName: parsed.data.productName || selectedItem?.name,
+      quantity: reqQty,
+      requestType: reqType,
+      reason: parsed.data.reason,
+      details: parsed.data.details,
+      images: safeImages.length > 0 ? safeImages : undefined,
+      approvalStatus: 'Pending',
+      pickupStatus: 'Requested',
+      refundAmount: reqType === 'return' ? estRefund : 0,
+      refundStatus: reqType === 'return' ? 'Pending' : 'Not Applicable',
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.returns.unshift(record);
+    saveDb();
+    res.status(201).json({ returnRequest: record, order });
   });
 
   // Products Catalog (filtering, search, sorting, pagination)
@@ -877,15 +1162,39 @@ async function startServer() {
     }
     const db = getDb();
     const email = parsed.data.email.toLowerCase().trim();
-    const user = db.users.find((u) => u.email.toLowerCase() === email);
-    if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
+    const envPass = process.env.ADMIN_INITIAL_PASSWORD?.trim();
+    const envEmail = (process.env.ADMIN_INITIAL_EMAIL?.trim() || 'admin@vadivasal.store').toLowerCase();
+
+    let user = db.users.find((u) => u.email.toLowerCase() === email);
+    let authenticatedViaEnvAdmin = false;
+
+    if (envPass && email === envEmail && parsed.data.password === envPass) {
+      authenticatedViaEnvAdmin = true;
+      if (!user) {
+        user = {
+          id: generateId('adm'),
+          name: 'Store Owner',
+          email: envEmail,
+          mobile: db.storeSettings.phones[0] || '',
+          passwordHash: hashPassword(envPass),
+          role: 'super_admin',
+          active: true,
+          createdAt: new Date().toISOString(),
+        };
+        db.users.push(user);
+      }
+    } else if (!user || !verifyPassword(parsed.data.password, user.passwordHash)) {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
+
     if (!user.active) {
       return res.status(403).json({ error: 'This account is currently disabled.' });
     }
-    user.lastLoginAt = new Date().toISOString();
-    saveDb();
+
+    const now = new Date().toISOString();
+    user.lastLoginAt = now;
+
+    const adminAccount = authenticatedViaEnvAdmin || isAdminRole(user.role);
     const token = signSession({
       userId: user.id,
       email: user.email,
@@ -894,11 +1203,46 @@ async function startServer() {
       tokenVersion: user.tokenVersion ?? 0,
     });
     setHttpOnlyCookie(res, AUTH_COOKIE_NAME, token);
-    res.json({ user: toSafeUser(user), token });
+
+    if (adminAccount) {
+      db.adminLoginHistory.unshift({
+        id: generateId('log'),
+        email: user.email,
+        role: user.role,
+        timestamp: now,
+      });
+      db.adminLoginHistory = db.adminLoginHistory.slice(0, 100);
+      saveDb();
+      const adminToken = signSession({
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+        scope: 'admin',
+        tokenVersion: user.tokenVersion ?? 0,
+      });
+      setHttpOnlyCookie(res, ADMIN_COOKIE_NAME, adminToken);
+      return res.json({
+        user: toSafeUser(user),
+        token,
+        adminToken,
+        isAdmin: true,
+        redirectTo: '/admin',
+      });
+    }
+
+    clearHttpOnlyCookie(res, ADMIN_COOKIE_NAME);
+    saveDb();
+    res.json({
+      user: toSafeUser(user),
+      token,
+      isAdmin: false,
+      redirectTo: '/',
+    });
   });
 
   app.post('/api/auth/logout', (_req, res) => {
     clearHttpOnlyCookie(res, AUTH_COOKIE_NAME);
+    clearHttpOnlyCookie(res, ADMIN_COOKIE_NAME);
     res.json({ ok: true });
   });
 
@@ -915,13 +1259,13 @@ async function startServer() {
   app.get('/api/auth/me', (req: AuthedRequest, res) => {
     const { token } = extractTokenFromRequest(req, 'customer');
     const payload = verifySession(token);
-    if (!payload) return res.json({ user: null });
+    if (!payload) return res.json({ user: null, isAdmin: false });
     const db = getDb();
     const user = db.users.find((u) => u.id === payload.userId && u.active);
     if (!user || (payload.tokenVersion ?? 0) !== (user.tokenVersion ?? 0)) {
-      return res.json({ user: null });
+      return res.json({ user: null, isAdmin: false });
     }
-    res.json({ user: toSafeUser(user) });
+    res.json({ user: toSafeUser(user), isAdmin: isAdminRole(user.role) });
   });
 
   app.put('/api/auth/profile', requireCustomer, (req: AuthedRequest, res) => {
@@ -1377,6 +1721,10 @@ async function startServer() {
     const userAddresses = db.addresses
       .filter((a) => a.userId === req.session!.userId)
       .sort((a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)));
+    if (userAddresses.length > 0 && !userAddresses.some((a) => a.isDefault)) {
+      userAddresses[0].isDefault = true;
+      saveDb();
+    }
     res.json({ addresses: userAddresses });
   });
 
@@ -2558,21 +2906,44 @@ async function startServer() {
 
   app.patch(
     '/api/admin/returns/:id',
-    requireAdmin(['super_admin', 'admin', 'order_manager', 'finance_manager']),
+    requireAdmin(['super_admin', 'admin', 'order_manager', 'support_executive', 'finance_manager']),
     (req: AuthedRequest, res) => {
       const parsed = z
         .object({
+          approvalStatus: z.enum(['Pending', 'Approved', 'Rejected']).optional(),
           pickupStatus: z.enum(['Requested', 'Scheduled', 'Picked Up', 'Completed']).optional(),
           refundStatus: z.enum(['Pending', 'Initiated', 'Refunded', 'Not Applicable']).optional(),
           refundAmount: z.number().min(0).optional(),
+          adminNote: z.string().trim().max(500).optional(),
         })
         .safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ error: 'Invalid return update.' });
       const db = getDb();
       const ret = db.returns.find((r) => r.id === req.params.id);
       if (!ret) return res.status(404).json({ error: 'Return request not found.' });
-      Object.assign(ret, parsed.data, { updatedAt: new Date().toISOString() });
-      recordAudit(req.session, 'UPDATE_RETURN', 'return', ret.id, `Updated return for ${ret.orderNumber} (${ret.pickupStatus} / ${ret.refundStatus})`);
+      const now = new Date().toISOString();
+      Object.assign(ret, parsed.data, { updatedAt: now });
+
+      const linkedOrder = db.orders.find((o) => o.orderNumber === ret.orderNumber);
+      if (linkedOrder) {
+        if (parsed.data.refundStatus === 'Refunded') {
+          linkedOrder.orderStatus = 'Refunded';
+          linkedOrder.paymentStatus = 'refunded';
+        } else if (parsed.data.pickupStatus === 'Completed') {
+          linkedOrder.orderStatus = 'Returned';
+        } else if (parsed.data.approvalStatus === 'Rejected') {
+          linkedOrder.orderStatus = 'Delivered';
+        }
+        linkedOrder.updatedAt = now;
+        linkedOrder.statusHistory.push({
+          status: linkedOrder.orderStatus,
+          note: `Return ${ret.id}: Approval=${ret.approvalStatus || 'Pending'}, Pickup=${ret.pickupStatus}, Refund=${ret.refundStatus}${ret.adminNote ? ` (${ret.adminNote})` : ''}`,
+          updatedBy: req.session!.email,
+          timestamp: now,
+        });
+      }
+
+      recordAudit(req.session, 'UPDATE_RETURN', 'return', ret.id, `Updated return for ${ret.orderNumber} (${ret.approvalStatus || 'Pending'} / ${ret.pickupStatus} / ${ret.refundStatus})`);
       saveDb();
       res.json({ returnRequest: ret });
     }
@@ -2814,6 +3185,7 @@ async function startServer() {
         logoText: z.string().min(1).optional(),
         phones: z.array(z.string()).optional(),
         whatsappNumber: z.string().optional(),
+        whatsappEnabled: z.boolean().optional(),
         email: z.string().optional(),
         address: z.string().optional(),
         town: z.string().optional(),
@@ -2821,6 +3193,8 @@ async function startServer() {
         instagramHandle: z.string().optional(),
         instagramUrl: z.string().optional(),
         openingHours: z.string().optional(),
+        workingDaysNote: z.string().optional(),
+        contactIntro: z.string().optional(),
         announcementBar: z.string().optional(),
         announcementBarTa: z.string().optional(),
         announcementActive: z.boolean().optional(),
@@ -2847,6 +3221,42 @@ async function startServer() {
         notifyNewOrderEmail: z.boolean().optional(),
         notifyLowStockAlert: z.boolean().optional(),
         notifySmsEnabled: z.boolean().optional(),
+        shippingConfig: z
+          .object({
+            availableLocations: z.string(),
+            orderProcessingTime: z.string(),
+            expressAvailable: z.boolean(),
+            expressCharge: z.number().min(0),
+            estimatedDeliveryExpress: z.string(),
+            restrictions: z.string(),
+            addressChangePolicy: z.string(),
+            delayedShipmentInfo: z.string(),
+          })
+          .optional(),
+        returnsConfig: z
+          .object({
+            eligibleProductsNote: z.string(),
+            nonReturnableProductsNote: z.string(),
+            conditionsNote: z.string(),
+            howToInitiateNote: z.string(),
+            pickupProcessNote: z.string(),
+            inspectionNote: z.string(),
+            refundExchangeProcedure: z.string(),
+            damagedItemsNote: z.string(),
+            returnShippingChargeNote: z.string(),
+          })
+          .optional(),
+        socialLinks: z
+          .object({
+            instagramHandle: z.string(),
+            instagramUrl: z.string(),
+            instagramEnabled: z.boolean(),
+            whatsappEnabled: z.boolean(),
+            facebookUrl: z.string().optional(),
+            youtubeUrl: z.string().optional(),
+          })
+          .optional(),
+        footerLinksEnabled: z.record(z.string(), z.boolean()).optional(),
       })
       .safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Invalid settings update.' });
@@ -2854,6 +3264,165 @@ async function startServer() {
     recordAudit(req.session, 'UPDATE_SETTINGS', 'settings', 'storeSettings', 'Updated store settings');
     saveDb();
     res.json({ settings: db.storeSettings });
+  });
+
+  // Admin Website Content, Policies (Draft / Publish), Story, FAQs & Footer Visibility CMS
+  app.get('/api/admin/cms', requireAdmin(['super_admin', 'admin', 'marketing_manager']), (_req, res) => {
+    const s = getDb().storeSettings;
+    res.json({
+      cmsPages: s.cmsPages,
+      aboutDetails: s.aboutDetails,
+      faqs: s.faqs || [],
+      shippingConfig: s.shippingConfig,
+      returnsConfig: s.returnsConfig,
+      socialLinks: s.socialLinks,
+      footerLinksEnabled: s.footerLinksEnabled,
+      settings: s,
+    });
+  });
+
+  app.put('/api/admin/cms', requireAdmin(['super_admin', 'admin', 'marketing_manager']), (req: AuthedRequest, res) => {
+    const db = getDb();
+    const s = db.storeSettings;
+    const nowDate = new Date().toISOString().slice(0, 10);
+
+    const parsed = z
+      .object({
+        pageKey: z
+          .enum([
+            'contact',
+            'shipping',
+            'returns',
+            'track-order',
+            'faqs',
+            'about',
+            'privacy-policy',
+            'terms-and-conditions',
+            'refund-policy',
+          ])
+          .optional(),
+        pageData: z
+          .object({
+            title: z.string().min(1),
+            subtitle: z.string().optional(),
+            sections: z.array(z.object({ heading: z.string().min(1), body: z.string().min(1) })),
+            seoTitle: z.string().optional(),
+            seoDescription: z.string().optional(),
+            publishNow: z.boolean().optional(),
+          })
+          .optional(),
+        aboutDetails: z
+          .object({
+            intro: z.string(),
+            beginning: z.string(),
+            vision: z.string(),
+            mission: z.string(),
+            values: z.array(z.object({ title: z.string(), description: z.string() })),
+            collectionsSummary: z.string(),
+            commitment: z.string(),
+          })
+          .optional(),
+        faqs: z
+          .array(
+            z.object({
+              id: z.string().min(1),
+              category: z.enum([
+                'Orders & Purchases',
+                'Payments',
+                'Shipping & Delivery',
+                'Returns & Refunds',
+                'Products & Sizing',
+                'Account & Security',
+                'Contact & Support',
+                'Orders',
+                'Shipping',
+                'Returns',
+                'Refunds',
+                'Account',
+                'Products',
+                'Offers',
+              ]),
+              question: z.string().min(2),
+              answer: z.string().min(2),
+              displayOrder: z.number().int().min(1),
+              published: z.boolean(),
+            })
+          )
+          .optional(),
+        footerLinksEnabled: z.record(z.string(), z.boolean()).optional(),
+      })
+      .safeParse(req.body);
+
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid CMS payload.' });
+    }
+
+    if (parsed.data.pageKey && parsed.data.pageData && s.cmsPages) {
+      const existing = s.cmsPages[parsed.data.pageKey] || {
+        title: parsed.data.pageData.title,
+        sections: [],
+        status: 'published' as const,
+        lastUpdated: nowDate,
+      };
+      if (parsed.data.pageData.publishNow) {
+        s.cmsPages[parsed.data.pageKey] = {
+          ...existing,
+          title: parsed.data.pageData.title,
+          subtitle: parsed.data.pageData.subtitle,
+          sections: parsed.data.pageData.sections,
+          seoTitle: parsed.data.pageData.seoTitle,
+          seoDescription: parsed.data.pageData.seoDescription,
+          status: 'published',
+          draftTitle: undefined,
+          draftSubtitle: undefined,
+          draftSections: undefined,
+          lastUpdated: nowDate,
+        };
+      } else {
+        s.cmsPages[parsed.data.pageKey] = {
+          ...existing,
+          seoTitle: parsed.data.pageData.seoTitle,
+          seoDescription: parsed.data.pageData.seoDescription,
+          status: 'draft',
+          draftTitle: parsed.data.pageData.title,
+          draftSubtitle: parsed.data.pageData.subtitle,
+          draftSections: parsed.data.pageData.sections,
+        };
+      }
+      recordAudit(
+        req.session,
+        parsed.data.pageData.publishNow ? 'PUBLISH_CMS_PAGE' : 'SAVE_CMS_DRAFT',
+        'cms',
+        parsed.data.pageKey,
+        `${parsed.data.pageData.publishNow ? 'Published' : 'Saved draft for'} /${parsed.data.pageKey}`
+      );
+    }
+
+    if (parsed.data.aboutDetails) {
+      s.aboutDetails = parsed.data.aboutDetails;
+      recordAudit(req.session, 'UPDATE_ABOUT', 'cms', 'about', 'Updated Our Story page content');
+    }
+
+    if (parsed.data.faqs) {
+      s.faqs = parsed.data.faqs.map((f, idx) => ({ ...f, displayOrder: f.displayOrder || idx + 1 }));
+      recordAudit(req.session, 'UPDATE_FAQS', 'cms', 'faqs', `Updated FAQ catalog (${parsed.data.faqs.length} items)`);
+    }
+
+    if (parsed.data.footerLinksEnabled) {
+      s.footerLinksEnabled = {
+        ...(s.footerLinksEnabled || {}),
+        ...parsed.data.footerLinksEnabled,
+      } as typeof s.footerLinksEnabled;
+      recordAudit(req.session, 'UPDATE_FOOTER_LINKS', 'cms', 'footer', 'Updated footer navigation visibility');
+    }
+
+    saveDb();
+    res.json({
+      cmsPages: s.cmsPages,
+      aboutDetails: s.aboutDetails,
+      faqs: s.faqs || [],
+      footerLinksEnabled: s.footerLinksEnabled,
+    });
   });
 
   app.get('/api/admin/backup', requireAdmin(['super_admin']), (_req, res) => {
@@ -2982,13 +3551,24 @@ async function startServer() {
   });
 
   app.patch('/api/admin/support/:id', requireAdmin(['super_admin', 'admin', 'support_executive']), (req: AuthedRequest, res) => {
-    const parsed = z.object({ status: z.enum(['Open', 'In Review', 'Resolved']) }).safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ error: 'Invalid ticket status.' });
+    const parsed = z
+      .object({
+        status: z.enum(['Open', 'In Review', 'Resolved']).optional(),
+        adminReply: z.string().trim().max(2000).optional(),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid support update.' });
     const db = getDb();
     const ticket = db.supportTickets.find((t) => t.id === req.params.id);
     if (!ticket) return res.status(404).json({ error: 'Support ticket not found.' });
-    ticket.status = parsed.data.status;
-    ticket.updatedAt = new Date().toISOString();
+    const now = new Date().toISOString();
+    if (parsed.data.status) ticket.status = parsed.data.status;
+    if (parsed.data.adminReply !== undefined) {
+      ticket.adminReply = parsed.data.adminReply;
+      ticket.repliedBy = req.session!.email;
+      ticket.repliedAt = now;
+    }
+    ticket.updatedAt = now;
     recordAudit(req.session, 'UPDATE_SUPPORT_TICKET', 'support', ticket.id, `Ticket "${ticket.subject}" → ${ticket.status}`);
     saveDb();
     res.json({ ticket });

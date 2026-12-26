@@ -5,11 +5,13 @@ import { copy, type Lang } from '../lib/i18n';
 
 interface Props {
   user: SafeUser | null;
+  hasAdminSession?: boolean;
   lang: Lang;
   inverted?: boolean;
   onGoLogin: () => void;
   onGoAccount: (tab?: 'orders' | 'addresses' | 'profile') => void;
   onGoWishlist: () => void;
+  onGoAdmin?: () => void;
   onLogout: () => void;
 }
 
@@ -22,11 +24,13 @@ function getInitials(name: string): string {
 
 export default function AccountAvatar({
   user,
+  hasAdminSession = false,
   lang,
   inverted = false,
   onGoLogin,
   onGoAccount,
   onGoWishlist,
+  onGoAdmin,
   onLogout,
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -57,11 +61,11 @@ export default function AccountAvatar({
         type="button"
         onClick={onGoLogin}
         aria-label={t.signIn}
-        className={`flex h-7 w-7 items-center justify-center transition-colors sm:h-8 sm:w-8 ${
+        className={`flex h-8 w-8 items-center justify-center transition-colors sm:h-9 sm:w-9 ${
           inverted ? 'text-white hover:text-white/75' : 'text-[#264B82] hover:text-[#1E293B]'
         }`}
       >
-        <UserIcon className="h-[18px] w-[18px] stroke-[1.5] sm:h-[19px] sm:w-[19px]" />
+        <UserIcon className="h-[21px] w-[21px] stroke-[2.25] sm:h-6 sm:w-6" />
       </button>
     );
   }
@@ -76,9 +80,9 @@ export default function AccountAvatar({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t.myAccount}
-        className={`flex h-7 w-7 items-center justify-center overflow-hidden rounded-full border text-[10px] font-semibold tracking-wider transition-colors sm:h-8 sm:w-8 sm:text-[11px] ${
+        className={`flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border-2 text-[11px] font-bold tracking-wider transition-colors sm:h-9 sm:w-9 sm:text-xs ${
           inverted
-            ? 'border-white/85 bg-transparent text-white hover:bg-white hover:text-[#264B82]'
+            ? 'border-white bg-transparent text-white hover:bg-white hover:text-[#264B82]'
             : 'border-[#264B82] bg-white text-[#264B82] hover:bg-[#264B82] hover:text-white'
         }`}
       >
@@ -98,6 +102,20 @@ export default function AccountAvatar({
             <div className="truncate text-xs font-semibold text-[#264B82]">{user.name}</div>
             <div className="truncate text-[11px] text-[#888888]">{user.email}</div>
           </div>
+
+          {hasAdminSession && onGoAdmin && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onGoAdmin();
+              }}
+              className="block w-full border-b border-[#E5E5E5] bg-[#FAF8F5] px-4 py-2.5 text-left text-xs font-bold uppercase tracking-[0.12em] text-[#264B82] hover:bg-[#264B82] hover:text-white"
+            >
+              Admin Dashboard
+            </button>
+          )}
 
           <button
             type="button"

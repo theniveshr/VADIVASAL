@@ -1218,6 +1218,733 @@ function buildSeedState(): DatabaseState {
     notifyNewOrderEmail: true,
     notifyLowStockAlert: true,
     notifySmsEnabled: true,
+    whatsappEnabled: true,
+    workingDaysNote: 'Monday – Sunday · 9:30 AM – 9:30 PM IST',
+    contactIntro:
+      'Have a question about sizing, delivery, returns, or an existing order? Reach our Kalayarkoil store support desk directly by phone, WhatsApp, or enquiry form.',
+    shippingConfig: {
+      availableLocations:
+        'Kalayarkoil, Sivaganga District, Madurai, Karaikudi, Chennai, and serviceable PIN codes across Tamil Nadu. Store pickup is also available at our Kalayarkoil showroom.',
+      orderProcessingTime: 'Orders placed before 4:00 PM IST are packed and dispatched the same business day.',
+      expressAvailable: false,
+      expressCharge: 149,
+      estimatedDeliveryExpress: 'Not currently active — configure in Admin Console when available',
+      restrictions:
+        'Deliveries currently cover listed serviceable PIN codes. Bulk wholesale orders and promotional ₹1/₹49 items require staff verification before dispatch.',
+      addressChangePolicy:
+        'Delivery address changes can be requested through Customer Support before the order status reaches Packed/Shipped.',
+      delayedShipmentInfo:
+        'If your parcel exceeds the estimated delivery window, share your Order ID on Contact Us or call 8428105104 so our team can coordinate with the courier.',
+    },
+    returnsConfig: {
+      eligibleProductsNote:
+        'Men’s shirts, T-shirts, trousers, kids’ outfits, and regular-priced Shoe Mart footwear in unused, unworn condition.',
+      nonReturnableProductsNote:
+        'Promotional ₹1, ₹49, and ₹99 opening-campaign items, washed/worn garments, altered items, or items missing original brand tags and packaging are non-returnable unless damaged on arrival.',
+      conditionsNote:
+        'All original price tags, size labels, shoe boxes, and invoice must be intact with zero stains, perfume, or signs of wear.',
+      howToInitiateNote:
+        'Submit the Return Request form on this page using your Order ID and registered email/mobile, or request a return directly inside My Account → My Orders.',
+      pickupProcessNote:
+        'Once your request is approved by our store team, doorstep pickup is scheduled for serviceable PIN codes or you may drop off the item at our Kalayarkoil store.',
+      inspectionNote:
+        'Returned items undergo a quick quality inspection within 24–48 hours of receipt to verify unused condition and original tags.',
+      refundExchangeProcedure:
+        'Approved exchanges are dispatched once inspection completes; approved refunds are initiated back to your original payment source or store-verified settlement method.',
+      damagedItemsNote:
+        'If you received a damaged, defective, or wrong item, please attach clear product photos in the return form within 48 hours of delivery for priority replacement.',
+      returnShippingChargeNote:
+        'Returns for damaged/incorrect items carry zero return fee. Standard size/preference pickups follow the store return policy configured in Admin.',
+    },
+    aboutDetails: {
+      intro:
+        "VADIVASAL is Kalayarkoil's dedicated Men's Wear, Kids Wear, and Shoe Mart destination — built on honest pricing, dependable fabrics, and attentive local service.",
+      beginning:
+        'Born as a trusted neighbourhood apparel and footwear store in Kalayarkoil, Sivaganga District, VADIVASAL expanded online so families across Tamil Nadu can browse curated menswear, children’s outfits, and everyday footwear from anywhere.',
+      vision:
+        'To make well-tailored everyday fashion and reliable footwear effortlessly accessible from our hometown storefront to doorsteps across the region.',
+      mission:
+        'Deliver curated shirts, denim, kids’ wear, and Shoe Mart essentials with transparent pricing, real stock clarity, and responsive customer support.',
+      values: [
+        { title: 'Honest Quality', description: 'Every fabric weight, seam, and sole is checked at our store before dispatch.' },
+        { title: 'Transparent Pricing', description: 'Clear INR prices and verified opening campaigns without hidden fees.' },
+        { title: 'Local Trust', description: 'Real showroom accountability in Kalayarkoil with direct phone and WhatsApp support.' },
+        { title: 'Customer Care', description: 'Dedicated assistance for sizing, tracking, exchanges, and returns.' },
+      ],
+      collectionsSummary:
+        "Explore Men's Formal & Casual Shirts, Linen Essentials, Polos, Trousers & Jeans, Kids' Everyday Wear, and VADIVASAL Shoe Mart footwear.",
+      commitment:
+        'Every online order is backed by our in-store team — ensuring authentic products, careful packing, and clear communication from checkout to doorstep.',
+    },
+    socialLinks: {
+      instagramHandle: 'VAADIVASAL GROUPS',
+      instagramUrl: '',
+      instagramEnabled: true,
+      whatsappEnabled: true,
+      facebookUrl: '',
+      youtubeUrl: '',
+    },
+    faqs: [
+      // 1. Orders & Purchases (6)
+      {
+        id: 'faq-op-1',
+        category: 'Orders & Purchases',
+        question: 'How can I place an order?',
+        answer:
+          'Browse our collection, select your preferred product, size, and colour, click Add to Bag, open your Shopping Bag, sign in to your VADIVASAL account, confirm your saved delivery address, and proceed to checkout.',
+        displayOrder: 1,
+        published: true,
+      },
+      {
+        id: 'faq-op-2',
+        category: 'Orders & Purchases',
+        question: 'Do I need an account to place an order?',
+        answer:
+          'Yes. Creating or signing in to a VADIVASAL account keeps your shopping bag synced, saves your verified delivery address, and lets you view orders, returns, and receipts anytime.',
+        displayOrder: 2,
+        published: true,
+      },
+      {
+        id: 'faq-op-3',
+        category: 'Orders & Purchases',
+        question: 'How can I check my order status?',
+        answer:
+          'Sign in to My Account → My Orders or visit our Order Tracking page (/track-order) with your Order ID and registered email address or mobile number.',
+        displayOrder: 3,
+        published: true,
+      },
+      {
+        id: 'faq-op-4',
+        category: 'Orders & Purchases',
+        question: 'Can I modify or cancel my order after placing it?',
+        answer:
+          'Orders can be cancelled before dispatch from My Account → My Orders. To request a modification before packing, call customer support immediately on {phones} with your Order ID.',
+        displayOrder: 4,
+        published: true,
+      },
+      {
+        id: 'faq-op-5',
+        category: 'Orders & Purchases',
+        question: 'Will I receive an order confirmation?',
+        answer:
+          'Yes. Once checkout completes, your Order ID and invoice summary are shown immediately and recorded inside My Account → My Orders.',
+        displayOrder: 5,
+        published: true,
+      },
+      {
+        id: 'faq-op-6',
+        category: 'Orders & Purchases',
+        question: 'Can I order multiple products together?',
+        answer:
+          "Yes. You can add multiple items across Men's Wear, Kids' Wear, and Footwear into a single Shopping Bag and check out together.",
+        displayOrder: 6,
+        published: true,
+      },
+
+      // 2. Payments (6)
+      {
+        id: 'faq-pay-1',
+        category: 'Payments',
+        question: 'What payment methods are accepted?',
+        answer:
+          'We support Online Payment Mode (UPI, debit/credit cards, net banking, and wallets). {codSummary}',
+        displayOrder: 7,
+        published: true,
+      },
+      {
+        id: 'faq-pay-2',
+        category: 'Payments',
+        question: 'Is Cash on Delivery (COD) available?',
+        answer: '{codSummary}',
+        displayOrder: 8,
+        published: true,
+      },
+      {
+        id: 'faq-pay-3',
+        category: 'Payments',
+        question: 'Are online payments secure?',
+        answer:
+          'Yes. Online payments run through gateway tokenization and server-side signature verification. VADIVASAL never stores raw card numbers, CVV codes, or UPI PINs.',
+        displayOrder: 9,
+        published: true,
+      },
+      {
+        id: 'faq-pay-4',
+        category: 'Payments',
+        question: 'What should I do if my payment fails?',
+        answer:
+          'Check Payment History in My Account first before retrying to avoid duplicate charges. If an amount was debited on a failed order, banks typically auto-reverse it within 5–7 business days; contact {phones} with your Order ID if help is needed.',
+        displayOrder: 10,
+        published: true,
+      },
+      {
+        id: 'faq-pay-5',
+        category: 'Payments',
+        question: 'Will I receive a payment confirmation?',
+        answer:
+          'Yes. Verified transactions display your Transaction ID, payment status, and downloadable receipt right inside My Account → Payment History.',
+        displayOrder: 11,
+        published: true,
+      },
+      {
+        id: 'faq-pay-6',
+        category: 'Payments',
+        question: 'Can I get a refund if I am charged twice?',
+        answer:
+          'Yes. Please contact Customer Support on {phones} or via /contact with your Order ID and payment reference so our team can verify and process a refund for any duplicate capture.',
+        displayOrder: 12,
+        published: true,
+      },
+
+      // 3. Shipping & Delivery (6)
+      {
+        id: 'faq-ship-1',
+        category: 'Shipping & Delivery',
+        question: 'Where do you deliver?',
+        answer:
+          '{availableLocations} You can verify your 6-digit PIN code anytime on the Shipping Information page (/shipping).',
+        displayOrder: 13,
+        published: true,
+      },
+      {
+        id: 'faq-ship-2',
+        category: 'Shipping & Delivery',
+        question: 'How much are the shipping charges?',
+        answer:
+          'Local delivery is ₹{localDeliveryCharge} and standard shipping is ₹{standardShippingCharge}. Orders of ₹{freeShippingThreshold} or more qualify for complimentary shipping automatically.',
+        displayOrder: 14,
+        published: true,
+      },
+      {
+        id: 'faq-ship-3',
+        category: 'Shipping & Delivery',
+        question: 'How long will delivery take?',
+        answer:
+          'Local delivery: {estimatedDeliveryLocal}. Standard shipping: {estimatedDeliveryStandard}. Processing details can be viewed on /shipping.',
+        displayOrder: 15,
+        published: true,
+      },
+      {
+        id: 'faq-ship-4',
+        category: 'Shipping & Delivery',
+        question: 'How can I track my order?',
+        answer:
+          'Open /track-order or My Account → My Orders and verify using your Order ID and registered email or mobile number to see live order status and courier updates when dispatched.',
+        displayOrder: 16,
+        published: true,
+      },
+      {
+        id: 'faq-ship-5',
+        category: 'Shipping & Delivery',
+        question: 'What happens if my order is delayed?',
+        answer: '{delayedShipmentInfo}',
+        displayOrder: 17,
+        published: true,
+      },
+      {
+        id: 'faq-ship-6',
+        category: 'Shipping & Delivery',
+        question: 'Can I change my delivery address after ordering?',
+        answer: '{addressChangePolicy}',
+        displayOrder: 18,
+        published: true,
+      },
+
+      // 4. Returns & Refunds (6)
+      {
+        id: 'faq-rr-1',
+        category: 'Returns & Refunds',
+        question: 'What is your return policy?',
+        answer:
+          'Our store return window is {returnPolicyDays} days from delivery. {returnPolicyText}',
+        displayOrder: 19,
+        published: true,
+      },
+      {
+        id: 'faq-rr-2',
+        category: 'Returns & Refunds',
+        question: 'How do I request a return?',
+        answer:
+          'Visit /returns and verify your Order ID + registered email or phone, select the delivered product, choose a reason (with optional photos), and submit — or request from My Account → My Orders.',
+        displayOrder: 20,
+        published: true,
+      },
+      {
+        id: 'faq-rr-3',
+        category: 'Returns & Refunds',
+        question: 'Can I exchange a product?',
+        answer:
+          'Yes. Choose "Exchange Size / Item" in the return request form on /returns or My Orders, subject to the {returnPolicyDays}-day window and unused condition with original tags.',
+        displayOrder: 21,
+        published: true,
+      },
+      {
+        id: 'faq-rr-4',
+        category: 'Returns & Refunds',
+        question: 'How long does a refund take?',
+        answer:
+          'After returned items pass quality inspection at our store, approved refunds are initiated promptly and typically reflect within 5–7 business days depending on your bank or UPI provider. See /refund-policy for full details.',
+        displayOrder: 22,
+        published: true,
+      },
+      {
+        id: 'faq-rr-5',
+        category: 'Returns & Refunds',
+        question: 'What if I receive a damaged or incorrect product?',
+        answer:
+          'Please submit a return request on /returns within 48 hours of delivery with photos of the item, or call {phones} directly so our staff can arrange a priority replacement or refund.',
+        displayOrder: 23,
+        published: true,
+      },
+      {
+        id: 'faq-rr-6',
+        category: 'Returns & Refunds',
+        question: 'Are shipping charges refundable?',
+        answer:
+          'Returns caused by damaged or incorrect shipments carry zero return fee. Standard shipping charge rules for preference returns follow our Refund Policy (/refund-policy); contact support on {phones} for order-specific clarification.',
+        displayOrder: 24,
+        published: true,
+      },
+
+      // 5. Products & Sizing (5)
+      {
+        id: 'faq-ps-1',
+        category: 'Products & Sizing',
+        question: 'How do I choose the correct size?',
+        answer:
+          'Check the available size options and fabric description on each product page. For personalized fit advice (chest, waist, or footwear length), contact our store team on {phones}.',
+        displayOrder: 25,
+        published: true,
+      },
+      {
+        id: 'faq-ps-2',
+        category: 'Products & Sizing',
+        question: 'Are the product images accurate?',
+        answer:
+          'Yes. We photograph and present each apparel and footwear style accurately; minor shade differences may appear due to lighting or screen calibration.',
+        displayOrder: 26,
+        published: true,
+      },
+      {
+        id: 'faq-ps-3',
+        category: 'Products & Sizing',
+        question: 'How can I check product availability?',
+        answer:
+          'Select a product to view real-time stock per size and colour variant directly synchronized with our inventory.',
+        displayOrder: 27,
+        published: true,
+      },
+      {
+        id: 'faq-ps-4',
+        category: 'Products & Sizing',
+        question: 'Will sold-out products be restocked?',
+        answer:
+          'Popular core shirts, denim, and Shoe Mart styles are restocked periodically. Reach out via /contact with the product name or SKU to check upcoming stock arrival.',
+        displayOrder: 28,
+        published: true,
+      },
+      {
+        id: 'faq-ps-5',
+        category: 'Products & Sizing',
+        question: 'How do I care for my clothing?',
+        answer:
+          'Follow the garment wash-care label sewn inside each piece — generally gentle cold wash with mild detergent, shade drying, and medium steam ironing for cotton and linen.',
+        displayOrder: 29,
+        published: true,
+      },
+
+      // 6. Account & Security (5)
+      {
+        id: 'faq-as-1',
+        category: 'Account & Security',
+        question: 'How do I create an account?',
+        answer:
+          'Visit /register, complete Step 1 (Personal Details) and Step 2 (Delivery Address), and click Create Account. Your address is saved as your default checkout address immediately.',
+        displayOrder: 30,
+        published: true,
+      },
+      {
+        id: 'faq-as-2',
+        category: 'Account & Security',
+        question: 'How can I reset my password?',
+        answer:
+          'Use the "Forgot password" option on /login, or change your password anytime while signed in from My Account → Security & Password.',
+        displayOrder: 31,
+        published: true,
+      },
+      {
+        id: 'faq-as-3',
+        category: 'Account & Security',
+        question: 'How do I update my profile details?',
+        answer:
+          'Sign in and open My Account → Personal Information to update your name, language preference, size preferences, email, or verified mobile number.',
+        displayOrder: 32,
+        published: true,
+      },
+      {
+        id: 'faq-as-4',
+        category: 'Account & Security',
+        question: 'How can I save my delivery addresses?',
+        answer:
+          'Your registration address is saved automatically. You can add multiple addresses, edit them, or set a default address in My Account → My Addresses or during Checkout.',
+        displayOrder: 33,
+        published: true,
+      },
+      {
+        id: 'faq-as-5',
+        category: 'Account & Security',
+        question: 'How do I delete my account?',
+        answer:
+          'You can permanently deactivate/delete your customer account from My Account → Security & Password, or send a verification request via /contact.',
+        displayOrder: 34,
+        published: true,
+      },
+
+      // 7. Contact & Support (4)
+      {
+        id: 'faq-cs-1',
+        category: 'Contact & Support',
+        question: 'How can I contact VADIVASAL?',
+        answer:
+          'Call us directly on {phones}, message via the Contact Us page (/contact), or use WhatsApp when enabled. {emailInfo}',
+        displayOrder: 35,
+        published: true,
+      },
+      {
+        id: 'faq-cs-2',
+        category: 'Contact & Support',
+        question: 'What are your customer support hours?',
+        answer:
+          'Our Kalayarkoil customer support team is available during: {openingHours}.',
+        displayOrder: 36,
+        published: true,
+      },
+      {
+        id: 'faq-cs-3',
+        category: 'Contact & Support',
+        question: 'How can I report an issue with my order?',
+        answer:
+          'Submit your Order ID on /contact or from My Account → Customer Support so our team can inspect and update the ticket status directly.',
+        displayOrder: 37,
+        published: true,
+      },
+      {
+        id: 'faq-cs-4',
+        category: 'Contact & Support',
+        question: 'Can I contact you through Instagram?',
+        answer:
+          'Yes — connect with us on Instagram at @{instagramHandle} ({instagramUrlNote}) for campaign announcements, or use {phones} and /contact for faster order support.',
+        displayOrder: 38,
+        published: true,
+      },
+    ],
+    cmsPages: {
+      contact: {
+        title: 'Contact Us',
+        subtitle: 'Direct assistance from our Kalayarkoil showroom support team.',
+        seoTitle: 'Contact Us · VADIVASAL',
+        seoDescription: 'Contact VADIVASAL Kalayarkoil by phone, WhatsApp, or customer support enquiry form.',
+        status: 'published',
+        lastUpdated: now.slice(0, 10),
+        sections: [],
+      },
+      shipping: {
+        title: 'Shipping Information',
+        subtitle: 'Clear delivery timelines, shipping charges, and dispatch coverage from Kalayarkoil.',
+        seoTitle: 'Shipping Information · VADIVASAL',
+        seoDescription: 'Check VADIVASAL delivery charges, free shipping threshold, and estimated timelines.',
+        status: 'published',
+        lastUpdated: now.slice(0, 10),
+        sections: [],
+      },
+      returns: {
+        title: 'Returns & Exchanges',
+        subtitle: 'Hassle-free return window, eligibility guidelines, and return request tracking.',
+        seoTitle: 'Returns & Exchanges · VADIVASAL',
+        seoDescription: 'Request a return or exchange and view VADIVASAL return eligibility guidelines.',
+        status: 'published',
+        lastUpdated: now.slice(0, 10),
+        sections: [],
+      },
+      'track-order': {
+        title: 'Order Tracking',
+        subtitle: 'Check live order status, courier updates, and verified shipment milestones.',
+        seoTitle: 'Order Tracking · VADIVASAL',
+        seoDescription: 'Track your VADIVASAL order using your Order ID and registered email or phone number.',
+        status: 'published',
+        lastUpdated: now.slice(0, 10),
+        sections: [],
+      },
+      faqs: {
+        title: 'Frequently Asked Questions',
+        subtitle: 'Answers about orders, payments, shipping, returns, refunds, and campaign offers.',
+        seoTitle: 'FAQs · VADIVASAL',
+        seoDescription: 'Browse frequently asked questions about shopping at VADIVASAL.',
+        status: 'published',
+        lastUpdated: now.slice(0, 10),
+        sections: [],
+      },
+      about: {
+        title: 'Our Story',
+        subtitle: "Men's Wear, Kids Wear & Shoe Mart crafted for everyday confidence in Kalayarkoil.",
+        seoTitle: 'Our Story · VADIVASAL',
+        seoDescription: 'Discover VADIVASAL Kalayarkoil — our beginning, values, collections, and commitment.',
+        status: 'published',
+        lastUpdated: now.slice(0, 10),
+        sections: [],
+      },
+      'privacy-policy': {
+        title: 'Privacy Policy',
+        subtitle: 'How VADIVASAL collects, uses, and protects your personal, address, and order information.',
+        seoTitle: 'Privacy Policy · VADIVASAL',
+        seoDescription: 'Read how VADIVASAL handles customer accounts, addresses, and payment privacy.',
+        status: 'published',
+        lastUpdated: now.slice(0, 10),
+        sections: [
+          {
+            heading: '1. Introduction',
+            body: 'VADIVASAL ("we", "our", "us") operates from Kalayarkoil, Tamil Nadu. This Privacy Policy explains how we handle information when you browse our storefront, create an account, or place an order.',
+          },
+          {
+            heading: '2. Information We Collect',
+            body: 'We collect only the details necessary to operate your shopping account and fulfill orders safely.',
+          },
+          {
+            heading: '3. Personal Information',
+            body: 'Your full name, mobile number, and email address collected during registration, checkout, or contact enquiries.',
+          },
+          {
+            heading: '4. Account Information',
+            body: 'Account credentials, preferred language, saved size preferences, wishlist items, and support history. Passwords are stored using cryptographic hashing and never stored in plain text.',
+          },
+          {
+            heading: '5. Delivery Address Information',
+            body: 'House/door number, street, area, landmark, city/town, district, state, PIN code, and recipient contact details saved to deliver your orders accurately.',
+          },
+          {
+            heading: '6. Payment Information',
+            body: 'Payment method selection, gateway transaction references, and payment status. VADIVASAL does not collect, store, or process raw debit/credit card numbers, CVV codes, or UPI PINs.',
+          },
+          {
+            heading: '7. Cookies and Session Technologies',
+            body: 'Essential browser tokens and session storage are used strictly to keep you signed in, preserve your shopping bag, and remember your preferred language.',
+          },
+          {
+            heading: '8. How We Use Customer Information',
+            body: 'To process and deliver orders, verify promotional eligibility, provide customer support, prevent fraudulent activity, and send requested order status updates.',
+          },
+          {
+            heading: '9. Sharing of Information',
+            body: 'We never sell or rent customer data. Limited delivery details are shared solely with courier partners or payment gateway services required to complete your order.',
+          },
+          {
+            heading: '10. Payment Gateway Security',
+            body: 'Online payments execute through standard checkout tokenization and server-side signature verification. Secret payment credentials remain solely on the server.',
+          },
+          {
+            heading: '11. Data Storage and Protection',
+            body: 'Customer records are stored in access-controlled backend databases with authenticated route protection separating customer and administrative privileges.',
+          },
+          {
+            heading: '12. Customer Rights',
+            body: 'Signed-in customers can view, edit, or delete saved delivery addresses, update profile details, and review order/support records inside My Account.',
+          },
+          {
+            heading: '13. Data Retention',
+            body: 'Order invoices and transaction history are retained as needed for accounting, warranty/return handling, and customer service support.',
+          },
+          {
+            heading: "14. Children's Privacy",
+            body: "While we sell kids' apparel, customer accounts and purchases are intended for adults (18+) or with parental/guardian supervision.",
+          },
+          {
+            heading: '15. Third-Party Links',
+            body: 'External links such as WhatsApp or Instagram operate under their respective privacy policies.',
+          },
+          {
+            heading: '16. Changes to Privacy Policy',
+            body: 'Updates to this policy are published on this page with the revised Last Updated date shown above.',
+          },
+          {
+            heading: '17. Contact Information',
+            body: 'For privacy questions or account data requests, contact our Kalayarkoil store support desk on 8428105104 or via the Contact Us page.',
+          },
+        ],
+      },
+      'terms-and-conditions': {
+        title: 'Terms & Conditions',
+        subtitle: 'Terms governing use of the VADIVASAL website, purchases, offers, and store policies under Indian law.',
+        seoTitle: 'Terms & Conditions · VADIVASAL',
+        seoDescription: 'Review VADIVASAL website terms of use, order rules, pricing, and governing law.',
+        status: 'published',
+        lastUpdated: now.slice(0, 10),
+        sections: [
+          {
+            heading: '1. Introduction',
+            body: 'These Terms & Conditions govern your access to and purchases from VADIVASAL, Kalayarkoil, Sivaganga District, Tamil Nadu, India.',
+          },
+          {
+            heading: '2. Acceptance of Terms',
+            body: 'By accessing our website, registering an account, or placing an order, you agree to comply with these Terms & Conditions and related policies.',
+          },
+          {
+            heading: '3. Eligibility to Use Website',
+            body: 'Purchases may be made by individuals capable of entering into legally binding contracts under the Indian Contract Act, 1872.',
+          },
+          {
+            heading: '4. User Account Responsibilities',
+            body: 'You are responsible for providing accurate contact/delivery details and safeguarding your account login credentials.',
+          },
+          {
+            heading: '5. Product Information',
+            body: 'We strive for accurate product photography, sizing descriptions, and stock counts. Slight colour variation may occur due to lighting or screen calibration.',
+          },
+          {
+            heading: '6. Pricing and Taxes',
+            body: 'All product prices are displayed in Indian Rupees (₹). Applicable taxes (where configured) and shipping charges are transparently itemized prior to payment.',
+          },
+          {
+            heading: '7. Orders and Confirmation',
+            body: 'Order placement constitutes an offer to purchase subject to live stock availability, serviceable delivery verification, and payment confirmation. Opening-campaign coupons (INSTA1, INSTA49, OPEN99) are additionally subject to manual staff eligibility verification.',
+          },
+          {
+            heading: '8. Payment Terms',
+            body: 'Orders may be settled via supported Online Payment Mode or Cash on Delivery (where enabled). Unverified or failed online payments are not dispatched.',
+          },
+          {
+            heading: '9. Shipping and Delivery',
+            body: 'Dispatch and delivery estimates depend on destination PIN code and courier schedules as detailed on our Shipping Information page.',
+          },
+          {
+            heading: '10. Returns and Exchanges',
+            body: 'Eligible returns and exchanges follow the return window and inspection terms detailed on our Returns and Refund Policy pages.',
+          },
+          {
+            heading: '11. Cancellations',
+            body: 'Customers may cancel eligible orders before dispatch from My Orders. VADIVASAL reserves the right to cancel unverified promotional, duplicate, or out-of-stock orders with full refund where paid.',
+          },
+          {
+            heading: '12. Intellectual Property',
+            body: 'The VADIVASAL name, storefront design, campaign visuals, and product listings belong to VADIVASAL and may not be reproduced commercially without written permission.',
+          },
+          {
+            heading: '13. Prohibited Activities',
+            body: 'Automated scraping, fraudulent coupon abuse, impersonation, or interfering with platform security or payment validation is strictly prohibited.',
+          },
+          {
+            heading: '14. Limitation of Liability',
+            body: 'To the maximum extent permitted by applicable Indian law, VADIVASAL’s liability for any order claim is limited to the invoice value of the purchased product(s).',
+          },
+          {
+            heading: '15. Third-Party Services',
+            body: 'Courier logistics and online payment gateways are independent service providers subject to their service availability.',
+          },
+          {
+            heading: '16. Changes to Terms',
+            body: 'VADIVASAL may update these terms as operations evolve; published changes take effect immediately on posting.',
+          },
+          {
+            heading: '17. Governing Law and Jurisdiction',
+            body: 'These Terms & Conditions are governed by the laws of India, with jurisdiction in Sivaganga District / Madurai, Tamil Nadu.',
+          },
+          {
+            heading: '18. Contact Information',
+            body: 'Questions regarding these terms may be sent via Contact Us or by calling 8428105104 during store hours. Legal terms should be reviewed by business counsel before final commercial launch.',
+          },
+        ],
+      },
+      'refund-policy': {
+        title: 'Refund Policy',
+        subtitle: 'Clear guidelines on refund eligibility, approval, timelines, and payment method settlement.',
+        seoTitle: 'Refund Policy · VADIVASAL',
+        seoDescription: 'Learn about VADIVASAL refund timelines, UPI/card refunds, cancelled orders, and return conditions.',
+        status: 'published',
+        lastUpdated: now.slice(0, 10),
+        sections: [
+          {
+            heading: '1. Introduction',
+            body: 'This Refund Policy works alongside our Returns & Exchanges policy to explain how refunds are reviewed, approved, and credited for VADIVASAL purchases.',
+          },
+          {
+            heading: '2. Refund Eligibility',
+            body: 'Refunds apply to approved return requests within the configured return window, verified cancelled prepaid orders, or failed/duplicate online payment captures.',
+          },
+          {
+            heading: '3. Refund Conditions',
+            body: 'Returned products must pass quality inspection confirming unused condition, original brand tags, and complete packaging.',
+          },
+          {
+            heading: '4. Refund Request Process',
+            body: 'Initiate a return via /returns or inside My Account → My Orders using your Order ID and registered email/phone.',
+          },
+          {
+            heading: '5. Refund Approval',
+            body: 'Our store team reviews return eligibility and item inspection results before marking the return Approved for refund or exchange.',
+          },
+          {
+            heading: '6. Refund Processing Timeline',
+            body: 'Once approved following quality inspection (or pre-dispatch cancellation), refunds are initiated within 1–2 business days and generally credit within 5–7 business days depending on bank/payment rails.',
+          },
+          {
+            heading: '7. Original Payment Method',
+            body: 'Prepaid online orders are refunded directly back to the original source instrument used at checkout whenever supported by the payment gateway.',
+          },
+          {
+            heading: '8. UPI Refunds',
+            body: 'UPI refunds typically reflect in your linked bank account within 2–5 business days after initiation.',
+          },
+          {
+            heading: '9. Card Refunds',
+            body: 'Debit and credit card refunds generally reflect within 5–7 business days depending on your issuing bank’s settlement cycle.',
+          },
+          {
+            heading: '10. Net Banking Refunds',
+            body: 'Net banking refunds typically settle within 3–7 business days from initiation.',
+          },
+          {
+            heading: '11. COD Refunds (If Applicable)',
+            body: 'If an eligible Cash on Delivery order is approved for refund after pickup inspection, our staff coordinates verified UPI/bank transfer or store credit with the customer.',
+          },
+          {
+            heading: '12. Partial Refunds',
+            body: 'When a multi-item order has one returned or unavailable item, only the net paid amount for the affected item(s) is refunded (proportional coupon discounts adjusted).',
+          },
+          {
+            heading: '13. Cancelled Orders',
+            body: 'Prepaid orders cancelled prior to dispatch automatically qualify for a full refund back to the original payment method.',
+          },
+          {
+            heading: '14. Failed Transactions',
+            body: 'If an online payment is debited during a failed checkout attempt, your bank or payment gateway typically auto-reverses the hold within 5–7 business days. Contact us with your Order ID if assistance is needed.',
+          },
+          {
+            heading: '15. Non-Refundable Products',
+            body: 'Opening-campaign ₹1, ₹49, and ₹99 promotional shirts (unless defective/damaged on arrival) and items failing unused quality inspection are non-refundable.',
+          },
+          {
+            heading: '16. Refund Status Tracking',
+            body: 'Track real-time return pickup and refund settlement updates inside My Account → Payment History / Returns & Refunds or via Order Tracking (/track-order).',
+          },
+          {
+            heading: '17. Contact Customer Support',
+            body: 'For refund assistance, call 8428105104 or submit an enquiry on /contact with your Order ID.',
+          },
+        ],
+      },
+    },
+    footerLinksEnabled: {
+      contact: true,
+      shipping: true,
+      returns: true,
+      'track-order': true,
+      faqs: true,
+      about: true,
+      instagram: true,
+      admin: true,
+      'privacy-policy': true,
+      'terms-and-conditions': true,
+      'refund-policy': true,
+    },
   };
 
   return {
@@ -1318,6 +2045,35 @@ function normalizeState(parsed: Partial<DatabaseState>): DatabaseState {
       ...seed.storeSettings,
       ...(parsed.storeSettings || {}),
       lowStockThreshold: parsed.storeSettings?.lowStockThreshold ?? seed.storeSettings.lowStockThreshold ?? 5,
+      shippingConfig: {
+        ...seed.storeSettings.shippingConfig!,
+        ...(parsed.storeSettings?.shippingConfig || {}),
+      },
+      returnsConfig: {
+        ...seed.storeSettings.returnsConfig!,
+        ...(parsed.storeSettings?.returnsConfig || {}),
+      },
+      aboutDetails: {
+        ...seed.storeSettings.aboutDetails!,
+        ...(parsed.storeSettings?.aboutDetails || {}),
+      },
+      socialLinks: {
+        ...seed.storeSettings.socialLinks!,
+        ...(parsed.storeSettings?.socialLinks || {}),
+      },
+      faqs:
+        Array.isArray(parsed.storeSettings?.faqs) &&
+        parsed.storeSettings.faqs.some((f) => f.category === 'Orders & Purchases')
+          ? parsed.storeSettings.faqs
+          : seed.storeSettings.faqs,
+      cmsPages: {
+        ...seed.storeSettings.cmsPages!,
+        ...(parsed.storeSettings?.cmsPages || {}),
+      },
+      footerLinksEnabled: {
+        ...seed.storeSettings.footerLinksEnabled!,
+        ...(parsed.storeSettings?.footerLinksEnabled || {}),
+      },
     },
   };
 }

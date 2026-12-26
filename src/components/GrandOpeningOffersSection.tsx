@@ -1,4 +1,5 @@
-import { ArrowRight, Check, Copy, ShieldAlert } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Check, ChevronLeft, ChevronRight, Copy, ShieldAlert } from 'lucide-react';
 import type { Coupon } from '../types';
 import type { Lang } from '../lib/i18n';
 
@@ -23,6 +24,33 @@ export default function GrandOpeningOffersSection({
   onCopyCoupon,
   onExploreOffers,
 }: Props) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(true);
+
+  const updateScrollState = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    setCanPrev(el.scrollLeft > 8);
+    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
+  };
+
+  useEffect(() => {
+    const id = window.setTimeout(updateScrollState, 60);
+    window.addEventListener('resize', updateScrollState, { passive: true });
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener('resize', updateScrollState);
+    };
+  }, [coupons.length]);
+
+  const handleScroll = (direction: -1 | 1) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const step = Math.max(260, Math.round(el.clientWidth * 0.78));
+    el.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
   return (
     <section
       id="reopening-offers"
@@ -61,11 +89,31 @@ export default function GrandOpeningOffersSection({
             </div>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleScroll(-1)}
+                disabled={!canPrev}
+                aria-label="Previous offer"
+                className="flex h-11 w-11 items-center justify-center border border-[#D7C5AA] bg-white text-[#264B82] transition-colors hover:border-[#264B82] hover:bg-[#264B82] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleScroll(1)}
+                disabled={!canNext}
+                aria-label="Next offer"
+                className="flex h-11 w-11 items-center justify-center border border-[#D7C5AA] bg-white text-[#264B82] transition-colors hover:border-[#264B82] hover:bg-[#264B82] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
             <button
               type="button"
               onClick={onExploreOffers}
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-3 bg-[#264B82] px-7 text-xs font-semibold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#1B3762] sm:w-auto"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-3 bg-[#264B82] px-7 text-xs font-semibold uppercase tracking-[0.18em] text-white transition-colors hover:bg-[#1B3762] sm:flex-initial"
               style={{ fontFamily: "'Montserrat', sans-serif" }}
             >
               <span>EXPLORE OFFERS</span>
@@ -74,13 +122,17 @@ export default function GrandOpeningOffersSection({
           </div>
         </div>
 
-        {/* 4-Column Responsive Offer Cards Grid */}
+        {/* Horizontal Offer Cards Row */}
         {coupons.length === 0 ? (
           <div className="mt-10 border border-[#E5E7EB] bg-[#F9FAFB] px-6 py-12 text-center text-sm text-[#888888]">
             No active promotional campaigns are running right now. Check back soon or contact Kalayarkoil store support.
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <div
+            ref={trackRef}
+            onScroll={updateScrollState}
+            className="mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 lg:gap-6"
+          >
             {coupons.map((c) => {
               const remaining = Math.max(0, c.usageLimit - c.usedCount);
               const isCopied = copiedCoupon === c.code;
@@ -93,7 +145,7 @@ export default function GrandOpeningOffersSection({
               return (
                 <article
                   key={c.id}
-                  className="flex flex-col justify-between border border-[#E5E7EB] bg-white p-6 transition-colors duration-200 hover:border-[#264B82]"
+                  className="flex w-[78%] shrink-0 snap-start flex-col justify-between border border-[#E5E7EB] bg-white p-5 transition-colors duration-200 hover:border-[#264B82] sm:w-[46%] sm:p-6 md:w-[32%] lg:w-[23.6%]"
                 >
                   <div>
                     {/* Top Row: Offer Amount (Caveat Brush) + Prominent Coupon Code */}

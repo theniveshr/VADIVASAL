@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CreditCard,
   FolderTree,
+  Globe,
   HelpCircle,
   LineChart,
   LogOut,
@@ -56,6 +57,7 @@ import {
   AdminSupportSection,
   AdminTeamSection,
 } from './AdminOperationsSections';
+import AdminContentCmsSection from './AdminContentCmsSection';
 import {
   ROLE_META,
   type AdminNotification,
@@ -65,16 +67,46 @@ import {
 } from './adminUtils';
 
 interface Props {
+  customerUser?: SafeUser | null;
   onExitAdmin: () => void;
   onSettingsUpdated: () => void;
+  onAdminSessionChange?: (admin: SafeUser | null) => void;
   onToast: (msg: string, type?: 'info' | 'success' | 'error') => void;
 }
 
-export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast }: Props) {
+const VALID_ADMIN_TABS: AdminTab[] = [
+  'overview',
+  'orders',
+  'products',
+  'categories',
+  'inventory',
+  'offers',
+  'customers',
+  'payments',
+  'analytics',
+  'cms',
+  'settings',
+  'team',
+  'notifications',
+  'support',
+];
+
+function getInitialAdminTab(): AdminTab {
+  const seg = window.location.pathname.replace(/^\/admin\/?/, '').split('/')[0] as AdminTab;
+  return VALID_ADMIN_TABS.includes(seg) ? seg : 'overview';
+}
+
+export default function AdminDashboard({
+  customerUser,
+  onExitAdmin,
+  onSettingsUpdated,
+  onAdminSessionChange,
+  onToast,
+}: Props) {
   const [checking, setChecking] = useState(true);
   const [setupRequired, setSetupRequired] = useState(false);
   const [admin, setAdmin] = useState<SafeUser | null>(null);
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const [tab, setTab] = useState<AdminTab>(() => getInitialAdminTab());
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [loadingTab, setLoadingTab] = useState(false);
@@ -122,6 +154,7 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
       .then((res) => {
         setSetupRequired(res.setupRequired);
         setAdmin(res.admin);
+        onAdminSessionChange?.(res.admin);
       })
       .finally(() => setChecking(false));
   };
@@ -129,6 +162,14 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
   useEffect(() => {
     checkStatus();
   }, []);
+
+  useEffect(() => {
+    if (!admin) return;
+    const expectedPath = tab === 'overview' ? '/admin' : `/admin/${tab}`;
+    if (window.location.pathname !== expectedPath) {
+      window.history.pushState({}, '', expectedPath);
+    }
+  }, [admin, tab]);
 
   const refreshNotifications = async () => {
     if (!admin) return;
@@ -206,7 +247,7 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
         setOverview(ovRes);
         setOrders(ordRes.orders);
         setCoupons(cpRes.coupons);
-      } else if (currentTab === 'settings') {
+      } else if (currentTab === 'settings' || currentTab === 'cms') {
         const res = await apiFetch<{ settings: StoreSettings }>('/api/admin/settings', { scope: 'admin' });
         setSettings(res.settings);
       } else if (currentTab === 'team' && admin.role === 'super_admin') {
@@ -221,12 +262,13 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
       } else if (currentTab === 'notifications') {
         await refreshNotifications();
       } else if (currentTab === 'support') {
-        const res = await apiFetch<{ tickets: SupportTicketRecord[]; newsletter: NewsletterRecord[] }>(
-          '/api/admin/support',
-          { scope: 'admin' }
-        );
-        setTickets(res.tickets);
-        setNewsletter(res.newsletter);
+        const [supRes, retRes] = await Promise.all([
+          apiFetch<{ tickets: SupportTicketRecord[]; newsletter: NewsletterRecord[] }>('/api/admin/support', { scope: 'admin' }),
+          apiFetch<{ returns: ReturnRequestRecord[] }>('/api/admin/returns', { scope: 'admin' }).catch(() => ({ returns: [] })),
+        ]);
+        setTickets(supRes.tickets);
+        setNewsletter(supRes.newsletter);
+        setReturnsList(retRes.returns);
       }
     } catch (err) {
       onToast(err instanceof Error ? err.message : 'Unable to load admin data.', 'error');
@@ -254,6 +296,7 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
         });
         setAdminToken(res.token);
         setAdmin(res.admin);
+        onAdminSessionChange?.(res.admin);
         setSetupRequired(false);
         onToast('Super Admin account initialized.', 'success');
       } else {
@@ -264,6 +307,7 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
         });
         setAdminToken(res.token);
         setAdmin(res.admin);
+        onAdminSessionChange?.(res.admin);
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Authentication failed.');
@@ -274,6 +318,7 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
     await apiFetch('/api/auth/admin-logout', { method: 'POST', scope: 'admin' });
     setAdminToken(null);
     setAdmin(null);
+    onAdminSessionChange?.(null);
   };
 
   const handleMarkNotificationsRead = async (ids: string[]) => {
@@ -291,6 +336,30 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
 
   if (checking) {
     return <div className="flex min-h-screen items-center justify-center bg-[#F7F8FA] text-sm text-[#64748B]">Loading VADIVASAL Commerce Console...</div>;
+  }
+
+  if (!admin && customerUser && customerUser.role === 'customer') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F8FA] px-4 py-12 font-sans">
+        <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#DC4545]/10 text-[#DC4545]">
+            <Shield className="h-6 w-6" />
+          </div>
+          <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-[#DC4545]">403 · Unauthorized</p>
+          <h1 className="mt-2 text-2xl font-bold text-[#172B4D]">Administrator Access Required</h1>
+          <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+            Your customer account ({customerUser.email}) does not have permission to access the VADIVASAL Admin Console or its routes.
+          </p>
+          <button
+            type="button"
+            onClick={onExitAdmin}
+            className="mt-6 h-11 w-full rounded-xl bg-[#172B4D] text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-[#356AE6]"
+          >
+            Return to Storefront
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (!admin) {
@@ -390,6 +459,7 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
     { id: 'customers', label: 'Customers', icon: Users, roles: ['super_admin', 'admin', 'order_manager', 'support_executive', 'finance_manager'] },
     { id: 'payments', label: 'Payments & Refunds', icon: CreditCard, roles: ['super_admin', 'admin', 'order_manager', 'finance_manager'] },
     { id: 'analytics', label: 'Analytics & Reports', icon: LineChart, roles: ['super_admin', 'admin', 'marketing_manager', 'finance_manager'] },
+    { id: 'cms', label: 'Website Content & FAQs', icon: Globe, roles: ['super_admin', 'admin', 'marketing_manager'] },
     { id: 'settings', label: 'Store Settings', icon: Settings, roles: ['super_admin', 'admin'] },
     { id: 'team', label: 'Team & Roles', icon: Shield, roles: ['super_admin'] },
     { id: 'notifications', label: 'Notifications', icon: Bell, badge: unreadCount || undefined },
@@ -774,6 +844,17 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
             <AdminAnalyticsSection overview={overview} orders={orders} coupons={coupons} />
           )}
 
+          {tab === 'cms' && settings && (
+            <AdminContentCmsSection
+              settings={settings}
+              onSettingsUpdated={() => {
+                onSettingsUpdated();
+                void loadTabData('cms');
+              }}
+              onToast={onToast}
+            />
+          )}
+
           {tab === 'settings' && settings && (
             <AdminSettingsSection
               settings={settings}
@@ -809,6 +890,7 @@ export default function AdminDashboard({ onExitAdmin, onSettingsUpdated, onToast
             <AdminSupportSection
               tickets={tickets}
               newsletter={newsletter}
+              returnsList={returnsList}
               onRefresh={() => void loadTabData('support')}
               onToast={onToast}
             />

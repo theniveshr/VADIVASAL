@@ -11,6 +11,7 @@ export type AdminTab =
   | 'customers'
   | 'payments'
   | 'analytics'
+  | 'cms'
   | 'settings'
   | 'team'
   | 'notifications'

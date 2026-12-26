@@ -138,11 +138,11 @@ export default function FullScreenMenu({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#264B82] transition-colors hover:text-[#1E293B] sm:gap-2 sm:text-xs sm:tracking-[0.18em]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[#264B82] transition-colors hover:text-[#1E293B] sm:gap-2 sm:text-xs sm:tracking-[0.18em]"
                   aria-label={t.close}
                 >
                   <span>{t.close}</span>
-                  <X className="h-5 w-5 stroke-[1.5]" />
+                  <X className="h-6 w-6 stroke-[2.25]" />
                 </button>
               </div>
             </div>

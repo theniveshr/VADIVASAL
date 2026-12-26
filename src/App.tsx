@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Heart } from 'lucide-react';
 import type { CartItem, Category, Coupon, Product, Review, SafeUser, StoreSettings } from './types';
-import { apiFetch, formatINR, setCustomerToken } from './lib/api';
+import { apiFetch, formatINR, setAdminToken, setCustomerToken } from './lib/api';
 import { copy, getSavedLang, saveLang, type Lang } from './lib/i18n';
 import SafeImage from './components/SafeImage';
 import MainNavbar from './components/MainNavbar';
@@ -22,6 +22,19 @@ import AuthHeader from './components/AuthHeader';
 import LoginPage from './components/LoginPage';
 import RegisterPage from './components/RegisterPage';
 import AccountView, { type AccountTabId } from './components/AccountView';
+import {
+  AboutStoryPage,
+  ContactPage,
+  FaqsPage,
+  InstagramPage,
+  NotFoundPage,
+  PolicyPage,
+  ReturnsPage,
+  ShippingPage,
+  TrackOrderPage,
+  type FooterNavigationHandlers,
+  type FooterRouteName,
+} from './components/FooterInfoPages';
 
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
 
@@ -35,18 +48,34 @@ type View =
   | { name: 'wishlist' }
   | { name: 'login' }
   | { name: 'register' }
-  | { name: 'admin' };
+  | { name: 'admin' }
+  | { name: FooterRouteName };
 
 function stripEditableAdminNote(val: string): string {
   return val.replace(/\s*\(?\s*Editable in Admin(?:\s+Settings)?\s*\)?\s*(?:—|-)?\s*/gi, '').trim();
 }
 
 function getViewFromPath(pathname: string): View {
-  if (pathname.startsWith('/admin')) return { name: 'admin' };
-  if (pathname.startsWith('/login')) return { name: 'login' };
-  if (pathname.startsWith('/register')) return { name: 'register' };
-  if (pathname.startsWith('/shopping-bag') || pathname.startsWith('/bag')) return { name: 'bag' };
-  return { name: 'home' };
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean === '/') return { name: 'home' };
+  if (clean.startsWith('/admin')) return { name: 'admin' };
+  if (clean.startsWith('/login')) return { name: 'login' };
+  if (clean.startsWith('/register')) return { name: 'register' };
+  if (clean.startsWith('/shopping-bag') || clean.startsWith('/bag')) return { name: 'bag' };
+  if (clean === '/contact') return { name: 'contact' };
+  if (clean === '/shipping') return { name: 'shipping' };
+  if (clean === '/returns') return { name: 'returns' };
+  if (clean === '/track-order') return { name: 'track-order' };
+  if (clean === '/faqs') return { name: 'faqs' };
+  if (clean === '/about') return { name: 'about' };
+  if (clean === '/instagram') return { name: 'instagram' };
+  if (clean === '/privacy-policy') return { name: 'privacy-policy' };
+  if (clean === '/terms-and-conditions') return { name: 'terms-and-conditions' };
+  if (clean === '/refund-policy') return { name: 'refund-policy' };
+  if (clean === '/men') return { name: 'catalog', category: 'men' };
+  if (clean === '/kids') return { name: 'catalog', category: 'kids' };
+  if (clean === '/footwear') return { name: 'catalog', category: 'footwear' };
+  return { name: 'not-found' };
 }
 
 interface Toast {
@@ -119,6 +148,7 @@ export default function App() {
   const [razorpayMode, setRazorpayMode] = useState<'live_test_api' | 'demo_test_simulation'>('demo_test_simulation');
 
   const [user, setUser] = useState<SafeUser | null>(null);
+  const [adminSessionUser, setAdminSessionUser] = useState<SafeUser | null>(null);
   const [bagLoading, setBagLoading] = useState(true);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [wishlistedIds, setWishlistedIds] = useState<string[]>([]);
@@ -151,22 +181,45 @@ export default function App() {
     if (next.name !== 'login' && next.name !== 'register') {
       setAuthPromptMessage(undefined);
     }
-    const targetPath =
-      next.name === 'admin'
-        ? '/admin'
-        : next.name === 'login'
-          ? '/login'
-          : next.name === 'register'
-            ? '/register'
-            : next.name === 'bag'
-              ? '/shopping-bag'
-              : '/';
-    if (window.location.pathname !== targetPath) {
+    const pathMap: Partial<Record<View['name'], string>> = {
+      admin: '/admin',
+      login: '/login',
+      register: '/register',
+      bag: '/shopping-bag',
+      contact: '/contact',
+      shipping: '/shipping',
+      returns: '/returns',
+      'track-order': '/track-order',
+      faqs: '/faqs',
+      about: '/about',
+      instagram: '/instagram',
+      'privacy-policy': '/privacy-policy',
+      'terms-and-conditions': '/terms-and-conditions',
+      'refund-policy': '/refund-policy',
+    };
+    const targetPath = pathMap[next.name] || '/';
+    const keepAdminSubpath = next.name === 'admin' && window.location.pathname.startsWith('/admin/');
+    if (!keepAdminSubpath && window.location.pathname !== targetPath && next.name !== 'not-found') {
       window.history.pushState({}, '', targetPath);
     }
     if (!skipScrollTop) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  };
+
+  const footerNavHandlers: FooterNavigationHandlers = {
+    onGoHome: () => navigate({ name: 'home' }),
+    onGoCatalog: (category) => navigate({ name: 'catalog', category }),
+    onGoPage: (page) => navigate({ name: page }),
+    onGoAccount: (tabName = 'profile') => {
+      if (!user) {
+        goToAuth('login', 'Please sign in to access your account.');
+        return;
+      }
+      setAccountTab(tabName);
+      navigate({ name: 'account' });
+    },
+    onToast: pushToast,
   };
 
   const scrollToReopeningOffers = () => {
@@ -231,7 +284,7 @@ export default function App() {
 
   useEffect(() => {
     loadPublicData();
-    apiFetch<{ user: SafeUser | null }>('/api/auth/me')
+    apiFetch<{ user: SafeUser | null; isAdmin?: boolean }>('/api/auth/me')
       .then(async (res) => {
         if (res.user) {
           setUser(res.user);
@@ -243,6 +296,12 @@ export default function App() {
       })
       .catch(() => { })
       .finally(() => setBagLoading(false));
+
+    apiFetch<{ admin: SafeUser | null }>('/api/auth/admin-status', { scope: 'admin' })
+      .then((res) => {
+        if (res.admin) setAdminSessionUser(res.admin);
+      })
+      .catch(() => { });
 
     const onPop = () => {
       setView(getViewFromPath(window.location.pathname));
@@ -265,14 +324,28 @@ export default function App() {
     navigate({ name: mode });
   };
 
-  const handleAuthSuccess = async (loggedUser: SafeUser) => {
+  const handleAuthSuccess = async (loggedUser: SafeUser, authMeta?: { isAdmin?: boolean; redirectTo?: string }) => {
     setUser(loggedUser);
+    setAuthPromptMessage(undefined);
+
+    if (authMeta?.isAdmin || authMeta?.redirectTo === '/admin') {
+      setAdminSessionUser(loggedUser);
+      setAuthReturnView(null);
+      setPendingCartAction(null);
+      pushToast(`Signed in as Administrator (${loggedUser.name})`, 'success');
+      navigate({ name: 'admin' });
+      return;
+    }
+
+    setAdminSessionUser(null);
     const returnTarget =
-      authReturnView && authReturnView.name !== 'login' && authReturnView.name !== 'register'
+      authReturnView &&
+      authReturnView.name !== 'login' &&
+      authReturnView.name !== 'register' &&
+      authReturnView.name !== 'admin'
         ? authReturnView
         : { name: 'home' as const };
     setAuthReturnView(null);
-    setAuthPromptMessage(undefined);
 
     if (pendingCartAction) {
       const action = pendingCartAction;
@@ -311,7 +384,9 @@ export default function App() {
   const handleLogout = async () => {
     await apiFetch('/api/auth/logout', { method: 'POST' });
     setCustomerToken(null);
+    setAdminToken(null);
     setUser(null);
+    setAdminSessionUser(null);
     setCartItems([]);
     setWishlistedIds([]);
     setPendingCartAction(null);
@@ -470,8 +545,10 @@ export default function App() {
           }
         >
           <AdminDashboard
+            customerUser={user}
             onExitAdmin={() => navigate({ name: 'home' })}
             onSettingsUpdated={loadPublicData}
+            onAdminSessionChange={setAdminSessionUser}
             onToast={pushToast}
           />
         </Suspense>
@@ -513,6 +590,7 @@ export default function App() {
           logoText={settings.logoText || settings.storeName}
           lang={lang}
           user={user}
+          hasAdminSession={Boolean(adminSessionUser)}
           cartCount={cartCount}
           overlayOverHero={view.name === 'home'}
           onChangeLang={handleLanguageChange}
@@ -525,6 +603,7 @@ export default function App() {
             navigate({ name: 'account' });
           }}
           onGoWishlist={() => navigate({ name: 'wishlist' })}
+          onGoAdmin={() => navigate({ name: 'admin' })}
           onLogout={handleLogout}
           onOpenMenu={() => setMenuOpen(true)}
         />
@@ -794,6 +873,7 @@ export default function App() {
               setAccountTab('profile');
               navigate({ name: 'account' });
             }}
+            onGoAdmin={adminSessionUser ? () => navigate({ name: 'admin' }) : undefined}
           />
         )}
 
@@ -813,7 +893,7 @@ export default function App() {
               setAccountTab('profile');
               navigate({ name: 'account' });
             }}
-            onOpenTerms={() => setPolicyModal({ title: 'Terms & Privacy Policy', body: `${settings.termsText} ${settings.privacyPolicyText}` })}
+            onOpenTerms={() => navigate({ name: 'terms-and-conditions' })}
           />
         )}
 
@@ -851,6 +931,20 @@ export default function App() {
             )}
           </section>
         )}
+
+        {view.name === 'contact' && <ContactPage settings={settings} user={user} {...footerNavHandlers} />}
+        {view.name === 'shipping' && <ShippingPage settings={settings} {...footerNavHandlers} />}
+        {view.name === 'returns' && <ReturnsPage settings={settings} user={user} {...footerNavHandlers} />}
+        {view.name === 'track-order' && <TrackOrderPage settings={settings} user={user} {...footerNavHandlers} />}
+        {view.name === 'faqs' && <FaqsPage settings={settings} {...footerNavHandlers} />}
+        {view.name === 'about' && <AboutStoryPage settings={settings} {...footerNavHandlers} />}
+        {view.name === 'instagram' && <InstagramPage settings={settings} {...footerNavHandlers} />}
+        {(view.name === 'privacy-policy' ||
+          view.name === 'terms-and-conditions' ||
+          view.name === 'refund-policy') && (
+          <PolicyPage pageKey={view.name} settings={settings} {...footerNavHandlers} />
+        )}
+        {view.name === 'not-found' && <NotFoundPage {...footerNavHandlers} />}
       </main>
 
       {/* 10. ZARA-INSPIRED MINIMALIST FOOTER */}
@@ -900,75 +994,121 @@ export default function App() {
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82]">{t.footerService}</h3>
               <ul className="mt-4 space-y-2.5 text-sm text-[#888888]">
-                <li>
-                  <a href={`tel:${settings.phones[0] || ''}`} className="hover:text-[#264B82]">
-                    Contact Us ({settings.phones[0]})
-                  </a>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setPolicyModal({ title: 'Shipping Information', body: settings.shippingPolicyText })}
-                    className="hover:text-[#264B82]"
-                  >
-                    Shipping Information
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setPolicyModal({ title: 'Returns & Exchanges', body: settings.returnPolicyText })}
-                    className="hover:text-[#264B82]"
-                  >
-                    Returns
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => (user ? navigate({ name: 'account' }) : goToAuth('login'))}
-                    className="hover:text-[#264B82]"
-                  >
-                    Order Tracking
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPolicyModal({
-                        title: 'Frequently Asked Questions',
-                        body: `Opening offers (₹1, ₹49, ₹99) apply to eligible items with manual verification. Standard shipping is ₹${settings.standardShippingCharge} and complimentary over ₹${settings.freeShippingThreshold}.`,
-                      })
-                    }
-                    className="hover:text-[#264B82]"
-                  >
-                    FAQs
-                  </button>
-                </li>
+                {(settings.footerLinksEnabled?.contact ?? true) && (
+                  <li>
+                    <a
+                      href="/contact"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate({ name: 'contact' });
+                      }}
+                      className="hover:text-[#264B82]"
+                    >
+                      Contact Us ({settings.phones[0]})
+                    </a>
+                  </li>
+                )}
+                {(settings.footerLinksEnabled?.shipping ?? true) && (
+                  <li>
+                    <a
+                      href="/shipping"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate({ name: 'shipping' });
+                      }}
+                      className="hover:text-[#264B82]"
+                    >
+                      Shipping Information
+                    </a>
+                  </li>
+                )}
+                {(settings.footerLinksEnabled?.returns ?? true) && (
+                  <li>
+                    <a
+                      href="/returns"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate({ name: 'returns' });
+                      }}
+                      className="hover:text-[#264B82]"
+                    >
+                      Returns
+                    </a>
+                  </li>
+                )}
+                {(settings.footerLinksEnabled?.['track-order'] ?? true) && (
+                  <li>
+                    <a
+                      href="/track-order"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate({ name: 'track-order' });
+                      }}
+                      className="hover:text-[#264B82]"
+                    >
+                      Order Tracking
+                    </a>
+                  </li>
+                )}
+                {(settings.footerLinksEnabled?.faqs ?? true) && (
+                  <li>
+                    <a
+                      href="/faqs"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate({ name: 'faqs' });
+                      }}
+                      className="hover:text-[#264B82]"
+                    >
+                      FAQs
+                    </a>
+                  </li>
+                )}
               </ul>
             </div>
 
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82]">ABOUT</h3>
               <ul className="mt-4 space-y-2.5 text-sm text-[#888888]">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPolicyModal({
-                        title: 'Our Story',
-                        body: `${settings.storeName} (${settings.town}) offers curated men's wear, kids' wear, and Shoe Mart footwear with transparent store pricing and local service.`,
-                      })
-                    }
-                    className="hover:text-[#264B82]"
-                  >
-                    Our Story
-                  </button>
-                </li>
-                <li>
-                  <span>Instagram · @{settings.instagramHandle}</span>
-                </li>
+                {(settings.footerLinksEnabled?.about ?? true) && (
+                  <li>
+                    <a
+                      href="/about"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate({ name: 'about' });
+                      }}
+                      className="hover:text-[#264B82]"
+                    >
+                      Our Story
+                    </a>
+                  </li>
+                )}
+                {(settings.footerLinksEnabled?.instagram ?? true) && (settings.socialLinks?.instagramEnabled ?? true) && (
+                  <li>
+                    {(settings.socialLinks?.instagramUrl || settings.instagramUrl || '').trim().startsWith('http') ? (
+                      <a
+                        href={(settings.socialLinks?.instagramUrl || settings.instagramUrl).trim()}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-[#264B82]"
+                      >
+                        Instagram · @{settings.socialLinks?.instagramHandle || settings.instagramHandle}
+                      </a>
+                    ) : (
+                      <a
+                        href="/instagram"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigate({ name: 'instagram' });
+                        }}
+                        className="hover:text-[#264B82]"
+                      >
+                        Instagram · @{settings.socialLinks?.instagramHandle || settings.instagramHandle}
+                      </a>
+                    )}
+                  </li>
+                )}
                 <li>
                   <button
                     type="button"
@@ -978,48 +1118,54 @@ export default function App() {
                     {lang === 'en' ? 'Switch to தமிழ்' : 'Switch to English'}
                   </button>
                 </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => navigate({ name: 'admin' })}
-                    className="underline underline-offset-4 hover:text-[#264B82]"
-                  >
-                    Admin Console (/admin)
-                  </button>
-                </li>
               </ul>
             </div>
 
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82]">POLICIES</h3>
               <ul className="mt-4 space-y-2.5 text-sm text-[#888888]">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setPolicyModal({ title: 'Privacy Policy', body: settings.privacyPolicyText })}
-                    className="hover:text-[#264B82]"
-                  >
-                    Privacy Policy
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setPolicyModal({ title: 'Terms & Conditions', body: settings.termsText })}
-                    className="hover:text-[#264B82]"
-                  >
-                    Terms &amp; Conditions
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setPolicyModal({ title: 'Refund Policy', body: settings.returnPolicyText })}
-                    className="hover:text-[#264B82]"
-                  >
-                    Refund Policy
-                  </button>
-                </li>
+                {(settings.footerLinksEnabled?.['privacy-policy'] ?? true) && (
+                  <li>
+                    <a
+                      href="/privacy-policy"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate({ name: 'privacy-policy' });
+                      }}
+                      className="hover:text-[#264B82]"
+                    >
+                      Privacy Policy
+                    </a>
+                  </li>
+                )}
+                {(settings.footerLinksEnabled?.['terms-and-conditions'] ?? true) && (
+                  <li>
+                    <a
+                      href="/terms-and-conditions"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate({ name: 'terms-and-conditions' });
+                      }}
+                      className="hover:text-[#264B82]"
+                    >
+                      Terms &amp; Conditions
+                    </a>
+                  </li>
+                )}
+                {(settings.footerLinksEnabled?.['refund-policy'] ?? true) && (
+                  <li>
+                    <a
+                      href="/refund-policy"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate({ name: 'refund-policy' });
+                      }}
+                      className="hover:text-[#264B82]"
+                    >
+                      Refund Policy
+                    </a>
+                  </li>
+                )}
               </ul>
             </div>
           </div>

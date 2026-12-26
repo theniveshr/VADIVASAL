@@ -1,17 +1,18 @@
 import { useState } from 'react';
 import { Eye, EyeOff, ShoppingBag } from 'lucide-react';
 import type { SafeUser } from '../types';
-import { apiFetch, setCustomerToken } from '../lib/api';
+import { apiFetch, setAdminToken, setCustomerToken } from '../lib/api';
 import { copy, type Lang } from '../lib/i18n';
 
 interface Props {
   user: SafeUser | null;
   lang?: Lang;
   promptMessage?: string;
-  onSuccess: (user: SafeUser) => void;
+  onSuccess: (user: SafeUser, authMeta?: { isAdmin?: boolean; redirectTo?: string }) => void;
   onGoRegister: () => void;
   onGoHome: () => void;
   onGoAccount: () => void;
+  onGoAdmin?: () => void;
 }
 
 export default function LoginPage({
@@ -22,6 +23,7 @@ export default function LoginPage({
   onGoRegister,
   onGoHome,
   onGoAccount,
+  onGoAdmin,
 }: Props) {
   const t = copy[lang];
   const [forgotMode, setForgotMode] = useState(false);
@@ -42,13 +44,23 @@ export default function LoginPage({
             Signed in as <span className="text-[#111111]">{user.name}</span> ({user.email}).
           </p>
           <div className="mt-8 space-y-3">
-            <button
-              type="button"
-              onClick={onGoAccount}
-              className="h-12 w-full bg-[#111111] text-[13px] uppercase tracking-[0.18em] text-white transition-colors duration-250 hover:bg-[#A65B35]"
-            >
-              GO TO MY ACCOUNT
-            </button>
+            {user.role !== 'customer' && onGoAdmin ? (
+              <button
+                type="button"
+                onClick={onGoAdmin}
+                className="h-12 w-full bg-[#111111] text-[13px] uppercase tracking-[0.18em] text-white transition-colors duration-250 hover:bg-[#264B82]"
+              >
+                OPEN ADMIN DASHBOARD
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onGoAccount}
+                className="h-12 w-full bg-[#111111] text-[13px] uppercase tracking-[0.18em] text-white transition-colors duration-250 hover:bg-[#A65B35]"
+              >
+                GO TO MY ACCOUNT
+              </button>
+            )}
             <button
               type="button"
               onClick={onGoHome}
@@ -84,12 +96,23 @@ export default function LoginPage({
         });
         setNotice(res.message);
       } else {
-        const res = await apiFetch<{ user: SafeUser; token: string }>('/api/auth/login', {
+        const res = await apiFetch<{
+          user: SafeUser;
+          token: string;
+          adminToken?: string;
+          isAdmin?: boolean;
+          redirectTo?: string;
+        }>('/api/auth/login', {
           method: 'POST',
           body: JSON.stringify({ email: email.trim(), password }),
         });
         setCustomerToken(res.token);
-        onSuccess(res.user);
+        if (res.isAdmin && res.adminToken) {
+          setAdminToken(res.adminToken);
+        } else {
+          setAdminToken(null);
+        }
+        onSuccess(res.user, { isAdmin: Boolean(res.isAdmin), redirectTo: res.redirectTo });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.');

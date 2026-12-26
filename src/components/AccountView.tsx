@@ -316,7 +316,13 @@ export default function AccountView({
       .finally(() => setLoadingOrders(false));
 
     apiFetch<{ addresses: Address[] }>('/api/addresses')
-      .then((res) => setAddresses(res.addresses))
+      .then((res) => {
+        const sorted = [...res.addresses].sort((a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)));
+        if (sorted.length > 0 && !sorted.some((a) => a.isDefault)) {
+          sorted[0] = { ...sorted[0], isDefault: true };
+        }
+        setAddresses(sorted);
+      })
       .catch(() => {});
 
     apiFetch<{ payments: PaymentRecord[] }>('/api/payments/my')
@@ -1642,66 +1648,61 @@ export default function AccountView({
                     <p className="mt-3 text-sm text-[#888888]">No saved addresses yet. Add one above for faster checkout.</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {addresses.map((a) => (
                       <div
                         key={a.id}
-                        className={`flex flex-col justify-between border bg-white p-5 ${
-                          a.isDefault ? 'border-[#264B82]' : 'border-[#E5E5E5]'
+                        className={`flex w-[245px] min-h-[235px] shrink-0 snap-start flex-col justify-between border bg-white p-4 sm:w-[260px] sm:min-h-[245px] ${
+                          a.isDefault ? 'border-[#264B82] bg-[#B8D8F8]/10' : 'border-[#E5E5E5]'
                         }`}
                       >
                         <div>
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-semibold text-[#264B82]">{a.fullName}</span>
-                            <div className="flex items-center gap-1.5">
-                              <span className="border border-[#E5E5E5] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#264B82]">
-                                {a.addressType || 'Home'}
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="border border-[#E5E5E5] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#264B82]">
+                              {a.addressType || 'Home'}
+                            </span>
+                            {a.isDefault && (
+                              <span className="bg-[#264B82] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+                                Default
                               </span>
-                              {a.isDefault && (
-                                <span className="bg-[#264B82] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
-                                  Default
-                                </span>
-                              )}
-                            </div>
+                            )}
                           </div>
-                          <p className="mt-2.5 text-sm leading-relaxed text-[#1E293B]">
+                          <p className="mt-2 truncate font-semibold text-[#264B82]">{a.fullName}</p>
+                          <p className="mt-0.5 text-xs text-[#1E293B]">{a.mobile}</p>
+                          <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#6B6B6B]">
                             {a.houseNo}, {a.street}, {a.area}
                             {a.landmark ? `, near ${a.landmark}` : ''}
                             <br />
                             {a.city}
-                            {a.district ? `, ${a.district}` : ''}, {a.state}, {a.country || 'India'} – {a.pincode}
-                          </p>
-                          <p className="mt-2 text-xs text-[#888888]">
-                            Mobile: {a.mobile}
-                            {a.alternateMobile ? ` · Alt: ${a.alternateMobile}` : ''}
+                            {a.district ? `, ${a.district}` : ''}, {a.state} – {a.pincode}
                           </p>
                         </div>
 
-                        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#E5E5E5] pt-3">
+                        <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#E5E5E5] pt-2.5">
                           <button
                             type="button"
                             onClick={() => handleStartEditAddress(a)}
-                            className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#E5E5E5] px-3 text-[11px] font-semibold uppercase tracking-wider text-[#264B82] hover:border-[#264B82]"
+                            className="inline-flex min-h-[32px] items-center gap-1 border border-[#E5E5E5] px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#264B82] hover:border-[#264B82]"
                           >
-                            <Edit3 className="h-3.5 w-3.5" />
+                            <Edit3 className="h-3 w-3" />
                             <span>Edit</span>
                           </button>
                           {!a.isDefault && (
                             <button
                               type="button"
                               onClick={() => void handleSetDefaultAddress(a.id)}
-                              className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#E5E5E5] px-3 text-[11px] font-semibold uppercase tracking-wider text-[#264B82] hover:border-[#264B82]"
+                              className="inline-flex min-h-[32px] items-center gap-1 border border-[#E5E5E5] px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#264B82] hover:border-[#264B82]"
                             >
-                              <Star className="h-3.5 w-3.5" />
-                              <span>Set Default</span>
+                              <Star className="h-3 w-3" />
+                              <span>Default</span>
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => void handleDeleteAddress(a.id)}
-                            className="ml-auto inline-flex min-h-[36px] items-center gap-1 px-2.5 text-[11px] font-semibold uppercase tracking-wider text-red-700 hover:bg-red-50"
+                            className="ml-auto inline-flex min-h-[32px] items-center gap-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-red-700 hover:bg-red-50"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3 w-3" />
                             <span>Delete</span>
                           </button>
                         </div>

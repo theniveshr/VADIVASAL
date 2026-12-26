@@ -80,7 +80,7 @@ export default function CheckoutFlow({
   const [step, setStep] = useState<'form' | 'success' | 'failed'>('form');
   const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
-  const [saveAddressOnOrder, setSaveAddressOnOrder] = useState(false);
+  const [savingAddress, setSavingAddress] = useState(false);
   const [editingDelivery, setEditingDelivery] = useState(false);
   const [fullName, setFullName] = useState(user?.name || '');
   const [mobile, setMobile] = useState(user?.mobile || '');
@@ -120,11 +120,16 @@ export default function CheckoutFlow({
 
     apiFetch<{ addresses: Address[] }>('/api/addresses')
       .then((res) => {
-        setSavedAddresses(res.addresses);
-        if (!defaultLoadedRef.current && res.addresses.length > 0) {
-          const def = res.addresses.find((a) => a.isDefault) || res.addresses[0];
+        const sorted = [...res.addresses].sort((a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)));
+        if (sorted.length > 0 && !sorted.some((a) => a.isDefault)) {
+          sorted[0] = { ...sorted[0], isDefault: true };
+        }
+        setSavedAddresses(sorted);
+        if (!defaultLoadedRef.current && sorted.length > 0) {
+          const def = sorted.find((a) => a.isDefault) || sorted[0];
           defaultLoadedRef.current = true;
           setSelectedAddressId(def.id);
+          setEditingDelivery(false);
           setFullName(def.fullName || user.name);
           setMobile(def.mobile || user.mobile);
           setEmail(def.email || user.email);
@@ -132,14 +137,13 @@ export default function CheckoutFlow({
           setStreet(def.street);
           setArea(def.area);
           setCity(def.city);
-          setDistrict(def.district || '');
+          setDistrict(def.district || def.city || '');
           setStateName(def.state || 'Tamil Nadu');
           setPincode(def.pincode);
           setLandmark(def.landmark || '');
           setAddressType(def.addressType || 'Home');
-        } else if (res.addresses.length === 0) {
+        } else if (sorted.length === 0) {
           setEditingDelivery(true);
-          setSaveAddressOnOrder(true);
         }
       })
       .catch(() => {});
@@ -177,8 +181,8 @@ export default function CheckoutFlow({
 
   const applySavedAddress = (addr: Address) => {
     setSelectedAddressId(addr.id);
-    setSaveAddressOnOrder(false);
     setEditingDelivery(false);
+    setError('');
     setFullName(addr.fullName);
     setMobile(addr.mobile);
     setEmail(addr.email);
@@ -186,7 +190,7 @@ export default function CheckoutFlow({
     setStreet(addr.street);
     setArea(addr.area);
     setCity(addr.city);
-    setDistrict(addr.district || '');
+    setDistrict(addr.district || addr.city || '');
     setStateName(addr.state || 'Tamil Nadu');
     setPincode(addr.pincode);
     setLandmark(addr.landmark || '');
@@ -197,7 +201,7 @@ export default function CheckoutFlow({
   const startNewAddressInCheckout = () => {
     setSelectedAddressId(null);
     setEditingDelivery(true);
-    setSaveAddressOnOrder(true);
+    setError('');
     setFullName(user?.name || '');
     setMobile(user?.mobile || '');
     setEmail(user?.email || '');
@@ -210,6 +214,102 @@ export default function CheckoutFlow({
     setPincode('');
     setLandmark('');
     setAddressType('Home');
+  };
+
+  const handleSetDefaultInCheckout = async (id: string) => {
+    try {
+      const res = await apiFetch<{ address: Address }>(`/api/addresses/${id}/default`, { method: 'PATCH' });
+      const updated = savedAddresses
+        .map((a) => (a.id === id ? { ...res.address, isDefault: true } : { ...a, isDefault: false }))
+        .sort((a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)));
+      setSavedAddresses(updated);
+      applySavedAddress({ ...res.address, isDefault: true });
+      onToast('Marked as default delivery address.', 'success');
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Unable to update default address.', 'error');
+    }
+  };
+
+  const persistCheckoutAddress = async (): Promise<Address | null> => {
+    if (!user) return null;
+    const mobileNorm = normalizeIndianMobile(mobile, '+91');
+    const effectiveDistrict = district.trim() || city.trim();
+    const payload = {
+      fullName: fullName.trim(),
+      mobile: mobileNorm.digits,
+      email: email.trim().toLowerCase(),
+      houseNo: houseNo.trim(),
+      street: street.trim(),
+      area: area.trim(),
+      landmark: landmark.trim() || undefined,
+      city: city.trim(),
+      district: effectiveDistrict,
+      state: stateName.trim(),
+      pincode: pincode.trim(),
+      addressType,
+      isDefault: selectedAddressId
+        ? Boolean(savedAddresses.find((a) => a.id === selectedAddressId)?.isDefault)
+        : savedAddresses.length === 0,
+    };
+
+    if (selectedAddressId) {
+      const res = await apiFetch<{ address: Address }>(`/api/addresses/${selectedAddressId}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      const updated = savedAddresses
+        .map((a) => (a.id === selectedAddressId ? res.address : a))
+        .sort((a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)));
+      setSavedAddresses(updated);
+      setDistrict(res.address.district || effectiveDistrict);
+      return res.address;
+    }
+
+    const res = await apiFetch<{ address: Address }>('/api/addresses', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    const nextList = [...savedAddresses, res.address].sort(
+      (a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault))
+    );
+    setSavedAddresses(nextList);
+    setSelectedAddressId(res.address.id);
+    setDistrict(res.address.district || effectiveDistrict);
+    return res.address;
+  };
+
+  const handleSaveAddressClick = async () => {
+    setError('');
+    if (!user) {
+      onRequireLogin();
+      return;
+    }
+    const mobileNorm = normalizeIndianMobile(mobile, '+91');
+    if (fullName.trim().length < 2 || !mobileNorm.valid) {
+      setError('Please enter a valid recipient full name and 10-digit mobile number.');
+      return;
+    }
+    if (!houseNo.trim() || !street.trim() || !area.trim() || !city.trim() || !stateName.trim()) {
+      setError('Please complete all required delivery address fields (landmark is optional).');
+      return;
+    }
+    if (!isValidPinCode(pincode)) {
+      setError('Please enter a valid 6-digit PIN code.');
+      return;
+    }
+    setSavingAddress(true);
+    try {
+      const wasUpdate = Boolean(selectedAddressId);
+      const saved = await persistCheckoutAddress();
+      if (saved) {
+        setEditingDelivery(false);
+        onToast(wasUpdate ? 'Delivery address updated.' : 'Delivery address saved to your account.', 'success');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save address.');
+    } finally {
+      setSavingAddress(false);
+    }
   };
 
   const initiatePaymentForOrder = async (order: Order) => {
@@ -299,7 +399,7 @@ export default function CheckoutFlow({
       setError('Please enter a valid recipient full name and 10-digit mobile number.');
       return;
     }
-    if (!houseNo.trim() || !street.trim() || !area.trim() || !city.trim() || !district.trim() || !stateName.trim()) {
+    if (!houseNo.trim() || !street.trim() || !area.trim() || !city.trim() || !stateName.trim()) {
       setError('Please complete all required delivery address fields (landmark is optional).');
       return;
     }
@@ -307,27 +407,12 @@ export default function CheckoutFlow({
       setError('Please enter a valid 6-digit PIN code.');
       return;
     }
+    const effectiveDistrict = district.trim() || city.trim();
     setPlacing(true);
     try {
-      if (saveAddressOnOrder && !selectedAddressId) {
-        await apiFetch('/api/addresses', {
-          method: 'POST',
-          body: JSON.stringify({
-            fullName: fullName.trim(),
-            mobile: mobileNorm.digits,
-            email: email.trim().toLowerCase(),
-            houseNo: houseNo.trim(),
-            street: street.trim(),
-            area: area.trim(),
-            landmark: landmark.trim() || undefined,
-            city: city.trim(),
-            district: district.trim(),
-            state: stateName.trim(),
-            pincode: pincode.trim(),
-            addressType,
-            isDefault: savedAddresses.length === 0,
-          }),
-        }).catch(() => {});
+      if (!selectedAddressId || editingDelivery) {
+        await persistCheckoutAddress().catch(() => null);
+        setEditingDelivery(false);
       }
 
       const res = await apiFetch<{ order: Order }>('/api/orders', {
@@ -345,7 +430,7 @@ export default function CheckoutFlow({
             street: street.trim(),
             area: area.trim(),
             city: city.trim(),
-            district: district.trim(),
+            district: effectiveDistrict,
             state: stateName.trim(),
             pincode: pincode.trim(),
             landmark: landmark.trim() || undefined,
@@ -636,36 +721,72 @@ export default function CheckoutFlow({
                   + Add New Address
                 </button>
               </div>
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              <div className="mt-3 flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {savedAddresses.map((addr) => {
                   const selected = selectedAddressId === addr.id;
                   return (
-                    <button
+                    <div
                       key={addr.id}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => applySavedAddress(addr)}
-                      className={`border p-3.5 text-left text-xs transition-colors ${
+                      onKeyDown={(ev) => {
+                        if (ev.key === 'Enter' || ev.key === ' ') {
+                          ev.preventDefault();
+                          applySavedAddress(addr);
+                        }
+                      }}
+                      className={`flex w-[225px] min-h-[210px] shrink-0 snap-start cursor-pointer flex-col justify-between border p-4 text-left text-xs transition-colors sm:w-[235px] sm:min-h-[220px] ${
                         selected
                           ? 'border-[#264B82] bg-[#B8D8F8]/15'
-                          : 'border-[#E0D9CE] hover:border-[#264B82] hover:bg-[#F7F5F0]'
+                          : 'border-[#E0D9CE] bg-white hover:border-[#264B82] hover:bg-[#F7F5F0]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#264B82]">{addr.fullName}</span>
-                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#888888]">
-                          {addr.addressType || 'Home'}
-                          {addr.isDefault ? ' · Default' : ''}
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="truncate font-semibold uppercase tracking-wide text-[#264B82]">
+                            {addr.addressType || 'Home'}
+                          </span>
+                          {addr.isDefault && (
+                            <span className="bg-[#264B82] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+                              Default
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-2 truncate text-sm font-semibold text-[#1E293B]">{addr.fullName}</div>
+                        <div className="mt-0.5 text-[#1E293B]">{addr.mobile}</div>
+                        <div className="mt-2 line-clamp-2 leading-relaxed text-[#6B6B6B]">
+                          {addr.houseNo}, {addr.street}, {addr.area}
+                          {addr.landmark ? `, ${addr.landmark}` : ''}
+                        </div>
+                        <div className="mt-1 truncate text-[#6B6B6B]">
+                          {addr.city}
+                          {addr.district ? `, ${addr.district}` : ''}, {addr.state} – {addr.pincode}
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#E5E5E5] pt-2.5">
+                        <span
+                          className={`text-[10px] font-semibold uppercase tracking-wider ${
+                            selected ? 'text-[#264B82]' : 'text-[#888888]'
+                          }`}
+                        >
+                          {selected ? 'Selected' : 'Select'}
                         </span>
+                        {!addr.isDefault && (
+                          <button
+                            type="button"
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              void handleSetDefaultInCheckout(addr.id);
+                            }}
+                            className="text-[10px] font-semibold uppercase tracking-wider text-[#264B82] underline underline-offset-2 hover:text-[#1E293B]"
+                          >
+                            Set Default
+                          </button>
+                        )}
                       </div>
-                      <div className="mt-1 text-[#1E293B]">{addr.mobile}</div>
-                      <div className="mt-1 truncate text-[#888888]">
-                        {addr.houseNo}, {addr.street}, {addr.area}
-                      </div>
-                      <div className="text-[#888888]">
-                        {addr.city}
-                        {addr.district ? `, ${addr.district}` : ''}, {addr.state} – {addr.pincode}
-                      </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -677,9 +798,16 @@ export default function CheckoutFlow({
             <div className="border border-[#264B82] bg-[#F7F5F0] p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#264B82]">
-                    Delivering To ({addressType})
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#264B82]">
+                      Delivering To ({addressType})
+                    </p>
+                    {savedAddresses.find((a) => a.id === selectedAddressId)?.isDefault && (
+                      <span className="bg-[#264B82] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+                        Default
+                      </span>
+                    )}
+                  </div>
                   <p className="mt-1 text-sm font-semibold text-[#1E293B]">
                     {fullName} · {mobile}
                   </p>
@@ -799,8 +927,7 @@ export default function CheckoutFlow({
                   />
                   <input
                     type="text"
-                    required
-                    placeholder="District *"
+                    placeholder="District"
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
                     className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
@@ -827,17 +954,31 @@ export default function CheckoutFlow({
                     className="h-12 border border-[#E0D9CE] bg-white px-3.5 text-sm outline-none focus:border-[#264B82]"
                   />
                 </div>
-                {!selectedAddressId && (
-                  <label className="mt-3 flex items-center gap-2 text-xs text-[#1E293B]">
-                    <input
-                      type="checkbox"
-                      checked={saveAddressOnOrder}
-                      onChange={(e) => setSaveAddressOnOrder(e.target.checked)}
-                      className="h-4 w-4 accent-[#264B82]"
-                    />
-                    <span>Save this delivery address to my account</span>
-                  </label>
-                )}
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={savingAddress}
+                    onClick={() => void handleSaveAddressClick()}
+                    className="inline-flex min-h-[40px] items-center justify-center bg-[#264B82] px-5 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-[#1E293B] disabled:opacity-60"
+                  >
+                    {savingAddress ? 'Saving...' : selectedAddressId ? 'Save Address Changes' : 'Save Address'}
+                  </button>
+                  {savedAddresses.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const fallback =
+                          savedAddresses.find((a) => a.id === selectedAddressId) ||
+                          savedAddresses.find((a) => a.isDefault) ||
+                          savedAddresses[0];
+                        if (fallback) applySavedAddress(fallback);
+                      }}
+                      className="inline-flex min-h-[40px] items-center justify-center border border-[#E0D9CE] bg-white px-4 text-xs font-semibold uppercase tracking-wider text-[#1E293B] hover:border-[#264B82]"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
               </div>
             </>
           )}
