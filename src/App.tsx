@@ -41,7 +41,7 @@ const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
 type View =
   | { name: 'home' }
   | { name: 'catalog'; category: string; offerOnly?: boolean; newArrival?: boolean; query?: string }
-  | { name: 'product'; productId: string }
+  | { name: 'product'; productId: string; scrollToReviews?: boolean }
   | { name: 'bag' }
   | { name: 'checkout' }
   | { name: 'account' }
@@ -672,6 +672,7 @@ export default function App() {
               onViewAll={() => navigate({ name: 'catalog', category: 'all', newArrival: true })}
               onSelectProduct={(prod) => navigate({ name: 'product', productId: prod.id })}
               onQuickView={(prod) => setQuickViewProduct(prod)}
+              onOpenReviews={(prod) => navigate({ name: 'product', productId: prod.id, scrollToReviews: true }, true)}
               onToggleWishlist={handleToggleWishlist}
               onQuickAdd={handleQuickAdd}
             />
@@ -765,6 +766,7 @@ export default function App() {
             onGoHome={() => navigate({ name: 'home' })}
             onSelectProduct={(p) => navigate({ name: 'product', productId: p.id })}
             onQuickView={(p) => setQuickViewProduct(p)}
+            onOpenReviews={(p) => navigate({ name: 'product', productId: p.id, scrollToReviews: true }, true)}
             onToggleWishlist={handleToggleWishlist}
             onQuickAdd={handleQuickAdd}
           />
@@ -773,13 +775,16 @@ export default function App() {
         {view.name === 'product' && (
           <ProductDetailView
             productId={view.productId}
+            scrollToReviews={Boolean(view.scrollToReviews)}
             lang={lang}
             settings={settings}
             user={user}
             wishlistedIds={wishlistedIds}
             onGoHome={() => navigate({ name: 'home' })}
             onBack={(cat) => navigate({ name: 'catalog', category: cat || 'all' })}
-            onSelectProduct={(p) => navigate({ name: 'product', productId: p.id })}
+            onSelectProduct={(p, toReviews) =>
+              navigate({ name: 'product', productId: p.id, scrollToReviews: Boolean(toReviews) }, Boolean(toReviews))
+            }
             onAddToCart={handleAddToCart}
             onToggleWishlist={handleToggleWishlist}
             onRequireLogin={() => goToAuth('login', 'Sign in or create an account to post a review.')}
@@ -923,6 +928,7 @@ export default function App() {
                     wishlisted
                     onSelect={(prod) => navigate({ name: 'product', productId: prod.id })}
                     onQuickView={(prod) => setQuickViewProduct(prod)}
+                    onOpenReviews={(prod) => navigate({ name: 'product', productId: prod.id, scrollToReviews: true }, true)}
                     onToggleWishlist={handleToggleWishlist}
                     onQuickAdd={handleQuickAdd}
                   />
@@ -1004,7 +1010,7 @@ export default function App() {
                       }}
                       className="hover:text-[#264B82]"
                     >
-                      Contact Us ({settings.phones[0]})
+                      Contact Us
                     </a>
                   </li>
                 )}
@@ -1109,7 +1115,7 @@ export default function App() {
                     )}
                   </li>
                 )}
-                <li>
+                {/* <li>
                   <button
                     type="button"
                     onClick={() => handleLanguageChange(lang === 'en' ? 'ta' : 'en')}
@@ -1117,7 +1123,7 @@ export default function App() {
                   >
                     {lang === 'en' ? 'Switch to தமிழ்' : 'Switch to English'}
                   </button>
-                </li>
+                </li> */}
               </ul>
             </div>
 
@@ -1190,6 +1196,10 @@ export default function App() {
         }}
         onToggleWishlist={handleToggleWishlist}
         onViewDetails={(prod) => navigate({ name: 'product', productId: prod.id })}
+        onOpenReviews={(prod) => {
+          setQuickViewProduct(null);
+          navigate({ name: 'product', productId: prod.id, scrollToReviews: true }, true);
+        }}
       />
 
       {/* Policy Modal */}

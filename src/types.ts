@@ -45,6 +45,8 @@ export interface Product {
   brand: string;
   sku: string;
   images: string[];
+  colorImages?: Record<string, string[]>;
+  specifications?: Record<string, string>;
   regularPrice: number;
   sellingPrice: number;
   discountPercent: number;

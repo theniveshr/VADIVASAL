@@ -20,6 +20,7 @@ interface Props {
   onGoHome: () => void;
   onSelectProduct: (p: Product) => void;
   onQuickView?: (p: Product) => void;
+  onOpenReviews?: (p: Product) => void;
   onToggleWishlist: (id: string) => void;
   onQuickAdd: (p: Product) => void;
 }
@@ -39,6 +40,7 @@ export default function CatalogSection({
   onGoHome,
   onSelectProduct,
   onQuickView,
+  onOpenReviews,
   onToggleWishlist,
   onQuickAdd,
 }: Props) {
@@ -424,6 +426,7 @@ export default function CatalogSection({
                       wishlisted={wishlistedIds.includes(p.id)}
                       onSelect={onSelectProduct}
                       onQuickView={onQuickView}
+                      onOpenReviews={onOpenReviews}
                       onToggleWishlist={onToggleWishlist}
                       onQuickAdd={onQuickAdd}
                     />

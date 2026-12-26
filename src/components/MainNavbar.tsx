@@ -64,7 +64,7 @@ export default function MainNavbar({
         transparent ? 'bg-transparent text-white' : 'bg-white text-[#264B82]'
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-2.5 sm:h-18 sm:gap-4 sm:px-6 md:px-10">
+      <div className="mx-auto flex h-16 max-w-[1600px] items-center justify-between gap-2 px-3 sm:h-18 sm:gap-4 sm:px-6 md:px-10">
         {/* LEFT: Brand Logo ONLY */}
         <button
           type="button"
@@ -74,41 +74,39 @@ export default function MainNavbar({
           {logoText}
         </button>
 
-        {/* RIGHT: Language (desktop/tablet) -> Search -> Bag -> Account Avatar -> Hamburger (extreme right) */}
-        <div className="flex shrink-0 items-center gap-0.5 sm:gap-3 md:gap-5">
-          <div className="hidden md:block">
-            <LanguageSwitcher
-              lang={lang}
-              onChange={onChangeLang}
-              inverted={transparent}
-              className={transparent ? 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)]' : ''}
-            />
-          </div>
+        {/* RIGHT: Language (world icon only on mobile, full on sm+) -> Search -> Bag -> Account Avatar -> Hamburger */}
+        <div className="flex shrink-0 items-center gap-1.5 min-[360px]:gap-2.5 min-[400px]:gap-3 sm:gap-5 md:gap-6">
+          <LanguageSwitcher
+            lang={lang}
+            onChange={onChangeLang}
+            inverted={transparent}
+            className={transparent ? 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)]' : ''}
+          />
 
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label="Search"
-            className={`flex h-10 w-9 items-center justify-center transition-colors sm:h-11 sm:w-11 ${
+            className={`flex h-10 items-center justify-center px-1 transition-colors sm:h-11 sm:px-1.5 ${
               transparent
                 ? 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)] hover:text-white/80'
                 : 'text-[#264B82] hover:text-[#1E293B]'
             }`}
           >
-            <Search className="h-[21px] w-[21px] stroke-[2.25] sm:h-6 sm:w-6" />
+            <Search className="h-[20px] w-[20px] stroke-[2.25] sm:h-6 sm:w-6" />
           </button>
 
           <button
             type="button"
             onClick={onOpenBag}
             aria-label={`Shopping bag (${cartCount} items)`}
-            className={`relative flex h-10 min-w-[36px] items-center justify-center gap-1 px-1 font-bold transition-colors sm:h-11 sm:min-w-[44px] sm:gap-1.5 sm:px-1.5 ${
+            className={`relative flex h-10 items-center justify-center gap-1 px-1 font-bold transition-colors sm:h-11 sm:gap-1.5 sm:px-1.5 ${
               transparent
                 ? 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)] hover:text-white/80'
                 : 'text-[#264B82] hover:text-[#1E293B]'
             }`}
           >
-            <ShoppingBag className="h-[21px] w-[21px] stroke-[2.25] sm:h-6 sm:w-6" />
+            <ShoppingBag className="h-[20px] w-[20px] stroke-[2.25] sm:h-6 sm:w-6" />
             {cartCount > 0 && (
               <span
                 className={`text-xs font-bold tabular-nums tracking-wider sm:text-sm ${
@@ -120,7 +118,7 @@ export default function MainNavbar({
             )}
           </button>
 
-          <div className={`px-0.5 ${transparent ? 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)]' : ''}`}>
+          <div className={transparent ? 'drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)]' : ''}>
             <AccountAvatar
               user={user}
               hasAdminSession={hasAdminSession}
@@ -138,13 +136,13 @@ export default function MainNavbar({
             type="button"
             onClick={onOpenMenu}
             aria-label="Open menu"
-            className={`flex h-10 w-9 items-center justify-center transition-colors sm:h-11 sm:w-11 ${
+            className={`flex h-10 items-center justify-center px-1 transition-colors sm:h-11 sm:px-1.5 ${
               transparent
                 ? 'text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.32)] hover:text-white/80'
                 : 'text-[#264B82] hover:text-[#1E293B]'
             }`}
           >
-            <Menu className="h-[22px] w-[22px] stroke-[2.25] sm:h-6 sm:w-6" />
+            <Menu className="h-[21px] w-[21px] stroke-[2.25] sm:h-6 sm:w-6" />
           </button>
         </div>
       </div>

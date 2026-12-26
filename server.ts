@@ -50,6 +50,7 @@ import type {
   OrderStatus,
   Product,
   ReturnRequestRecord,
+  Review,
   Role,
   SupportTicketRecord,
 } from './src/types';
@@ -78,6 +79,20 @@ function rateLimit(maxPerWindow = 40, windowMs = 60_000) {
       return res.status(429).json({ error: 'Too many requests. Please wait a minute and try again.' });
     }
     next();
+  };
+}
+
+function computeProductRatings(product: Product, reviews: Review[]): Product {
+  const prodReviews = reviews.filter((r) => r.productId === product.id);
+  const reviewCount = prodReviews.length;
+  const rating =
+    reviewCount > 0
+      ? Number((prodReviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount).toFixed(1))
+      : 0;
+  return {
+    ...product,
+    rating,
+    reviewCount,
   };
 }
 
@@ -743,7 +758,7 @@ async function startServer() {
     const offerOnly = req.query.offer === 'true';
     const sort = String(req.query.sort || 'popular');
 
-    let list = db.products.filter((p) => p.status === 'active');
+    let list = db.products.filter((p) => p.status === 'active').map((p) => computeProductRatings(p, db.reviews));
 
     if (category && category !== 'all') list = list.filter((p) => p.category === category);
     if (subcategory) list = list.filter((p) => p.subcategory.toLowerCase() === subcategory);
@@ -799,14 +814,16 @@ async function startServer() {
   app.get('/api/products/:slugOrId', (req, res) => {
     const db = getDb();
     const key = req.params.slugOrId;
-    const product = db.products.find((p) => (p.slug === key || p.id === key) && p.status === 'active');
-    if (!product) {
+    const rawProduct = db.products.find((p) => (p.slug === key || p.id === key) && p.status === 'active');
+    if (!rawProduct) {
       return res.status(404).json({ error: 'Product not found.' });
     }
+    const product = computeProductRatings(rawProduct, db.reviews);
     const reviews = db.reviews.filter((r) => r.productId === product.id);
     const related = db.products
       .filter((p) => p.status === 'active' && p.id !== product.id && p.category === product.category)
-      .slice(0, 4);
+      .slice(0, 4)
+      .map((p) => computeProductRatings(p, db.reviews));
     res.json({ product, reviews, related });
   });
 
@@ -1175,7 +1192,7 @@ async function startServer() {
           id: generateId('adm'),
           name: 'Store Owner',
           email: envEmail,
-          mobile: db.storeSettings.phones[0] || '',
+          mobile: '',
           passwordHash: hashPassword(envPass),
           role: 'super_admin',
           active: true,
@@ -1462,7 +1479,7 @@ async function startServer() {
       id: generateId('adm'),
       name: parsed.data.name.trim(),
       email: parsed.data.email.toLowerCase().trim(),
-      mobile: db.storeSettings.phones[0] || '',
+      mobile: '',
       passwordHash: hashPassword(parsed.data.password),
       role: 'super_admin',
       active: true,
@@ -1491,7 +1508,7 @@ async function startServer() {
           id: generateId('adm'),
           name: 'Store Owner',
           email: envEmail,
-          mobile: db.storeSettings.phones[0] || '',
+          mobile: '',
           passwordHash: hashPassword(envPass),
           role: 'super_admin',
           active: true,
@@ -2686,6 +2703,8 @@ async function startServer() {
     brand: z.string().min(1),
     sku: z.string().min(2),
     images: z.array(z.string().min(1)).min(1),
+    colorImages: z.record(z.string(), z.array(z.string().min(1))).optional(),
+    specifications: z.record(z.string(), z.string()).optional(),
     regularPrice: z.number().positive(),
     sellingPrice: z.number().positive(),
     status: z.enum(['active', 'inactive']).default('active'),
@@ -2708,6 +2727,35 @@ async function startServer() {
       )
       .min(1),
   });
+
+  // Admin Product Image Upload (saves uploaded photo into public/images/products/uploads)
+  app.post(
+    '/api/admin/products/upload-image',
+    requireAdmin(['super_admin', 'admin', 'inventory_manager']),
+    (req: AuthedRequest, res) => {
+      const parsed = z
+        .object({
+          dataUrl: z.string().startsWith('data:image/').max(3_500_000),
+          filenameHint: z.string().max(60).optional(),
+        })
+        .safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: 'Invalid image payload (max 2.5MB image).' });
+      }
+      const match = parsed.data.dataUrl.match(/^data:image\/(png|jpe?g|webp);base64,(.+)$/i);
+      if (!match) {
+        return res.status(400).json({ error: 'Only PNG, JPG, and WebP images are supported.' });
+      }
+      const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
+      const buffer = Buffer.from(match[2], 'base64');
+      const uploadDir = path.resolve(process.cwd(), 'public', 'images', 'products', 'uploads');
+      fs.mkdirSync(uploadDir, { recursive: true });
+      const safeHint = (parsed.data.filenameHint || 'item').toLowerCase().replace(/[^a-z0-9-_]/g, '-').slice(0, 32);
+      const fname = `${safeHint}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}.${ext}`;
+      fs.writeFileSync(path.join(uploadDir, fname), buffer);
+      res.status(201).json({ url: `/images/products/uploads/${fname}` });
+    }
+  );
 
   app.post('/api/admin/products', requireAdmin(['super_admin', 'admin', 'inventory_manager']), (req: AuthedRequest, res) => {
     const parsed = productSchema.safeParse(req.body);

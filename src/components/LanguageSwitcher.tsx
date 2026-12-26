@@ -6,6 +6,7 @@ interface Props {
   onChange: (lang: Lang) => void;
   className?: string;
   inverted?: boolean;
+  showLabelOnMobile?: boolean;
 }
 
 export default function LanguageSwitcher({
@@ -13,6 +14,7 @@ export default function LanguageSwitcher({
   onChange,
   className = '',
   inverted = false,
+  showLabelOnMobile = false,
 }: Props) {
   const nextLang: Lang = lang === 'en' ? 'ta' : 'en';
 
@@ -22,12 +24,14 @@ export default function LanguageSwitcher({
       onClick={() => onChange(nextLang)}
       aria-label={lang === 'en' ? 'Switch language to Tamil' : 'Switch language to English'}
       title={lang === 'en' ? 'Switch to தமிழ்' : 'Switch to English'}
-      className={`inline-flex min-h-[44px] items-center gap-1.5 px-2 text-xs font-bold uppercase tracking-[0.12em] transition-colors sm:text-[13px] ${
+      className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 px-1.5 text-xs font-bold uppercase tracking-[0.12em] transition-colors sm:min-h-[44px] sm:px-2 sm:text-[13px] ${
         inverted ? 'text-white hover:text-white/75' : 'text-[#264B82] hover:text-[#1E293B]'
       } ${className}`}
     >
-      <Globe className="h-4 w-4 stroke-[2.25] sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
-      <span>{lang === 'en' ? 'தமிழ்' : 'EN'}</span>
+      <Globe className="h-[20px] w-[20px] shrink-0 stroke-[2.25] sm:h-[21px] sm:w-[21px]" aria-hidden="true" />
+      <span className={showLabelOnMobile ? 'inline' : 'hidden sm:inline'}>
+        {lang === 'en' ? 'தமிழ்' : 'EN'}
+      </span>
     </button>
   );
 }

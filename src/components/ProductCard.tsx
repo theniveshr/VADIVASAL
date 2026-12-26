@@ -5,6 +5,7 @@ import { formatINR } from '../lib/api';
 import { copy, type Lang } from '../lib/i18n';
 import { resolveProductImages } from '../lib/productImages';
 import SafeImage from './SafeImage';
+import StarRating from './StarRating';
 
 interface Props {
   product: Product;
@@ -12,6 +13,7 @@ interface Props {
   wishlisted: boolean;
   onSelect: (product: Product) => void;
   onQuickView?: (product: Product) => void;
+  onOpenReviews?: (product: Product) => void;
   onToggleWishlist: (productId: string) => void;
   onQuickAdd: (product: Product) => void;
 }
@@ -21,11 +23,13 @@ function getCategoryLabel(category: Product['category'], subcategory: string, la
   const catName =
     category === 'men'
       ? t.navMen
-      : category === 'kids'
-        ? t.navKids
-        : category === 'footwear'
-          ? t.navFootwear
-          : String(category).toUpperCase();
+      : category === 'women'
+        ? "WOMEN'S WEAR"
+        : category === 'kids'
+          ? t.navKids
+          : category === 'footwear'
+            ? t.navFootwear
+            : String(category).toUpperCase();
   return subcategory ? `${catName} · ${subcategory}` : catName;
 }
 
@@ -35,6 +39,7 @@ export default function ProductCard({
   wishlisted,
   onSelect,
   onQuickView,
+  onOpenReviews,
   onToggleWishlist,
   onQuickAdd,
 }: Props) {
@@ -161,6 +166,19 @@ export default function ProductCard({
             </>
           )}
         </div>
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (onOpenReviews) onOpenReviews(product);
+            else onSelect(product);
+          }}
+          aria-label="View customer reviews"
+          className="mt-1.5 inline-flex text-left transition-opacity hover:opacity-75"
+        >
+          <StarRating rating={product.rating} reviewCount={product.reviewCount} size="sm" />
+        </button>
 
         <div className="mt-2.5 flex items-center justify-between">
           {uniqueColors.length > 0 ? (

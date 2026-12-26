@@ -4,8 +4,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { Product } from '../types';
 import { formatINR } from '../lib/api';
 import { copy, type Lang } from '../lib/i18n';
-import { resolveProductImages } from '../lib/productImages';
+import { getCategoryGallerySlotLabels, resolveProductColorImages } from '../lib/productImages';
 import SafeImage from './SafeImage';
+import StarRating from './StarRating';
+import ProductHighlightsSlide from './ProductHighlightsSlide';
 
 interface Props {
   product: Product | null;
@@ -15,6 +17,7 @@ interface Props {
   onAddToCart: (product: Product, variantId: string, quantity: number) => void;
   onToggleWishlist: (productId: string) => void;
   onViewDetails: (product: Product) => void;
+  onOpenReviews?: (product: Product) => void;
 }
 
 export default function QuickViewModal({
@@ -25,6 +28,7 @@ export default function QuickViewModal({
   onAddToCart,
   onToggleWishlist,
   onViewDetails,
+  onOpenReviews,
 }: Props) {
   const t = copy[lang];
   const [selectedColor, setSelectedColor] = useState('');
@@ -67,7 +71,12 @@ export default function QuickViewModal({
     );
   }, [product, selectedColor, selectedSize, sizesForColor]);
 
-  const images = product ? resolveProductImages(product) : [];
+  const images = product ? resolveProductColorImages(product, selectedColor) : [];
+  const slotLabels = product ? getCategoryGallerySlotLabels(product.category, product.subcategory) : [];
+  const hasCustomHighlightsImg = images.length >= 5;
+  const highlightsIndex = hasCustomHighlightsImg ? 4 : images.length;
+  const isShowingHighlightsSlide = activeImageIdx === highlightsIndex;
+  const frontHighlightSrc = images[3] || images[0] || '';
 
   return (
     <AnimatePresence>
@@ -103,33 +112,67 @@ export default function QuickViewModal({
             {/* Left Image Showcase */}
             <div className="bg-[#F4F3EF] md:col-span-6">
               <div className="relative aspect-[3/4] w-full overflow-hidden">
-                <SafeImage
-                  src={images[activeImageIdx] || images[0] || ''}
-                  alt={lang === 'ta' && product.nameTa ? product.nameTa : product.name}
-                  className="h-full w-full object-cover object-center"
-                />
-                {product.newArrival && (
+                {isShowingHighlightsSlide ? (
+                  <ProductHighlightsSlide
+                    product={product}
+                    selectedColor={selectedColor}
+                    colorHex={activeVariant?.colorHex}
+                    frontImageSrc={frontHighlightSrc}
+                    compact
+                  />
+                ) : images[activeImageIdx] || images[0] ? (
+                  <SafeImage
+                    src={images[activeImageIdx] || images[0] || ''}
+                    alt={lang === 'ta' && product.nameTa ? product.nameTa : product.name}
+                    className="h-full w-full object-cover object-center"
+                  />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
+                    <span
+                      className="h-14 w-14 border border-black/15"
+                      style={{ backgroundColor: activeVariant?.colorHex || '#E5E0D8' }}
+                    />
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#264B82]">
+                      {selectedColor} · Gallery Pending
+                    </p>
+                  </div>
+                )}
+                {product.newArrival && !isShowingHighlightsSlide && (
                   <span className="absolute left-4 top-4 border border-[#E5E0D8] bg-white/95 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-[#111111]">
                     {t.newBadge}
                   </span>
                 )}
               </div>
-              {images.length > 1 && (
-                <div className="flex gap-2 border-t border-[#E5E0D8] bg-white p-3">
-                  {images.map((img, i) => (
+              <div className="flex gap-2 overflow-x-auto border-t border-[#E5E0D8] bg-white p-3">
+                {images.map((img, i) => {
+                  if (hasCustomHighlightsImg && i === 4) return null;
+                  return (
                     <button
                       key={`${img}-${i}`}
                       type="button"
+                      title={slotLabels[i] || `View ${i + 1}`}
                       onClick={() => setActiveImageIdx(i)}
-                      className={`h-16 w-12 overflow-hidden border transition-colors ${
-                        activeImageIdx === i ? 'border-[#111111]' : 'border-[#E5E0D8] opacity-70 hover:opacity-100'
+                      className={`h-16 w-12 shrink-0 overflow-hidden border transition-colors ${
+                        activeImageIdx === i ? 'border-[#264B82] ring-1 ring-[#264B82]' : 'border-[#E5E0D8] opacity-70 hover:opacity-100'
                       }`}
                     >
-                      <SafeImage src={img} alt="" className="h-full w-full object-cover object-center" />
+                      <SafeImage src={img} alt={slotLabels[i] || ''} className="h-full w-full object-cover object-center" />
                     </button>
-                  ))}
-                </div>
-              )}
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setActiveImageIdx(highlightsIndex)}
+                  className={`flex h-16 w-14 shrink-0 flex-col items-center justify-center border px-1 text-center text-[9px] font-bold uppercase tracking-wider transition-colors ${
+                    isShowingHighlightsSlide
+                      ? 'border-[#264B82] bg-[#264B82] text-white'
+                      : 'border-[#E5E0D8] bg-[#FAF8F5] text-[#264B82] hover:border-[#264B82]'
+                  }`}
+                >
+                  <span>Specs</span>
+                  <span>Info</span>
+                </button>
+              </div>
             </div>
 
             {/* Right Product Details & Variant Controls */}
@@ -138,14 +181,28 @@ export default function QuickViewModal({
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#888888]">
                   {(product.category === 'men'
                     ? t.navMen
-                    : product.category === 'kids'
-                      ? t.navKids
-                      : t.navFootwear) + (product.subcategory ? ` · ${product.subcategory}` : '')}
+                    : product.category === 'women'
+                      ? "WOMEN'S WEAR"
+                      : product.category === 'kids'
+                        ? t.navKids
+                        : product.category === 'footwear'
+                          ? t.navFootwear
+                          : String(product.category).toUpperCase()) +
+                    (product.subcategory ? ` · ${product.subcategory}` : '')}
                 </p>
 
                 <h3 className="mt-2 pr-8 font-display text-2xl font-bold leading-tight text-[#264B82] sm:text-3xl">
                   {lang === 'ta' && product.nameTa ? product.nameTa : product.name}
                 </h3>
+
+                <button
+                  type="button"
+                  onClick={() => (onOpenReviews ? onOpenReviews(product) : onViewDetails(product))}
+                  aria-label="View customer reviews"
+                  className="mt-2 inline-flex text-left transition-opacity hover:opacity-75"
+                >
+                  <StarRating rating={product.rating} reviewCount={product.reviewCount} size="sm" />
+                </button>
 
                 <div className="mt-3 flex items-baseline gap-3 tabular-nums">
                   <span className="text-xl font-bold text-[#264B82]">{formatINR(product.sellingPrice)}</span>
@@ -174,6 +231,7 @@ export default function QuickViewModal({
                           type="button"
                           onClick={() => {
                             setSelectedColor(colorName);
+                            setActiveImageIdx(0);
                             const match = product.variants.find((v) => v.color === colorName && v.stock > 0);
                             if (match) setSelectedSize(match.size);
                           }}

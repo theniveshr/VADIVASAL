@@ -611,28 +611,28 @@ export function AdminPaymentsSection({
       </div>
 
       {/* Reconciliation Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
-          <div className="text-xs text-[#64748B]">Gross Collected (Gateway)</div>
-          <div className="mt-1 text-xl font-bold text-[#172B4D]">{formatINR(paidTotal)}</div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-3.5 sm:p-4">
+          <div className="truncate text-xs text-[#64748B]">Gross Collected (Gateway)</div>
+          <div className="mt-1 truncate text-lg font-bold text-[#172B4D] sm:text-xl">{formatINR(paidTotal)}</div>
         </div>
-        <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
-          <div className="text-xs text-[#64748B]">Total Refunded</div>
-          <div className="mt-1 text-xl font-bold text-[#DC4545]">{formatINR(refundedTotal)}</div>
+        <div className="min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-3.5 sm:p-4">
+          <div className="truncate text-xs text-[#64748B]">Total Refunded</div>
+          <div className="mt-1 truncate text-lg font-bold text-[#DC4545] sm:text-xl">{formatINR(refundedTotal)}</div>
         </div>
-        <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
-          <div className="text-xs text-[#64748B]">Open Return / Failure Alerts</div>
-          <div className="mt-1 text-xl font-bold text-[#172B4D]">{failedCount} failed · {returnsList.filter((r) => r.refundStatus === 'Pending').length} pending refunds</div>
+        <div className="col-span-2 min-w-0 rounded-xl border border-[#E5E7EB] bg-white p-3.5 sm:col-span-1 sm:p-4">
+          <div className="truncate text-xs text-[#64748B]">Open Return / Failure Alerts</div>
+          <div className="mt-1 text-lg font-bold text-[#172B4D] sm:text-xl">{failedCount} failed · {returnsList.filter((r) => r.refundStatus === 'Pending').length} pending refunds</div>
         </div>
       </div>
 
-      <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-white p-1">
+      <div className="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-[#E5E7EB] bg-white p-1">
         {(['all', 'paid', 'failed', 'refunded', 'pending'] as const).map((st) => (
           <button
             key={st}
             type="button"
             onClick={() => setStatusFilter(st)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold uppercase ${statusFilter === st ? 'bg-[#172B4D] text-white' : 'text-[#64748B]'}`}
+            className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold uppercase sm:px-3 ${statusFilter === st ? 'bg-[#172B4D] text-white' : 'text-[#64748B]'}`}
           >
             {st}
           </button>

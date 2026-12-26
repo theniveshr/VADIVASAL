@@ -12,6 +12,7 @@ interface Props {
   onViewAll: () => void;
   onSelectProduct: (product: Product) => void;
   onQuickView: (product: Product) => void;
+  onOpenReviews?: (product: Product) => void;
   onToggleWishlist: (productId: string) => void;
   onQuickAdd: (product: Product) => void;
 }
@@ -26,6 +27,7 @@ export default function JustArrivedSection({
   onViewAll,
   onSelectProduct,
   onQuickView,
+  onOpenReviews,
   onToggleWishlist,
   onQuickAdd,
 }: Props) {
@@ -177,6 +179,7 @@ export default function JustArrivedSection({
                 wishlisted={wishlistedIds.includes(product.id)}
                 onSelect={onSelectProduct}
                 onQuickView={onQuickView}
+                onOpenReviews={onOpenReviews}
                 onToggleWishlist={onToggleWishlist}
                 onQuickAdd={onQuickAdd}
               />

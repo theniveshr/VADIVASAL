@@ -35,10 +35,8 @@ export default function AuthHeader({
         </button>
 
         {/* Right: Language switcher + Account navigation */}
-        <div className="flex shrink-0 items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] sm:gap-5 sm:text-xs sm:tracking-[0.16em]">
-          <div className="hidden sm:block">
-            <LanguageSwitcher lang={lang} onChange={onChangeLang} />
-          </div>
+        <div className="flex shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] sm:gap-5 sm:text-xs sm:tracking-[0.16em]">
+          <LanguageSwitcher lang={lang} onChange={onChangeLang} />
 
           <button
             type="button"

@@ -114,12 +114,12 @@ export default function CinematicHero({
         />
       )}
 
-      {/* Left-Aligned Red & Brush-Script OPENING Sale Lockup */}
+      {/* Left-Aligned Red & Brush-Script GRAND OPENING Sale Lockup */}
       <div className="relative z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-center px-4 pb-12 pt-14 sm:px-6 md:px-12 md:pb-20 md:pt-6 lg:px-16">
         <motion.button
           type="button"
           onClick={onShopOpeningOffers}
-          aria-label={lang === 'ta' ? 'திறப்பு விழா சலுகைகளைக் காண்க' : 'Open Grand Reopening Sale Offers'}
+          aria-label={lang === 'ta' ? 'திறப்பு விழா சலுகைகளைக் காண்க' : 'Open Grand Opening Sale Offers'}
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.55 }}
@@ -130,7 +130,19 @@ export default function CinematicHero({
             style={{
               fontFamily: "'Montserrat', sans-serif",
               fontWeight: 800,
-              fontSize: 'clamp(3rem, 8.5vw, 7.5rem)',
+              fontSize: 'clamp(2.6rem, 6.8vw, 6.1rem)',
+              lineHeight: 0.9,
+              letterSpacing: '-0.025em',
+            }}
+          >
+            GRAND
+          </span>
+          <span
+            className="block uppercase text-[#ea0303]"
+            style={{
+              fontFamily: "'Montserrat', sans-serif",
+              fontWeight: 800,
+              fontSize: 'clamp(2.6rem, 6.8vw, 6.1rem)',
               lineHeight: 0.92,
               letterSpacing: '-0.025em',
             }}
@@ -141,9 +153,9 @@ export default function CinematicHero({
             className="block text-[#ea0303]"
             style={{
               fontFamily: "'Kaushan Script', 'Caveat Brush', cursive",
-              fontSize: 'clamp(4.15rem, 11.5vw, 10.5rem)',
+              fontSize: 'clamp(3.6rem, 9.4vw, 8.6rem)',
               lineHeight: 0.95,
-              marginTop: '-0.22em',
+              marginTop: '-0.2em',
               paddingLeft: '0.06em',
             }}
           >

@@ -335,12 +335,12 @@ export default function AdminDashboard({
   };
 
   if (checking) {
-    return <div className="flex min-h-screen items-center justify-center bg-[#F7F8FA] text-sm text-[#64748B]">Loading VADIVASAL Commerce Console...</div>;
+    return <div className="admin-console flex min-h-screen items-center justify-center bg-[#F7F8FA] text-base text-[#64748B]">Loading VADIVASAL Commerce Console...</div>;
   }
 
   if (!admin && customerUser && customerUser.role === 'customer') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F8FA] px-4 py-12 font-sans">
+      <div className="admin-console flex min-h-screen items-center justify-center bg-[#F7F8FA] px-4 py-12 font-sans">
         <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-8 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#DC4545]/10 text-[#DC4545]">
             <Shield className="h-6 w-6" />
@@ -364,7 +364,7 @@ export default function AdminDashboard({
 
   if (!admin) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F8FA] px-4 py-12 font-sans">
+      <div className="admin-console flex min-h-screen items-center justify-center bg-[#F7F8FA] px-4 py-12 font-sans">
         <div className="w-full max-w-md rounded-2xl border border-[#E5E7EB] bg-white p-8">
           <div className="flex items-center justify-between">
             <div>
@@ -514,7 +514,7 @@ export default function AdminDashboard({
                 setMobileNavOpen(false);
               }}
               title={sidebarCollapsed && !isMobile ? item.label : undefined}
-              className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[13px] font-medium transition-colors ${
+              className={`flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left text-sm font-medium transition-colors ${
                 active
                   ? 'bg-[#172B4D] font-semibold text-white'
                   : 'text-[#64748B] hover:bg-[#F7F8FA] hover:text-[#172B4D]'
@@ -574,9 +574,9 @@ export default function AdminDashboard({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F7F8FA] font-sans text-[#172B4D]">
+    <div className="admin-console flex min-h-screen bg-[#F7F8FA] font-sans text-[#172B4D]">
       {/* Fixed Collapsible Desktop Sidebar */}
-      <aside className={`hidden shrink-0 border-r border-[#E5E7EB] bg-white transition-all duration-200 lg:block ${sidebarCollapsed ? 'w-[72px]' : 'w-64'}`}>
+      <aside className={`hidden shrink-0 border-r border-[#E5E7EB] bg-white transition-all duration-200 lg:block ${sidebarCollapsed ? 'w-[76px]' : 'w-72'}`}>
         <div className="sticky top-0 h-screen">{renderSidebar(false)}</div>
       </aside>
 
@@ -591,24 +591,23 @@ export default function AdminDashboard({
       {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Header */}
-        <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] bg-white px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex flex-nowrap items-center justify-between gap-2 border-b border-[#E5E7EB] bg-white px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#E5E7EB] text-[#172B4D] lg:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E7EB] text-[#172B4D] lg:hidden"
               aria-label="Open admin menu"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <div>
-              <div className="text-[11px] font-medium text-[#64748B]">
-                VADIVASAL <span className="mx-1">/</span> <span className="text-[#172B4D]">{currentNavLabel}</span>
-              </div>
+            <div className="min-w-0 truncate text-[11px] font-medium text-[#64748B]">
+              <span className="hidden sm:inline">VADIVASAL <span className="mx-1">/</span></span>
+              <span className="font-semibold text-[#172B4D] sm:font-medium">{currentNavLabel}</span>
             </div>
           </div>
 
-          <div className="flex flex-1 items-center justify-end gap-2.5 sm:gap-3">
+          <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5 md:flex-1 md:gap-3">
             {/* Global Search */}
             <div className="relative hidden w-full max-w-xs md:block">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
@@ -620,10 +619,10 @@ export default function AdminDashboard({
               />
             </div>
 
-            <span className="hidden text-xs font-medium text-[#64748B] xl:inline">{todayFormatted}</span>
+            <span className="hidden shrink-0 whitespace-nowrap text-xs font-medium text-[#64748B] xl:inline">{todayFormatted}</span>
 
             {/* Quick Create Menu */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -631,9 +630,9 @@ export default function AdminDashboard({
                   setNotifPopoverOpen(false);
                   setProfileMenuOpen(false);
                 }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#356AE6] px-3 text-xs font-semibold text-white hover:bg-[#172B4D]"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#356AE6] px-2.5 text-xs font-semibold text-white hover:bg-[#172B4D] sm:px-3"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">Quick Create</span>
               </button>
               {quickAddOpen && (
@@ -684,7 +683,7 @@ export default function AdminDashboard({
                 )}
               </button>
               {notifPopoverOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-[#E5E7EB] bg-white p-3 text-xs shadow-lg">
+                <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[#E5E7EB] bg-white p-3 text-xs shadow-lg sm:w-80">
                   <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-2">
                     <span className="font-bold text-[#172B4D]">Store Alerts ({unreadCount})</span>
                     <button
@@ -720,7 +719,7 @@ export default function AdminDashboard({
             </div>
 
             {/* Admin Profile Dropdown */}
-            <div className="relative">
+            <div className="relative shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -728,9 +727,9 @@ export default function AdminDashboard({
                   setNotifPopoverOpen(false);
                   setQuickAddOpen(false);
                 }}
-                className="flex h-9 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-2.5 text-xs font-semibold text-[#172B4D]"
+                className="flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-[#E5E7EB] bg-white px-2 text-xs font-semibold text-[#172B4D] sm:px-2.5"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#172B4D] text-[10px] font-bold text-white">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#172B4D] text-[10px] font-bold text-white">
                   {admin.name.slice(0, 2).toUpperCase()}
                 </span>
                 <span className="hidden sm:inline">{admin.name}</span>
@@ -750,7 +749,7 @@ export default function AdminDashboard({
         </header>
 
         {/* Body */}
-        <main className="flex-1 p-4 sm:p-6 md:p-8">
+        <main className="flex-1 p-3.5 sm:p-6 md:p-8">
           {loadingTab && (
             <div className="mb-4 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs text-[#64748B]">
               Syncing live store data...

@@ -145,13 +145,13 @@ export default function AdminOverviewSection({
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-white p-1">
+        <div className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto no-scrollbar rounded-xl border border-[#E5E7EB] bg-white p-1">
           {RANGE_OPTIONS.map((opt) => (
             <button
               key={opt.id}
               type="button"
               onClick={() => onChangeRange(opt.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 ${
                 range === opt.id
                   ? 'bg-[#172B4D] text-white'
                   : 'text-[#64748B] hover:text-[#172B4D]'
@@ -163,8 +163,8 @@ export default function AdminOverviewSection({
         </div>
       </div>
 
-      {/* Row 1 & 2: 8 Clickable KPI Summary Cards (4 per row on xl) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Row 1 & 2: 8 Clickable KPI Summary Cards (2 per row on mobile, 4 per row on xl) */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {kpiCards.map((card) => {
           const Icon = card.icon;
           const positive = (card.delta ?? 0) >= 0;
@@ -173,21 +173,21 @@ export default function AdminOverviewSection({
               key={card.label}
               type="button"
               onClick={() => onNavigateTab(card.target)}
-              className="group rounded-xl border border-[#E5E7EB] bg-white p-5 text-left transition-all hover:border-[#356AE6]/50"
+              className="group flex min-w-0 flex-col justify-between rounded-xl border border-[#E5E7EB] bg-white p-3.5 text-left transition-all hover:border-[#356AE6]/50 sm:p-5"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <span className="text-xs font-medium text-[#64748B]">{card.label}</span>
-                  <div className="mt-1.5 text-2xl font-bold tabular-nums text-[#172B4D]">
+              <div className="flex items-start justify-between gap-2 sm:gap-3">
+                <div className="min-w-0">
+                  <span className="block truncate text-xs font-medium text-[#64748B]">{card.label}</span>
+                  <div className="mt-1.5 truncate text-lg font-bold tabular-nums text-[#172B4D] sm:text-2xl">
                     {card.value}
                   </div>
                 </div>
-                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${card.iconBg}`}>
-                  <Icon className="h-5 w-5" />
+                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10 ${card.iconBg}`}>
+                  <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
                 </div>
               </div>
-              <div className="mt-3 flex items-center justify-between gap-2 text-xs">
-                <span className="truncate text-[#64748B]">{card.subtext}</span>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 text-xs">
+                <span className="min-w-0 truncate text-[#64748B]">{card.subtext}</span>
                 {card.delta !== undefined && card.delta !== null && (
                   <span
                     className={`inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-0.5 font-semibold ${

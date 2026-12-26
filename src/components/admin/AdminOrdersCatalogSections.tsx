@@ -23,6 +23,12 @@ import type {
   Role,
 } from '../../types';
 import { apiFetch, formatINR } from '../../lib/api';
+import {
+  getCategoryGallerySlotLabels,
+  getProductGalleryCompleteness,
+  getSpecFieldsForCategory,
+  resolveProductColorImages,
+} from '../../lib/productImages';
 import { downloadCsv, printAdminOrderInvoice, statusBadgeClass } from './adminUtils';
 
 const ALL_STATUSES: OrderStatus[] = [
@@ -698,7 +704,7 @@ export function AdminProductsSection({
 }: ProductsProps) {
   const [query, setQuery] = useState('');
   const [catFilter, setCatFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive' | 'incomplete_gallery'>('all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -716,6 +722,8 @@ export function AdminProductsSection({
     sellingPrice: 799,
     description: '',
     imagesText: '/src/assets/images/product_shirt_showcase_1798215828393.jpg',
+    colorImages: {} as Record<string, string[]>,
+    specifications: {} as Record<string, string>,
     status: 'active' as 'active' | 'inactive',
     featured: false,
     newArrival: true,
@@ -740,7 +748,11 @@ export function AdminProductsSection({
   const filtered = useMemo(() => {
     return products.filter((p) => {
       if (catFilter !== 'all' && p.category !== catFilter) return false;
-      if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+      if (statusFilter === 'incomplete_gallery') {
+        if (getProductGalleryCompleteness(p).complete) return false;
+      } else if (statusFilter !== 'all' && p.status !== statusFilter) {
+        return false;
+      }
       if (effectiveQuery) {
         const hay = `${p.name} ${p.sku} ${p.brand} ${p.subcategory}`.toLowerCase();
         if (!hay.includes(effectiveQuery)) return false;
@@ -765,6 +777,13 @@ export function AdminProductsSection({
       sellingPrice: p.sellingPrice,
       description: p.description,
       imagesText: p.images.join('\n'),
+      colorImages: Object.fromEntries(
+        Array.from(new Set(p.variants.map((v) => v.color))).map((col) => [
+          col,
+          p.colorImages?.[col] || resolveProductColorImages(p, col),
+        ])
+      ),
+      specifications: p.specifications ? { ...p.specifications } : {},
       status: p.status,
       featured: p.featured,
       newArrival: p.newArrival,
@@ -788,6 +807,8 @@ export function AdminProductsSection({
       sellingPrice: 799,
       description: 'Comfortable everyday apparel crafted for Indian climate.',
       imagesText: '/src/assets/images/product_shirt_showcase_1798215828393.jpg',
+      colorImages: {} as Record<string, string[]>,
+      specifications: {} as Record<string, string>,
       status: 'active',
       featured: false,
       newArrival: true,
@@ -823,6 +844,15 @@ export function AdminProductsSection({
     }));
 
     try {
+      const cleanedColorImages: Record<string, string[]> = {};
+      for (const [col, list] of Object.entries(form.colorImages)) {
+        const clean = list.map((u) => u.trim()).filter(Boolean);
+        if (clean.length > 0) cleanedColorImages[col] = clean;
+      }
+      const cleanedSpecs: Record<string, string> = {};
+      for (const [k, v] of Object.entries(form.specifications)) {
+        if (v.trim()) cleanedSpecs[k] = v.trim();
+      }
       const payload = {
         name: form.name.trim(),
         brand: form.brand.trim(),
@@ -833,6 +863,8 @@ export function AdminProductsSection({
         sellingPrice: Number(form.sellingPrice),
         description: form.description.trim() || form.name.trim(),
         images,
+        colorImages: Object.keys(cleanedColorImages).length > 0 ? cleanedColorImages : undefined,
+        specifications: Object.keys(cleanedSpecs).length > 0 ? cleanedSpecs : undefined,
         status: form.status,
         featured: form.featured,
         newArrival: form.newArrival,
@@ -1010,6 +1042,7 @@ export function AdminProductsSection({
           <option value="all">All Visibility</option>
           <option value="active">Published (Active)</option>
           <option value="inactive">Draft (Inactive)</option>
+          <option value="incomplete_gallery">Incomplete Gallery (&lt;5 imgs/colour)</option>
         </select>
       </div>
 
@@ -1053,6 +1086,7 @@ export function AdminProductsSection({
                 <th className="px-4 py-3 font-semibold">Category</th>
                 <th className="px-4 py-3 font-semibold">Price</th>
                 <th className="px-4 py-3 font-semibold">Stock</th>
+                <th className="px-4 py-3 font-semibold">Gallery</th>
                 <th className="px-4 py-3 font-semibold">Visibility</th>
                 <th className="px-4 py-3 text-right font-semibold">Actions</th>
               </tr>
@@ -1060,6 +1094,7 @@ export function AdminProductsSection({
             <tbody className="divide-y divide-[#F1F5F9]">
               {paged.map((p) => {
                 const totalStock = p.variants.reduce((s, v) => s + v.stock, 0);
+                const gal = getProductGalleryCompleteness(p);
                 return (
                   <tr key={p.id} className="hover:bg-[#F7F8FA]">
                     <td className="px-4 py-3">
@@ -1102,6 +1137,19 @@ export function AdminProductsSection({
                     </td>
                     <td className="px-4 py-3 font-semibold text-[#172B4D]">
                       {totalStock} ({p.variants.length} vars)
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${
+                          gal.complete
+                            ? 'border-[#16A36A]/25 bg-[#16A36A]/10 text-[#16A36A]'
+                            : 'border-[#E9A23B]/40 bg-[#E9A23B]/15 text-[#9A6010]'
+                        }`}
+                      >
+                        {gal.complete
+                          ? `Complete (${gal.totalImages}/${gal.requiredImages})`
+                          : `Incomplete (${gal.totalImages}/${gal.requiredImages})`}
+                      </span>
                     </td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase ${statusBadgeClass(p.status)}`}>
@@ -1226,6 +1274,9 @@ export function AdminProductsSection({
                   {categories.map((c) => (
                     <option key={c.id} value={c.slug}>{c.name}</option>
                   ))}
+                  {!categories.some((c) => c.slug === 'women') && (
+                    <option value="women">Women&apos;s Wear</option>
+                  )}
                 </select>
               </div>
               <div>
@@ -1404,6 +1455,161 @@ export function AdminProductsSection({
                     </button>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            {/* Product Highlights Specifications (used on 5th Infographic Slide) */}
+            <div className="mt-5 rounded-xl border border-[#E5E7EB] p-4">
+              <span className="font-semibold text-[#172B4D]">Product Highlights Specifications (5th Infographic)</span>
+              <p className="text-[11px] text-[#64748B]">
+                Displayed as callouts alongside the front product view. Leave blank to auto-read from stored description &amp; sizes.
+              </p>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {getSpecFieldsForCategory(form.category, form.subcategory).map((fieldLabel) => (
+                  <div key={fieldLabel}>
+                    <label className="block font-semibold text-[#475569]">{fieldLabel}</label>
+                    <input
+                      value={form.specifications[fieldLabel] || ''}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          specifications: { ...f.specifications, [fieldLabel]: e.target.value },
+                        }))
+                      }
+                      placeholder={`Enter ${fieldLabel.toLowerCase()}...`}
+                      className="mt-1 h-9 w-full rounded border border-[#E5E7EB] px-2.5 text-xs outline-none focus:border-[#356AE6]"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Per-Colour 5-View Gallery */}
+            <div className="mt-5 rounded-xl border border-[#E5E7EB] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-semibold text-[#172B4D]">Per-Colour Multi-Angle Galleries (5 Views per Colour)</span>
+                  <p className="text-[11px] text-[#64748B]">
+                    Upload or assign all 5 category-specific angles for every colour variant.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 space-y-4">
+                {(() => {
+                  const categorySlotLabels = getCategoryGallerySlotLabels(form.category, form.subcategory);
+                  return Array.from(new Set(form.variants.map((v) => v.color.trim()).filter(Boolean))).map((colorName) => {
+                  const list = form.colorImages[colorName] || [];
+                  const slots = Math.max(5, list.length);
+                  return (
+                    <div key={colorName} className="rounded-lg border border-[#E5E7EB] bg-[#F7F8FA] p-3">
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="font-bold text-[#172B4D]">{colorName}</span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                            list.filter((x) => x.trim()).length >= 5
+                              ? 'bg-[#16A36A]/10 text-[#16A36A]'
+                              : 'bg-[#E9A23B]/15 text-[#9A6010]'
+                          }`}
+                        >
+                          {list.filter((x) => x.trim()).length >= 5
+                            ? `${list.filter((x) => x.trim()).length} / 5 Complete`
+                            : `Incomplete (${list.filter((x) => x.trim()).length} / 5)`}
+                        </span>
+                      </div>
+                      <div className="space-y-2">
+                        {Array.from({ length: slots }).map((_, idx) => (
+                          <div key={idx} className="flex flex-wrap items-center gap-2">
+                            {list[idx]?.trim() ? (
+                              <img
+                                src={list[idx].trim()}
+                                alt={`${colorName} ${categorySlotLabels[idx] || idx + 1}`}
+                                className="h-9 w-8 shrink-0 rounded border border-[#E5E7EB] bg-white object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-9 w-8 shrink-0 items-center justify-center rounded border border-dashed border-[#CBD5E1] bg-white text-[9px] text-[#94A3B8]">
+                                —
+                              </div>
+                            )}
+                            <span className="w-36 shrink-0 text-[11px] font-semibold text-[#475569]">
+                              {categorySlotLabels[idx] || `Angle ${idx + 1}`}
+                            </span>
+                            <input
+                              placeholder="/images/products/..."
+                              value={list[idx] || ''}
+                              onChange={(e) => {
+                                const next = [...list];
+                                while (next.length <= idx) next.push('');
+                                next[idx] = e.target.value;
+                                setForm((f) => ({
+                                  ...f,
+                                  colorImages: { ...f.colorImages, [colorName]: next },
+                                }));
+                              }}
+                              className="h-8 min-w-0 flex-1 rounded border border-[#E5E7EB] bg-white px-2.5 font-mono text-[11px]"
+                            />
+                            <label className="inline-flex h-8 cursor-pointer items-center gap-1 rounded border border-[#E5E7EB] bg-white px-2.5 text-[11px] font-semibold text-[#172B4D] hover:border-[#356AE6]">
+                              <Upload className="h-3 w-3" />
+                              <span>{list[idx]?.trim() ? 'Replace' : 'Upload'}</span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                className="hidden"
+                                onChange={(ev) => {
+                                  const file = ev.target.files?.[0];
+                                  ev.target.value = '';
+                                  if (!file) return;
+                                  const reader = new FileReader();
+                                  reader.onload = async () => {
+                                    if (typeof reader.result !== 'string') return;
+                                    try {
+                                      const up = await apiFetch<{ url: string }>('/api/admin/products/upload-image', {
+                                        method: 'POST',
+                                        scope: 'admin',
+                                        body: JSON.stringify({
+                                          dataUrl: reader.result,
+                                          filenameHint: `${form.sku || 'prod'}-${colorName}-${idx + 1}`,
+                                        }),
+                                      });
+                                      const next = [...(form.colorImages[colorName] || [])];
+                                      while (next.length <= idx) next.push('');
+                                      next[idx] = up.url;
+                                      setForm((f) => ({
+                                        ...f,
+                                        colorImages: { ...f.colorImages, [colorName]: next },
+                                      }));
+                                      onToast(`Uploaded ${categorySlotLabels[idx] || 'image'} for ${colorName}.`, 'success');
+                                    } catch (err) {
+                                      onToast(err instanceof Error ? err.message : 'Upload failed.', 'error');
+                                    }
+                                  };
+                                  reader.readAsDataURL(file);
+                                }}
+                              />
+                            </label>
+                            {list[idx]?.trim() && (
+                              <button
+                                type="button"
+                                aria-label="Clear image"
+                                onClick={() => {
+                                  const next = [...list];
+                                  next[idx] = '';
+                                  setForm((f) => ({
+                                    ...f,
+                                    colorImages: { ...f.colorImages, [colorName]: next },
+                                  }));
+                                }}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded border border-[#E5E7EB] bg-white text-[#DC4545] hover:bg-red-50"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                });
+                })()}
               </div>
             </div>
 

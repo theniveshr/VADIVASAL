@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import type {
+  Address,
   CmsPageConfig,
   CmsPageKey,
   FaqCategory,
@@ -162,6 +163,21 @@ function FooterPageLayout({
 /* ========================================================================== */
 /* 1. CONTACT US PAGE (/contact)                                              */
 /* ========================================================================== */
+function getUserPersonalPhone(user: SafeUser | null, settings: StoreSettings): string {
+  if (!user) return '';
+  const rawMobile = (user.mobile || '').trim();
+  if (!rawMobile) return '';
+  const digits = rawMobile.replace(/\D/g, '').slice(-10);
+  const storeDigits = [
+    ...(settings.phones || []),
+    settings.whatsappNumber || '',
+  ].map((p) => p.replace(/\D/g, '').slice(-10));
+  if (user.role !== 'customer' && storeDigits.includes(digits)) {
+    return '';
+  }
+  return rawMobile;
+}
+
 export function ContactPage({
   settings,
   user,
@@ -174,13 +190,32 @@ export function ContactPage({
 
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
-  const [phone, setPhone] = useState(user?.mobile || '');
+  const [phone, setPhone] = useState(() => getUserPersonalPhone(user, settings));
   const [orderNumber, setOrderNumber] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    setName((prev) => prev || user.name || '');
+    setEmail((prev) => prev || user.email || '');
+    const personal = getUserPersonalPhone(user, settings);
+    if (personal) {
+      setPhone((prev) => prev || personal);
+      return;
+    }
+    apiFetch<{ addresses: Address[] }>('/api/addresses')
+      .then((res) => {
+        const def = res.addresses.find((a) => a.isDefault) || res.addresses[0];
+        if (def?.mobile) {
+          setPhone((prev) => prev || def.mobile);
+        }
+      })
+      .catch(() => {});
+  }, [user, settings]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -368,7 +403,7 @@ export function ContactPage({
                   required
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="10-digit mobile number"
+                  placeholder="Enter your 10-digit mobile number"
                   className="mt-1.5 h-12 w-full border border-[#E5E0D8] px-3.5 text-sm outline-none focus:border-[#264B82]"
                 />
               </div>

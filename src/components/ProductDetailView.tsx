@@ -16,20 +16,23 @@ import {
 } from 'lucide-react';
 import type { Product, Review, SafeUser, StoreSettings } from '../types';
 import { apiFetch, formatINR } from '../lib/api';
-import { resolveProductImages } from '../lib/productImages';
+import { getCategoryGallerySlotLabels, resolveProductColorImages } from '../lib/productImages';
 import type { Lang } from '../lib/i18n';
 import SafeImage from './SafeImage';
 import ProductCard from './ProductCard';
+import StarRating, { GoldenStars, RatingSummaryBreakdown } from './StarRating';
+import ProductHighlightsSlide from './ProductHighlightsSlide';
 
 interface Props {
   productId: string;
+  scrollToReviews?: boolean;
   lang: Lang;
   settings: StoreSettings;
   user: SafeUser | null;
   wishlistedIds: string[];
   onGoHome: () => void;
   onBack: (category?: string) => void;
-  onSelectProduct: (p: Product) => void;
+  onSelectProduct: (p: Product, scrollToReviews?: boolean) => void;
   onAddToCart: (product: Product, variantId: string, qty: number, openCheckout?: boolean) => void;
   onToggleWishlist: (productId: string) => void;
   onRequireLogin: () => void;
@@ -38,6 +41,7 @@ interface Props {
 
 export default function ProductDetailView({
   productId,
+  scrollToReviews = false,
   lang,
   settings,
   user,
@@ -92,11 +96,26 @@ export default function ProductDetailView({
       .finally(() => {
         if (active) setLoading(false);
       });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!scrollToReviews) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
     return () => {
       active = false;
     };
   }, [productId]);
+
+  const scrollToReviewsSection = () => {
+    const el = document.getElementById('product-reviews');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  useEffect(() => {
+    if (!scrollToReviews || loading || !product) return;
+    const timer = window.setTimeout(scrollToReviewsSection, 90);
+    return () => window.clearTimeout(timer);
+  }, [scrollToReviews, loading, product?.id]);
 
   if (loading) {
     return (
@@ -134,6 +153,18 @@ export default function ProductDetailView({
   const sizesForColor = product.variants.filter((v) => v.color === selectedColor);
   const activeVariant =
     product.variants.find((v) => v.color === selectedColor && v.size === selectedSize) || sizesForColor[0];
+  const galleryImages = resolveProductColorImages(product, selectedColor);
+  const slotLabels = getCategoryGallerySlotLabels(product.category, product.subcategory);
+  const hasCustomHighlightsImg = galleryImages.length >= 5;
+  const highlightsIndex = hasCustomHighlightsImg ? 4 : galleryImages.length;
+  const isShowingHighlights = activeImage === highlightsIndex;
+  const activeGallerySrc = galleryImages[activeImage] || galleryImages[0] || '';
+  const frontHighlightSrc = galleryImages[3] || galleryImages[0] || '';
+  const liveReviewCount = reviews.length;
+  const liveRating =
+    liveReviewCount > 0
+      ? Number((reviews.reduce((sum, r) => sum + r.rating, 0) / liveReviewCount).toFixed(1))
+      : 0;
 
   const isWishlisted = wishlistedIds.includes(product.id);
   const title = lang === 'ta' && product.nameTa ? product.nameTa : product.name;
@@ -182,7 +213,15 @@ export default function ProductDetailView({
   };
 
   const categoryLabel =
-    product.category === 'men' ? 'MEN' : product.category === 'kids' ? 'KIDS' : 'FOOTWEAR';
+    product.category === 'men'
+      ? 'MEN'
+      : product.category === 'women'
+        ? 'WOMEN'
+        : product.category === 'kids'
+          ? 'KIDS'
+          : product.category === 'footwear'
+            ? 'FOOTWEAR'
+            : product.category.toUpperCase();
 
   return (
     <div className="bg-white">
@@ -215,53 +254,109 @@ export default function ProductDetailView({
           {/* Gallery */}
           <div className="lg:col-span-7">
             <div className="flex flex-col-reverse gap-4 md:flex-row">
-              {resolveProductImages(product).length > 1 && (
-                <div className="flex gap-3 overflow-x-auto md:w-20 md:flex-col">
-                  {resolveProductImages(product).map((img, i) => (
+              <div className="flex gap-3 overflow-x-auto pb-1 md:w-20 md:flex-col md:pb-0">
+                {galleryImages.map((img, i) => {
+                  if (hasCustomHighlightsImg && i === 4) return null;
+                  return (
                     <button
-                      key={`${img}-${i}`}
+                      key={`${selectedColor}-${img}-${i}`}
                       type="button"
                       onClick={() => {
                         setActiveImage(i);
                         setZoomed(false);
                       }}
-                      className={`h-24 w-18 shrink-0 overflow-hidden border transition-all md:h-24 md:w-full ${
-                        activeImage === i ? 'border-[#111111]' : 'border-[#EAEAEA] opacity-65 hover:opacity-100'
+                      title={slotLabels[i] || `View ${i + 1}`}
+                      className={`group/thumb relative h-24 w-18 shrink-0 overflow-hidden border transition-all md:h-24 md:w-full ${
+                        activeImage === i ? 'border-[#264B82] ring-1 ring-[#264B82]' : 'border-[#EAEAEA] opacity-65 hover:opacity-100'
                       }`}
                     >
-                      <SafeImage src={img} alt={`${title} view ${i + 1}`} className="h-full w-full object-cover" />
+                      <SafeImage
+                        src={img}
+                        alt={`${title} (${selectedColor || 'Default'}) - ${slotLabels[i] || `View ${i + 1}`}`}
+                        className="h-full w-full object-cover"
+                      />
                     </button>
-                  ))}
-                </div>
-              )}
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveImage(highlightsIndex);
+                    setZoomed(false);
+                  }}
+                  title="Product Highlights Infographic"
+                  className={`flex h-24 w-18 shrink-0 flex-col items-center justify-center border px-1 text-center text-[10px] font-bold uppercase tracking-wider transition-all md:h-24 md:w-full ${
+                    isShowingHighlights
+                      ? 'border-[#264B82] bg-[#264B82] text-white'
+                      : 'border-[#EAEAEA] bg-[#FAF8F5] text-[#264B82] hover:border-[#264B82]'
+                  }`}
+                >
+                  <span>HIGHLIGHTS</span>
+                  <span className="mt-0.5 text-[9px] font-normal opacity-80">SPECS</span>
+                </button>
+              </div>
 
               <div
-                onClick={() => setZoomed((z) => !z)}
-                className="group relative flex-1 cursor-zoom-in overflow-hidden bg-[#F7F7F5]"
+                onClick={() => {
+                  if (!isShowingHighlights) setZoomed((z) => !z);
+                }}
+                className={`group relative flex-1 overflow-hidden bg-[#F7F7F5] ${isShowingHighlights ? 'cursor-default' : 'cursor-zoom-in'}`}
               >
                 <AnimatePresence mode="wait">
                   <motion.div
-                    key={activeImage}
+                    key={`${selectedColor}-${activeImage}`}
                     initial={{ opacity: 0.7 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0.7 }}
                     transition={{ duration: 0.2 }}
                     className="aspect-[3/4] w-full overflow-hidden"
                   >
-                    <SafeImage
-                      src={resolveProductImages(product)[activeImage] || resolveProductImages(product)[0] || ''}
-                      alt={title}
-                      loading="eager"
-                      className={`h-full w-full object-cover object-center transition-transform duration-500 ease-out ${
-                        zoomed ? 'scale-125 cursor-zoom-out' : 'group-hover:scale-105'
-                      }`}
-                    />
+                    {isShowingHighlights ? (
+                      <ProductHighlightsSlide
+                        product={product}
+                        selectedColor={selectedColor}
+                        colorHex={activeVariant?.colorHex}
+                        frontImageSrc={frontHighlightSrc}
+                      />
+                    ) : activeGallerySrc ? (
+                      <SafeImage
+                        src={activeGallerySrc}
+                        alt={`${title} (${selectedColor || 'Default'})`}
+                        loading="eager"
+                        className={`h-full w-full object-cover object-center transition-transform duration-500 ease-out ${
+                          zoomed ? 'scale-125 cursor-zoom-out' : 'group-hover:scale-105'
+                        }`}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-8 text-center">
+                        <span
+                          className="h-16 w-16 border border-black/15"
+                          style={{ backgroundColor: activeVariant?.colorHex || '#E5E0D8' }}
+                        />
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#264B82]">
+                          {selectedColor} · Gallery Pending
+                        </p>
+                        <p className="max-w-xs text-xs text-[#666666]">
+                          Dedicated 5-angle photography for this colour can be uploaded in Admin Console → Products.
+                        </p>
+                      </div>
+                    )}
                   </motion.div>
                 </AnimatePresence>
-                <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1.5 border border-[#EAEAEA] bg-white/90 px-3 py-1.5 text-[11px] uppercase tracking-wider text-[#111111]">
-                  <ZoomIn className="h-3.5 w-3.5" />
-                  <span>{zoomed ? 'RESET' : 'ZOOM'}</span>
-                </span>
+                {!isShowingHighlights && (
+                  <>
+                    <span className="pointer-events-none absolute left-4 top-4 border border-[#EAEAEA] bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#264B82]">
+                      {selectedColor ? `${selectedColor} · ` : ''}
+                      {slotLabels[activeImage] || `View ${activeImage + 1}`}
+                    </span>
+                    {activeGallerySrc && (
+                      <span className="pointer-events-none absolute bottom-4 right-4 inline-flex items-center gap-1.5 border border-[#EAEAEA] bg-white/90 px-3 py-1.5 text-[11px] uppercase tracking-wider text-[#111111]">
+                        <ZoomIn className="h-3.5 w-3.5" />
+                        <span>{zoomed ? 'RESET' : 'ZOOM'}</span>
+                      </span>
+                    )}
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -279,20 +374,16 @@ export default function ProductDetailView({
 
               <h1 className="mt-3 font-display text-4xl font-bold leading-[1.06] text-[#264B82] md:text-[46px]">{title}</h1>
 
-              {reviews.length > 0 && (
-                <div className="mt-3 flex items-center gap-2 text-sm text-[#888888]">
-                  <div className="flex items-center gap-1">
-                    <Star className="h-4 w-4 fill-[#264B82] text-[#264B82]" />
-                    <span className="font-semibold text-[#264B82] tabular-nums">
-                      {(reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)}
-                    </span>
-                  </div>
-                  <span aria-hidden="true">·</span>
-                  <a href="#product-reviews" className="underline underline-offset-4 hover:text-[#264B82]">
-                    {reviews.length} {reviews.length === 1 ? 'review' : 'reviews'}
-                  </a>
-                </div>
-              )}
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={scrollToReviewsSection}
+                  aria-label="Go to customer reviews"
+                  className="cursor-pointer text-left transition-opacity hover:opacity-80"
+                >
+                  <StarRating rating={liveRating} reviewCount={liveReviewCount} size="md" />
+                </button>
+              </div>
 
               <div className="mt-5 flex items-baseline gap-3.5 tabular-nums">
                 <span className="text-[26px] font-bold text-[#264B82]">{formatINR(product.sellingPrice)}</span>
@@ -326,6 +417,8 @@ export default function ProductDetailView({
                       type="button"
                       onClick={() => {
                         setSelectedColor(c.name);
+                        setActiveImage(0);
+                        setZoomed(false);
                         const firstSize = product.variants.find((v) => v.color === c.name && v.stock > 0);
                         if (firstSize) setSelectedSize(firstSize.size);
                       }}
@@ -498,14 +591,19 @@ export default function ProductDetailView({
         </div>
 
         {/* Reviews */}
-        <section id="product-reviews" className="mt-24 border-t border-[#EAEAEA] pt-16">
+        <section id="product-reviews" className="scroll-mt-24 mt-24 border-t border-[#EAEAEA] pt-16">
           <div className="grid gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <h2 className="type-section font-display text-[#111111]">CUSTOMER REVIEWS</h2>
-              <p className="mt-2 text-sm text-[#666666]">
-                Verified-purchase reviews can be submitted after ordering this item.
-              </p>
-              <form onSubmit={submitReview} className="mt-6 space-y-3.5 border border-[#EAEAEA] bg-[#F7F7F5] p-6">
+            <div className="space-y-6 lg:col-span-5">
+              <div>
+                <h2 className="type-section font-display text-[#264B82]">CUSTOMER REVIEWS</h2>
+                <p className="mt-2 text-sm text-[#666666]">
+                  Verified-purchase reviews can be submitted after ordering this item.
+                </p>
+              </div>
+
+              <RatingSummaryBreakdown rating={liveRating} reviews={reviews} />
+
+              <form onSubmit={submitReview} className="space-y-3.5 border border-[#EAEAEA] bg-[#F7F7F5] p-6">
                 <div className="text-xs uppercase tracking-[0.16em] text-[#111111]">WRITE A REVIEW</div>
                 <div className="flex items-center gap-1.5">
                   {[1, 2, 3, 4, 5].map((n) => (
@@ -517,9 +615,12 @@ export default function ProductDetailView({
                       className="p-0.5"
                     >
                       <Star
-                        className={`h-4 w-4 ${
-                          n <= reviewForm.rating ? 'fill-[#111111] text-[#111111]' : 'text-[#CCCCCC]'
-                        }`}
+                        className="h-4 w-4"
+                        style={
+                          n <= reviewForm.rating
+                            ? { color: '#D6A52A', fill: '#D6A52A' }
+                            : { color: '#CCCCCC' }
+                        }
                       />
                     </button>
                   ))}
@@ -563,10 +664,8 @@ export default function ProductDetailView({
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">{new Date(r.createdAt).toLocaleDateString('en-IN')}</span>
                     </div>
-                    <div className="mt-2 flex items-center gap-0.5">
-                      {Array.from({ length: r.rating }).map((_, i) => (
-                        <Star key={i} className="h-3.5 w-3.5 fill-[#111111] text-[#111111]" />
-                      ))}
+                    <div className="mt-2">
+                      <GoldenStars rating={r.rating} size="sm" />
                     </div>
                     <h3 className="mt-2 text-sm font-medium text-[#111111]">{r.title}</h3>
                     <p className="mt-1 text-sm leading-relaxed text-[#666666]">{r.comment}</p>
@@ -588,7 +687,8 @@ export default function ProductDetailView({
                   product={p}
                   lang={lang}
                   wishlisted={wishlistedIds.includes(p.id)}
-                  onSelect={onSelectProduct}
+                  onSelect={(prod) => onSelectProduct(prod)}
+                  onOpenReviews={(prod) => onSelectProduct(prod, true)}
                   onToggleWishlist={onToggleWishlist}
                   onQuickAdd={(prod) => {
                     const first = prod.variants.find((v) => v.stock > 0);

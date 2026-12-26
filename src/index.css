@@ -118,6 +118,48 @@
   scrollbar-width: none;
 }
 
+/* Improved readable typography scale across all Admin Console pages */
+.admin-console {
+  font-size: 16px;
+  line-height: 1.55;
+}
+.admin-console .text-\[10px\] {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+.admin-console .text-\[11px\] {
+  font-size: 0.875rem;
+  line-height: 1.3rem;
+}
+.admin-console .text-xs {
+  font-size: 0.95rem;
+  line-height: 1.45rem;
+}
+.admin-console .text-\[13px\] {
+  font-size: 1rem;
+  line-height: 1.45rem;
+}
+.admin-console .text-sm {
+  font-size: 1.05rem;
+  line-height: 1.5rem;
+}
+.admin-console .text-base {
+  font-size: 1.15rem;
+  line-height: 1.6rem;
+}
+.admin-console .text-lg {
+  font-size: 1.3rem;
+  line-height: 1.75rem;
+}
+.admin-console .text-xl {
+  font-size: 1.55rem;
+  line-height: 2rem;
+}
+.admin-console .text-2xl {
+  font-size: 1.85rem;
+  line-height: 2.25rem;
+}
+
 @keyframes ticker-marquee {
   0% {
     transform: translateX(0%);
