@@ -8,8 +8,8 @@ import type {
   FaqItem,
   FooterLinkKey,
   StoreSettings,
-} from '../../types';
-import { apiFetch } from '../../lib/api';
+} from '@/types';
+import { apiFetch } from '@/services/api';
 
 const PAGE_LABELS: Array<{ key: CmsPageKey; label: string }> = [
   { key: 'privacy-policy', label: 'Privacy Policy (/privacy-policy)' },

@@ -39,7 +39,7 @@ import {
   verifyRazorpayPaymentSignature,
   verifyWebhookSignature,
 } from './server/razorpay';
-import { isValidEmail, isValidPinCode, normalizeIndianMobile } from './src/lib/validation';
+import { isValidEmail, isValidPinCode, normalizeIndianMobile } from './src/utils/validation';
 import type {
   Address,
   AuditLogRecord,
@@ -937,36 +937,16 @@ async function startServer() {
       if (channel === 'email' && db.users.some((u) => u.email.toLowerCase() === normalizedTarget && u.role === 'customer')) {
         return res.status(409).json({ error: 'An account with this email already exists.' });
       }
-      if (channel === 'mobile') {
-        const incomingDigits = normalizeIndianMobile(normalizedTarget, countryCode).digits;
-        const dup = db.users.some(
-          (u) => u.role === 'customer' && normalizeIndianMobile(u.mobile, u.countryCode || '+91').digits === incomingDigits
-        );
-        if (dup) {
-          return res.status(409).json({ error: 'An account with this mobile number already exists.' });
-        }
-      }
     } else {
       const { token } = extractTokenFromRequest(req, 'customer');
       const payload = verifySession(token);
       if (!payload) return res.status(401).json({ error: 'Please sign in to verify account updates.' });
 
-      if (purpose === 'profile_update') {
-        if (channel === 'email') {
-          const dup = db.users.some(
-            (u) => u.id !== payload.userId && u.role === 'customer' && u.email.toLowerCase() === normalizedTarget
-          );
-          if (dup) return res.status(409).json({ error: 'Another account already uses this email.' });
-        } else {
-          const incomingDigits = normalizeIndianMobile(normalizedTarget, countryCode).digits;
-          const dup = db.users.some(
-            (u) =>
-              u.id !== payload.userId &&
-              u.role === 'customer' &&
-              normalizeIndianMobile(u.mobile, u.countryCode || '+91').digits === incomingDigits
-          );
-          if (dup) return res.status(409).json({ error: 'Another account already uses this mobile number.' });
-        }
+      if (purpose === 'profile_update' && channel === 'email') {
+        const dup = db.users.some(
+          (u) => u.id !== payload.userId && u.role === 'customer' && u.email.toLowerCase() === normalizedTarget
+        );
+        if (dup) return res.status(409).json({ error: 'Another account already uses this email.' });
       }
     }
 
@@ -1036,14 +1016,6 @@ async function startServer() {
       if (!user) return res.status(404).json({ error: 'Customer not found.' });
 
       if (parsed.data.channel === 'mobile') {
-        const incomingDigits = normalizeIndianMobile(normalizedTarget, countryCode).digits;
-        const dup = db.users.some(
-          (u) =>
-            u.id !== user.id &&
-            u.role === 'customer' &&
-            normalizeIndianMobile(u.mobile, u.countryCode || '+91').digits === incomingDigits
-        );
-        if (dup) return res.status(409).json({ error: 'Another account already uses this mobile number.' });
         user.mobile = normalizedTarget;
         user.countryCode = countryCode;
         user.mobileVerified = true;
@@ -1093,15 +1065,6 @@ async function startServer() {
 
     if (db.users.some((u) => u.email.toLowerCase() === email && u.role === 'customer')) {
       return res.status(409).json({ error: 'An account with this email already exists.' });
-    }
-    if (
-      db.users.some(
-        (u) =>
-          u.role === 'customer' &&
-          normalizeIndianMobile(u.mobile, u.countryCode || '+91').digits === mobileCheck.digits
-      )
-    ) {
-      return res.status(409).json({ error: 'An account with this mobile number already exists.' });
     }
 
     const mobileChallengeKey = `mobile:${mobileCheck.formatted}`;
@@ -1331,15 +1294,6 @@ async function startServer() {
     const oldDigits = normalizeIndianMobile(user.mobile, user.countryCode || '+91').digits;
     const mobileChanged = mobileCheck.digits !== oldDigits;
     if (mobileChanged) {
-      const dupMobile = db.users.some(
-        (u) =>
-          u.id !== user.id &&
-          u.role === 'customer' &&
-          normalizeIndianMobile(u.mobile, u.countryCode || '+91').digits === mobileCheck.digits
-      );
-      if (dupMobile) {
-        return res.status(409).json({ error: 'Another account already uses this mobile number.' });
-      }
       if (user.mobileVerified) {
         const otpRec = otpChallenges.get(`mobile:${mobileCheck.formatted}`);
         if (!otpRec?.verified || otpRec.expiresAt < Date.now()) {

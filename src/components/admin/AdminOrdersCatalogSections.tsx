@@ -21,14 +21,14 @@ import type {
   ProductVariant,
   ReturnRequestRecord,
   Role,
-} from '../../types';
-import { apiFetch, formatINR } from '../../lib/api';
+} from '@/types';
+import { apiFetch, formatINR } from '@/services/api';
 import {
   getCategoryGallerySlotLabels,
   getProductGalleryCompleteness,
   getSpecFieldsForCategory,
   resolveProductColorImages,
-} from '../../lib/productImages';
+} from '@/data/productImages';
 import { downloadCsv, printAdminOrderInvoice, statusBadgeClass } from './adminUtils';
 
 const ALL_STATUSES: OrderStatus[] = [

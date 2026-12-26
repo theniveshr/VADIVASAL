@@ -898,7 +898,7 @@ function buildSeedState(): DatabaseState {
       targetProductIds: ['prod-18', 'prod-2', 'prod-4'],
       requiresInstagramFollow: false,
       requiresInstagramTagCount: 0,
-      terms: 'Available on campaign-tagged shirt SKUs during active dates configured in Admin.',
+      terms: 'Available on campaign-tagged shirt SKUs during active opening sale dates.',
       startDate: daysAgoIso(2),
       endDate: daysAheadIso(30),
       usageLimit: 300,
@@ -1249,7 +1249,7 @@ function buildSeedState(): DatabaseState {
       orderProcessingTime: 'Orders placed before 4:00 PM IST are packed and dispatched the same business day.',
       expressAvailable: false,
       expressCharge: 149,
-      estimatedDeliveryExpress: 'Not currently active — configure in Admin Console when available',
+      estimatedDeliveryExpress: 'Standard & local pickup delivery active for serviceable PIN codes',
       restrictions:
         'Deliveries currently cover listed serviceable PIN codes. Bulk wholesale orders and promotional ₹1/₹49 items require staff verification before dispatch.',
       addressChangePolicy:
@@ -1275,7 +1275,7 @@ function buildSeedState(): DatabaseState {
       damagedItemsNote:
         'If you received a damaged, defective, or wrong item, please attach clear product photos in the return form within 48 hours of delivery for priority replacement.',
       returnShippingChargeNote:
-        'Returns for damaged/incorrect items carry zero return fee. Standard size/preference pickups follow the store return policy configured in Admin.',
+        'Returns for damaged/incorrect items carry zero return fee. Standard size/preference pickups follow our store return policy.',
     },
     aboutDetails: {
       intro:

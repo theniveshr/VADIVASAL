@@ -25,7 +25,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { formatINR } from '../../lib/api';
+import { formatINR } from '@/services/api';
 import { statusBadgeClass, type AdminTab, type OverviewData, type OverviewRange } from './adminUtils';
 
 interface Props {

@@ -1,27 +1,31 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Heart } from 'lucide-react';
-import type { CartItem, Category, Coupon, Product, Review, SafeUser, StoreSettings } from './types';
-import { apiFetch, formatINR, setAdminToken, setCustomerToken } from './lib/api';
-import { copy, getSavedLang, saveLang, type Lang } from './lib/i18n';
-import SafeImage from './components/SafeImage';
-import MainNavbar from './components/MainNavbar';
-import FullScreenMenu from './components/FullScreenMenu';
-import SearchOverlay from './components/SearchOverlay';
-import CinematicHero from './components/CinematicHero';
-import CategorySlideshow from './components/CategorySlideshow';
-import GrandOpeningOffersSection from './components/GrandOpeningOffersSection';
-import JustArrivedSection from './components/JustArrivedSection';
-import ProductCard from './components/ProductCard';
-import QuickViewModal from './components/QuickViewModal';
-import CatalogSection from './components/CatalogSection';
-import ProductDetailView from './components/ProductDetailView';
-import ShoppingBagPage from './components/ShoppingBagPage';
-import CheckoutFlow from './components/CheckoutFlow';
-import AuthHeader from './components/AuthHeader';
-import LoginPage from './components/LoginPage';
-import RegisterPage from './components/RegisterPage';
-import AccountView, { type AccountTabId } from './components/AccountView';
+import type { CartItem, Category, Coupon, Product, Review, SafeUser, StoreSettings } from '@/types';
+import { apiFetch, setAdminToken, setCustomerToken } from '@/services/api';
+import { copy, getSavedLang, saveLang, type Lang } from '@/data/i18n';
+import {
+  FALLBACK_CATEGORIES,
+  FALLBACK_COUPONS,
+  FALLBACK_PRODUCTS,
+  FALLBACK_REVIEWS,
+} from '@/data/fallbackCatalog';
+import { StoreUIProvider } from '@/context/StoreUIContext';
+import { getPathFromView, getViewFromPath, type AppView } from '@/routes/AppRoutes';
+import MainNavbar from '@/components/layout/MainNavbar';
+import AuthHeader from '@/components/layout/AuthHeader';
+import FullScreenMenu from '@/components/layout/FullScreenMenu';
+import SearchOverlay from '@/components/layout/SearchOverlay';
+import Footer from '@/components/layout/Footer';
+import QuickViewModal from '@/components/product/QuickViewModal';
+import CatalogSection from '@/components/product/CatalogSection';
+import ProductDetailView from '@/components/product/ProductDetailView';
+import ShoppingBagPage from '@/components/cart/ShoppingBagPage';
+import CheckoutFlow from '@/components/cart/CheckoutFlow';
+import LoginPage from '@/components/account/LoginPage';
+import RegisterPage from '@/components/account/RegisterPage';
+import AccountView, { type AccountTabId } from '@/components/account/AccountView';
+import HomePage from '@/pages/HomePage';
+import WishlistPage from '@/pages/WishlistPage';
 import {
   AboutStoryPage,
   ContactPage,
@@ -33,49 +37,17 @@ import {
   ShippingPage,
   TrackOrderPage,
   type FooterNavigationHandlers,
-  type FooterRouteName,
-} from './components/FooterInfoPages';
+} from '@/pages/FooterInfoPages';
 
-const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
+const AdminDashboard = lazy(() => import('@/components/admin/AdminDashboard'));
 
-type View =
-  | { name: 'home' }
-  | { name: 'catalog'; category: string; offerOnly?: boolean; newArrival?: boolean; query?: string }
-  | { name: 'product'; productId: string; scrollToReviews?: boolean }
-  | { name: 'bag' }
-  | { name: 'checkout' }
-  | { name: 'account' }
-  | { name: 'wishlist' }
-  | { name: 'login' }
-  | { name: 'register' }
-  | { name: 'admin' }
-  | { name: FooterRouteName };
+type View = AppView;
 
-function stripEditableAdminNote(val: string): string {
-  return val.replace(/\s*\(?\s*Editable in Admin(?:\s+Settings)?\s*\)?\s*(?:—|-)?\s*/gi, '').trim();
-}
-
-function getViewFromPath(pathname: string): View {
-  const clean = pathname.replace(/\/+$/, '') || '/';
-  if (clean === '/') return { name: 'home' };
-  if (clean.startsWith('/admin')) return { name: 'admin' };
-  if (clean.startsWith('/login')) return { name: 'login' };
-  if (clean.startsWith('/register')) return { name: 'register' };
-  if (clean.startsWith('/shopping-bag') || clean.startsWith('/bag')) return { name: 'bag' };
-  if (clean === '/contact') return { name: 'contact' };
-  if (clean === '/shipping') return { name: 'shipping' };
-  if (clean === '/returns') return { name: 'returns' };
-  if (clean === '/track-order') return { name: 'track-order' };
-  if (clean === '/faqs') return { name: 'faqs' };
-  if (clean === '/about') return { name: 'about' };
-  if (clean === '/instagram') return { name: 'instagram' };
-  if (clean === '/privacy-policy') return { name: 'privacy-policy' };
-  if (clean === '/terms-and-conditions') return { name: 'terms-and-conditions' };
-  if (clean === '/refund-policy') return { name: 'refund-policy' };
-  if (clean === '/men') return { name: 'catalog', category: 'men' };
-  if (clean === '/kids') return { name: 'catalog', category: 'kids' };
-  if (clean === '/footwear') return { name: 'catalog', category: 'footwear' };
-  return { name: 'not-found' };
+function stripInternalAdminCopy(val: string): string {
+  return val
+    .replace(/\s*\(?\s*Editable in Admin(?:\s+Settings)?\s*\)?\s*(?:—|-)?\s*/gi, '')
+    .replace(/\s*(?:—|-)?\s*configure(?:d)? in Admin(?:\s+Console)?(?:\s+when available)?/gi, '')
+    .trim();
 }
 
 interface Toast {
@@ -121,8 +93,6 @@ const DEFAULT_SETTINGS: StoreSettings = {
   demoModeBanner: 'Demo Store · Online Payment Mode Only',
 };
 
-const HERO_IMG = '/src/assets/images/hero_menswear_editorial_1798215826790.jpg';
-const DENIM_IMG = '/src/assets/images/product_denim_trousers_1798215830405.jpg';
 const FOOTWEAR_CAMPAIGN_IMG = '/src/assets/images/category_footwear_1798215826264.jpg';
 
 export default function App() {
@@ -181,23 +151,7 @@ export default function App() {
     if (next.name !== 'login' && next.name !== 'register') {
       setAuthPromptMessage(undefined);
     }
-    const pathMap: Partial<Record<View['name'], string>> = {
-      admin: '/admin',
-      login: '/login',
-      register: '/register',
-      bag: '/shopping-bag',
-      contact: '/contact',
-      shipping: '/shipping',
-      returns: '/returns',
-      'track-order': '/track-order',
-      faqs: '/faqs',
-      about: '/about',
-      instagram: '/instagram',
-      'privacy-policy': '/privacy-policy',
-      'terms-and-conditions': '/terms-and-conditions',
-      'refund-policy': '/refund-policy',
-    };
-    const targetPath = pathMap[next.name] || '/';
+    const targetPath = getPathFromView(next);
     const keepAdminSubpath = next.name === 'admin' && window.location.pathname.startsWith('/admin/');
     if (!keepAdminSubpath && window.location.pathname !== targetPath && next.name !== 'not-found') {
       window.history.pushState({}, '', targetPath);
@@ -255,28 +209,70 @@ export default function App() {
       razorpayMode: 'live_test_api' | 'demo_test_simulation';
     }>('/api/store/public')
       .then((res) => {
-        setSettings({
-          ...res.settings,
-          address: stripEditableAdminNote(res.settings.address),
-          openingHours: stripEditableAdminNote(res.settings.openingHours),
-        });
-        setCategories(res.categories);
-        setCoupons(res.coupons);
-        setReviews(res.reviews);
-        setRazorpayMode(res.razorpayMode);
+        if (res?.settings && typeof res.settings === 'object') {
+          setSettings((prev) => ({
+            ...prev,
+            ...res.settings,
+            address: stripInternalAdminCopy(res.settings.address || prev.address),
+            openingHours: stripInternalAdminCopy(res.settings.openingHours || prev.openingHours),
+            phones: Array.isArray(res.settings.phones) ? res.settings.phones : prev.phones,
+            shippingConfig: res.settings.shippingConfig
+              ? {
+                  ...res.settings.shippingConfig,
+                  estimatedDeliveryExpress:
+                    stripInternalAdminCopy(res.settings.shippingConfig.estimatedDeliveryExpress || '') ||
+                    'Standard & local pickup delivery active for serviceable PIN codes',
+                }
+              : undefined,
+            returnsConfig: res.settings.returnsConfig
+              ? {
+                  ...res.settings.returnsConfig,
+                  returnShippingChargeNote: stripInternalAdminCopy(
+                    res.settings.returnsConfig.returnShippingChargeNote || ''
+                  ),
+                }
+              : undefined,
+          }));
+        }
+        setCategories(Array.isArray(res?.categories) ? res.categories : []);
+        setCoupons(
+          Array.isArray(res?.coupons)
+            ? res.coupons.map((cpn) => ({
+                ...cpn,
+                terms: stripInternalAdminCopy(cpn.terms || ''),
+                description: stripInternalAdminCopy(cpn.description || ''),
+              }))
+            : []
+        );
+        setReviews(Array.isArray(res?.reviews) ? res.reviews : []);
+        if (res?.razorpayMode) setRazorpayMode(res.razorpayMode);
       })
-      .catch(() => { });
+      .catch(() => {
+        setCategories((prev) => (prev.length > 0 ? prev : FALLBACK_CATEGORIES));
+        setCoupons((prev) =>
+          prev.length > 0
+            ? prev
+            : FALLBACK_COUPONS.map((cpn) => ({
+                ...cpn,
+                terms: stripInternalAdminCopy(cpn.terms || ''),
+                description: stripInternalAdminCopy(cpn.description || ''),
+              }))
+        );
+        setReviews((prev) => (prev.length > 0 ? prev : FALLBACK_REVIEWS));
+      });
 
     apiFetch<{ products: Product[] }>('/api/products')
-      .then((res) => setProducts(res.products))
-      .catch(() => { })
+      .then((res) => setProducts(Array.isArray(res?.products) ? res.products : []))
+      .catch(() => {
+        setProducts((prev) => (prev.length > 0 ? prev : FALLBACK_PRODUCTS));
+      })
       .finally(() => setProductsLoading(false));
   };
 
   const refreshCustomerCart = async () => {
     try {
       const res = await apiFetch<{ items: CartItem[] }>('/api/cart');
-      setCartItems(res.items);
+      setCartItems(Array.isArray(res?.items) ? res.items : []);
     } catch {
       // ignore
     }
@@ -286,11 +282,11 @@ export default function App() {
     loadPublicData();
     apiFetch<{ user: SafeUser | null; isAdmin?: boolean }>('/api/auth/me')
       .then(async (res) => {
-        if (res.user) {
+        if (res?.user) {
           setUser(res.user);
           await refreshCustomerCart();
           apiFetch<{ ids: string[] }>('/api/wishlist')
-            .then((w) => setWishlistedIds(w.ids))
+            .then((w) => setWishlistedIds(Array.isArray(w?.ids) ? w.ids : []))
             .catch(() => { });
         }
       })
@@ -299,7 +295,7 @@ export default function App() {
 
     apiFetch<{ admin: SafeUser | null }>('/api/auth/admin-status', { scope: 'admin' })
       .then((res) => {
-        if (res.admin) setAdminSessionUser(res.admin);
+        if (res?.admin) setAdminSessionUser(res.admin);
       })
       .catch(() => { });
 
@@ -311,10 +307,17 @@ export default function App() {
   }, []);
 
   const cartSubtotal = useMemo(
-    () => cartItems.reduce((sum, item) => sum + (item.product?.sellingPrice || 0) * item.quantity, 0),
+    () =>
+      (Array.isArray(cartItems) ? cartItems : []).reduce(
+        (sum, item) => sum + (item.product?.sellingPrice || 0) * item.quantity,
+        0
+      ),
     [cartItems]
   );
-  const cartCount = useMemo(() => cartItems.reduce((sum, item) => sum + item.quantity, 0), [cartItems]);
+  const cartCount = useMemo(
+    () => (Array.isArray(cartItems) ? cartItems : []).reduce((sum, item) => sum + item.quantity, 0),
+    [cartItems]
+  );
 
   const goToAuth = (mode: 'login' | 'register', promptMessage?: string) => {
     if (view.name !== 'login' && view.name !== 'register') {
@@ -359,7 +362,7 @@ export default function App() {
             quantity: action.quantity,
           }),
         });
-        setCartItems(res.items);
+        setCartItems(Array.isArray(res?.items) ? res.items : []);
         pushToast(`Welcome, ${loggedUser.name}! Added ${action.product.name} to your bag.`, 'success');
         if (action.openCheckout) {
           navigate({ name: 'checkout' });
@@ -377,7 +380,7 @@ export default function App() {
       navigate(returnTarget);
     }
     apiFetch<{ ids: string[] }>('/api/wishlist')
-      .then((w) => setWishlistedIds(w.ids))
+      .then((w) => setWishlistedIds(Array.isArray(w?.ids) ? w.ids : []))
       .catch(() => { });
   };
 
@@ -420,7 +423,7 @@ export default function App() {
         method: 'POST',
         body: JSON.stringify({ productId: product.id, variantId, quantity }),
       });
-      setCartItems(res.items);
+      setCartItems(Array.isArray(res?.items) ? res.items : []);
     } catch (err) {
       pushToast(err instanceof Error ? err.message : 'Unable to add item.', 'error');
       return;
@@ -446,7 +449,7 @@ export default function App() {
         method: 'PATCH',
         body: JSON.stringify({ quantity: qty }),
       });
-      setCartItems(res.items);
+      setCartItems(Array.isArray(res?.items) ? res.items : []);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to update quantity.';
       pushToast(msg, 'error');
@@ -458,7 +461,7 @@ export default function App() {
     if (!user) return;
     try {
       const res = await apiFetch<{ items: CartItem[] }>(`/api/cart/items/${key}`, { method: 'DELETE' });
-      setCartItems(res.items);
+      setCartItems(Array.isArray(res?.items) ? res.items : []);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to remove item.';
       pushToast(msg, 'error');
@@ -479,7 +482,7 @@ export default function App() {
         method: 'POST',
         body: JSON.stringify({ productId }),
       });
-      setWishlistedIds(res.ids);
+      setWishlistedIds(Array.isArray(res?.ids) ? res.ids : []);
     } catch {
       pushToast('Unable to update wishlist.', 'error');
     }
@@ -528,10 +531,11 @@ export default function App() {
     }, 2000);
   };
 
-  const wishlistedProducts = useMemo(
-    () => products.filter((p) => wishlistedIds.includes(p.id)),
-    [products, wishlistedIds]
-  );
+  const wishlistedProducts = useMemo(() => {
+    const safeProducts = Array.isArray(products) ? products : [];
+    const safeIds = Array.isArray(wishlistedIds) ? wishlistedIds : [];
+    return safeProducts.filter((p) => safeIds.includes(p.id));
+  }, [products, wishlistedIds]);
 
   // Separate Admin Console
   if (view.name === 'admin') {
@@ -570,6 +574,7 @@ export default function App() {
   const isAuthPage = view.name === 'login' || view.name === 'register';
 
   return (
+    <StoreUIProvider value={{ lang, setLang: handleLanguageChange, t, settings, notify: pushToast }}>
     <div className="flex min-h-screen flex-col bg-white text-[#171717]">
       {isAuthPage ? (
         <AuthHeader
@@ -650,106 +655,29 @@ export default function App() {
       {/* MAIN CONTENT */}
       <main className="flex-1">
         {view.name === 'home' && (
-          <>
-            {/* 5. CINEMATIC FULL-SCREEN VIDEO HERO + OPENING SALE */}
-            <CinematicHero
-              lang={lang}
-              onShopOpeningOffers={scrollToReopeningOffers}
-            />
-
-            {/* 6. INTERACTIVE CATEGORY CAMPAIGN SLIDESHOW (01 MEN → 02 KIDS → 03 SHOE MART) */}
-            <CategorySlideshow
-              lang={lang}
-              onSelectCategory={(cat) => navigate({ name: 'catalog', category: cat })}
-            />
-
-            {/* 7. NEW ARRIVALS — JUST ARRIVED */}
-            <JustArrivedSection
-              lang={lang}
-              products={products}
-              loading={productsLoading}
-              wishlistedIds={wishlistedIds}
-              onViewAll={() => navigate({ name: 'catalog', category: 'all', newArrival: true })}
-              onSelectProduct={(prod) => navigate({ name: 'product', productId: prod.id })}
-              onQuickView={(prod) => setQuickViewProduct(prod)}
-              onOpenReviews={(prod) => navigate({ name: 'product', productId: prod.id, scrollToReviews: true }, true)}
-              onToggleWishlist={handleToggleWishlist}
-              onQuickAdd={handleQuickAdd}
-            />
-
-            {/* 8. CAMPAIGN / GRAND OPENING OFFERS (INSTA1 · INSTA49 · OPEN99 · VDV10) */}
-            <GrandOpeningOffersSection
-              lang={lang}
-              coupons={coupons}
-              copiedCoupon={copiedCoupon}
-              onCopyCoupon={handleCopyCoupon}
-              onExploreOffers={() => navigate({ name: 'catalog', category: 'all', offerOnly: true })}
-            />
-
-            {/* 9. BRAND STORY — RICH DARK EDITORIAL CONTRAST */}
-            <section className="bg-[#111111] py-20 text-white md:py-24">
-              <div className="mx-auto grid max-w-[1440px] items-center gap-12 px-5 md:px-10 lg:grid-cols-12">
-                <div className="lg:col-span-5">
-                  <p className="text-xs uppercase tracking-[0.22em] text-[#E6D5B8]">THE STORY</p>
-                  <h2 className="type-section mt-3 font-display text-white">{t.storyTitle}</h2>
-                  <p className="mt-5 text-base leading-relaxed text-white/80 md:text-lg">{t.storyBody}</p>
-                  <div className="mt-8 grid grid-cols-2 gap-6 border-t border-white/15 pt-6 text-sm">
-                    <div>
-                      <div className="text-xs uppercase tracking-[0.14em] text-[#E6D5B8]">STORE LOCATION</div>
-                      <div className="mt-1.5 text-white/85">
-                        {settings.town} · {settings.openingHours}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs uppercase tracking-[0.14em] text-[#E6D5B8]">DIRECT SUPPORT</div>
-                      <div className="mt-1.5 font-mono text-white/85">{settings.phones.join(' · ')}</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 lg:col-span-7">
-                  <div className="overflow-hidden bg-[#1D1D1D]">
-                    <SafeImage
-                      src={DENIM_IMG}
-                      alt="VADIVASAL tailored trousers and everyday essentials"
-                      className="aspect-[3/4] w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
-                    />
-                  </div>
-                  <div className="overflow-hidden bg-[#1D1D1D] pt-10">
-                    <SafeImage
-                      src={HERO_IMG}
-                      alt="VADIVASAL minimalist menswear lookbook"
-                      className="aspect-[3/4] w-full object-cover transition-transform duration-700 hover:scale-[1.03]"
-                    />
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* MINIMALIST NEWSLETTER STRIP */}
-            <section className="border-t border-[#E5E0D8] bg-[#F7F5F0] py-16">
-              <div className="mx-auto flex max-w-2xl flex-col items-center px-6 text-center">
-                <h2 className="font-display text-3xl font-bold text-[#264B82] md:text-4xl">{t.newsletterTitle}</h2>
-                <p className="mt-2.5 text-sm font-light tracking-wide text-[#888888] md:text-base">{t.newsletterSub}</p>
-                <form onSubmit={handleNewsletter} className="mt-8 flex w-full max-w-md border-b border-[#264B82] pb-2">
-                  <input
-                    type="email"
-                    required
-                    value={newsletterEmail}
-                    onChange={(e) => setNewsletterEmail(e.target.value)}
-                    placeholder="ENTER YOUR EMAIL"
-                    className="flex-1 bg-transparent text-sm tracking-wide text-[#1E293B] outline-none placeholder:text-[#888888]"
-                  />
-                  <button
-                    type="submit"
-                    className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82] transition-colors hover:text-[#1E293B]"
-                  >
-                    SUBSCRIBE
-                  </button>
-                </form>
-              </div>
-            </section>
-          </>
+          <HomePage
+            lang={lang}
+            settings={settings}
+            products={products}
+            productsLoading={productsLoading}
+            coupons={coupons}
+            copiedCoupon={copiedCoupon}
+            wishlistedIds={wishlistedIds}
+            newsletterEmail={newsletterEmail}
+            onChangeNewsletterEmail={setNewsletterEmail}
+            onSubmitNewsletter={handleNewsletter}
+            onScrollToOffers={scrollToReopeningOffers}
+            onSelectCategory={(cat) => navigate({ name: 'catalog', category: cat })}
+            onViewNewArrivals={() => navigate({ name: 'catalog', category: 'all', newArrival: true })}
+            onExploreOffers={() => navigate({ name: 'catalog', category: 'all', offerOnly: true })}
+            onCopyCoupon={handleCopyCoupon}
+            onSelectProduct={(prod, scroll) =>
+              navigate({ name: 'product', productId: prod.id, scrollToReviews: Boolean(scroll) }, Boolean(scroll))
+            }
+            onQuickView={(prod) => setQuickViewProduct(prod)}
+            onToggleWishlist={handleToggleWishlist}
+            onQuickAdd={handleQuickAdd}
+          />
         )}
 
         {view.name === 'catalog' && (
@@ -903,39 +831,17 @@ export default function App() {
         )}
 
         {view.name === 'wishlist' && (
-          <section className="mx-auto max-w-[1600px] px-4 py-12 sm:px-6 md:px-10 md:py-16">
-            <h1 className="type-section font-display font-bold text-[#264B82]">SAVED WISHLIST</h1>
-            {wishlistedProducts.length === 0 ? (
-              <div className="mt-8 border border-[#EAEAEA] bg-[#F7F7F5] py-20 text-center">
-                <Heart className="mx-auto h-8 w-8 stroke-[1.25] text-[#888888]" />
-                <p className="mt-4 font-display text-2xl font-bold text-[#264B82]">NO SAVED ITEMS YET</p>
-                <p className="mt-1.5 text-xs text-[#888888]">Tap the heart icon on any piece to save it for later.</p>
-                <button
-                  type="button"
-                  onClick={() => navigate({ name: 'catalog', category: 'all' })}
-                  className="mt-6 min-h-[44px] bg-[#111111] px-7 py-3 text-[11px] uppercase tracking-[0.18em] text-white hover:bg-[#333333]"
-                >
-                  EXPLORE COLLECTION
-                </button>
-              </div>
-            ) : (
-              <div className="mt-10 grid grid-cols-2 gap-x-3.5 gap-y-10 sm:gap-x-5 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                {wishlistedProducts.map((p) => (
-                  <ProductCard
-                    key={p.id}
-                    product={p}
-                    lang={lang}
-                    wishlisted
-                    onSelect={(prod) => navigate({ name: 'product', productId: prod.id })}
-                    onQuickView={(prod) => setQuickViewProduct(prod)}
-                    onOpenReviews={(prod) => navigate({ name: 'product', productId: prod.id, scrollToReviews: true }, true)}
-                    onToggleWishlist={handleToggleWishlist}
-                    onQuickAdd={handleQuickAdd}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
+          <WishlistPage
+            lang={lang}
+            products={wishlistedProducts}
+            onExploreAll={() => navigate({ name: 'catalog', category: 'all' })}
+            onSelectProduct={(prod, scroll) =>
+              navigate({ name: 'product', productId: prod.id, scrollToReviews: Boolean(scroll) }, Boolean(scroll))
+            }
+            onQuickView={(prod) => setQuickViewProduct(prod)}
+            onToggleWishlist={handleToggleWishlist}
+            onQuickAdd={handleQuickAdd}
+          />
         )}
 
         {view.name === 'contact' && <ContactPage settings={settings} user={user} {...footerNavHandlers} />}
@@ -953,237 +859,12 @@ export default function App() {
         {view.name === 'not-found' && <NotFoundPage {...footerNavHandlers} />}
       </main>
 
-      {/* 10. ZARA-INSPIRED MINIMALIST FOOTER */}
-      <footer className="border-t border-[#E5E0D8] bg-white text-[#1E293B]">
-        <div className="mx-auto max-w-[1440px] px-5 py-16 md:px-10">
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
-            <div>
-              <div className="font-display text-3xl font-bold tracking-[0.12em] text-[#264B82]">{settings.storeName}</div>
-              <p className="mt-2 text-sm text-[#888888]">{settings.tagline}</p>
-              <p className="mt-4 text-sm text-[#888888]">
-                {settings.town} · {settings.openingHours}
-              </p>
-              <p className="mt-1.5 font-mono text-sm font-semibold text-[#264B82]">{settings.phones.join(' · ')}</p>
-            </div>
-
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82]">{t.footerShop}</h3>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#1E293B]">
-                <li>
-                  <button type="button" onClick={() => navigate({ name: 'catalog', category: 'men' })} className="hover:text-[#264B82]">
-                    {t.navMen}
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => navigate({ name: 'catalog', category: 'kids' })} className="hover:text-[#264B82]">
-                    {t.navKids}
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => navigate({ name: 'catalog', category: 'footwear' })} className="hover:text-[#264B82]">
-                    {t.navFootwear}
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => navigate({ name: 'catalog', category: 'all', newArrival: true })} className="hover:text-[#264B82]">
-                    {t.navNewArrivals}
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={scrollToReopeningOffers} className="font-semibold text-[#264B82] hover:text-[#1E293B]">
-                    {t.navOffers}
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82]">{t.footerService}</h3>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#888888]">
-                {(settings.footerLinksEnabled?.contact ?? true) && (
-                  <li>
-                    <a
-                      href="/contact"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate({ name: 'contact' });
-                      }}
-                      className="hover:text-[#264B82]"
-                    >
-                      Contact Us
-                    </a>
-                  </li>
-                )}
-                {(settings.footerLinksEnabled?.shipping ?? true) && (
-                  <li>
-                    <a
-                      href="/shipping"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate({ name: 'shipping' });
-                      }}
-                      className="hover:text-[#264B82]"
-                    >
-                      Shipping Information
-                    </a>
-                  </li>
-                )}
-                {(settings.footerLinksEnabled?.returns ?? true) && (
-                  <li>
-                    <a
-                      href="/returns"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate({ name: 'returns' });
-                      }}
-                      className="hover:text-[#264B82]"
-                    >
-                      Returns
-                    </a>
-                  </li>
-                )}
-                {(settings.footerLinksEnabled?.['track-order'] ?? true) && (
-                  <li>
-                    <a
-                      href="/track-order"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate({ name: 'track-order' });
-                      }}
-                      className="hover:text-[#264B82]"
-                    >
-                      Order Tracking
-                    </a>
-                  </li>
-                )}
-                {(settings.footerLinksEnabled?.faqs ?? true) && (
-                  <li>
-                    <a
-                      href="/faqs"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate({ name: 'faqs' });
-                      }}
-                      className="hover:text-[#264B82]"
-                    >
-                      FAQs
-                    </a>
-                  </li>
-                )}
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82]">ABOUT</h3>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#888888]">
-                {(settings.footerLinksEnabled?.about ?? true) && (
-                  <li>
-                    <a
-                      href="/about"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate({ name: 'about' });
-                      }}
-                      className="hover:text-[#264B82]"
-                    >
-                      Our Story
-                    </a>
-                  </li>
-                )}
-                {(settings.footerLinksEnabled?.instagram ?? true) && (settings.socialLinks?.instagramEnabled ?? true) && (
-                  <li>
-                    {(settings.socialLinks?.instagramUrl || settings.instagramUrl || '').trim().startsWith('http') ? (
-                      <a
-                        href={(settings.socialLinks?.instagramUrl || settings.instagramUrl).trim()}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:text-[#264B82]"
-                      >
-                        Instagram · @{settings.socialLinks?.instagramHandle || settings.instagramHandle}
-                      </a>
-                    ) : (
-                      <a
-                        href="/instagram"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          navigate({ name: 'instagram' });
-                        }}
-                        className="hover:text-[#264B82]"
-                      >
-                        Instagram · @{settings.socialLinks?.instagramHandle || settings.instagramHandle}
-                      </a>
-                    )}
-                  </li>
-                )}
-                {/* <li>
-                  <button
-                    type="button"
-                    onClick={() => handleLanguageChange(lang === 'en' ? 'ta' : 'en')}
-                    className="underline underline-offset-4 hover:text-[#264B82]"
-                  >
-                    {lang === 'en' ? 'Switch to தமிழ்' : 'Switch to English'}
-                  </button>
-                </li> */}
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#264B82]">POLICIES</h3>
-              <ul className="mt-4 space-y-2.5 text-sm text-[#888888]">
-                {(settings.footerLinksEnabled?.['privacy-policy'] ?? true) && (
-                  <li>
-                    <a
-                      href="/privacy-policy"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate({ name: 'privacy-policy' });
-                      }}
-                      className="hover:text-[#264B82]"
-                    >
-                      Privacy Policy
-                    </a>
-                  </li>
-                )}
-                {(settings.footerLinksEnabled?.['terms-and-conditions'] ?? true) && (
-                  <li>
-                    <a
-                      href="/terms-and-conditions"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate({ name: 'terms-and-conditions' });
-                      }}
-                      className="hover:text-[#264B82]"
-                    >
-                      Terms &amp; Conditions
-                    </a>
-                  </li>
-                )}
-                {(settings.footerLinksEnabled?.['refund-policy'] ?? true) && (
-                  <li>
-                    <a
-                      href="/refund-policy"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigate({ name: 'refund-policy' });
-                      }}
-                      className="hover:text-[#264B82]"
-                    >
-                      Refund Policy
-                    </a>
-                  </li>
-                )}
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-[#E5E0D8] pt-6 text-xs uppercase tracking-[0.14em] text-[#888888]">
-            <span>
-              © {new Date().getFullYear()} {settings.storeName}. ALL RIGHTS RESERVED.
-            </span>
-            {/* <span>RAZORPAY TEST MODE · UPI · CARDS · CASH ON DELIVERY · INR</span> */}
-          </div>
-        </div>
-      </footer>
+      <Footer
+        lang={lang}
+        settings={settings}
+        onNavigate={(nextView) => navigate(nextView)}
+        onScrollToOffers={scrollToReopeningOffers}
+      />
 
       {/* Quick View Modal */}
       <QuickViewModal
@@ -1217,14 +898,14 @@ export default function App() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 6 }}
-              className="relative z-10 w-full max-w-md border border-[#EAEAEA] bg-white p-7"
+              className="relative z-10 w-full max-w-md rounded-2xl border border-[#EAEAEA] bg-white p-7 shadow-xl"
             >
               <h3 className="font-display text-3xl text-[#111111]">{policyModal.title}</h3>
               <p className="mt-3 text-sm leading-relaxed text-[#666666]">{policyModal.body}</p>
               <button
                 type="button"
                 onClick={() => setPolicyModal(null)}
-                className="mt-6 bg-[#111111] px-6 py-2.5 text-[11px] uppercase tracking-[0.18em] text-white hover:bg-[#333333]"
+                className="mt-6 rounded-lg bg-[#111111] px-6 py-2.5 text-[11px] uppercase tracking-[0.18em] text-white hover:bg-[#333333]"
               >
                 CLOSE
               </button>
@@ -1242,7 +923,7 @@ export default function App() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 6 }}
-              className={`border px-4 py-3 text-xs tracking-wide text-white ${item.type === 'error'
+              className={`rounded-xl border px-4 py-3 text-xs tracking-wide text-white shadow-lg ${item.type === 'error'
                   ? 'border-red-800 bg-red-700'
                   : item.type === 'success'
                     ? 'border-[#111111] bg-[#111111]'
@@ -1255,5 +936,6 @@ export default function App() {
         </AnimatePresence>
       </div>
     </div>
+    </StoreUIProvider>
   );
 }

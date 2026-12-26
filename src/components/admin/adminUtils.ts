@@ -1,5 +1,5 @@
-import type { Order, Role } from '../../types';
-import { formatINR } from '../../lib/api';
+import type { Order, Role } from '@/types';
+import { formatINR } from '@/services/api';
 
 export type AdminTab =
   | 'overview'

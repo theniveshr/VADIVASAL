@@ -38,8 +38,8 @@ import type {
   SafeUser,
   StoreSettings,
   SupportTicketRecord,
-} from '../../types';
-import { apiFetch, setAdminToken } from '../../lib/api';
+} from '@/types';
+import { apiFetch, setAdminToken } from '@/services/api';
 import AdminOverviewSection from './AdminOverviewSection';
 import {
   AdminCategoriesSection,
@@ -478,11 +478,24 @@ export default function AdminDashboard({
   const renderSidebar = (isMobile = false) => (
     <div className="flex h-full flex-col bg-white text-[#172B4D]">
       <div className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-4">
-        {(!sidebarCollapsed || isMobile) && (
-          <div className="min-w-0">
-            <div className="text-base font-extrabold tracking-[0.14em] text-[#172B4D]">VADIVASAL</div>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#356AE6]">Commerce Console</div>
+        {(!sidebarCollapsed || isMobile) ? (
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img
+              src="/images/vadivasal-logo-navy.png"
+              alt="VADIVASAL"
+              className="h-8 w-8 shrink-0 object-contain"
+            />
+            <div className="min-w-0">
+              <div className="text-base font-extrabold tracking-[0.14em] text-[#172B4D]">VADIVASAL</div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#356AE6]">Commerce Console</div>
+            </div>
           </div>
+        ) : (
+          <img
+            src="/images/vadivasal-logo-navy.png"
+            alt="VADIVASAL"
+            className="mx-auto h-7 w-7 shrink-0 object-contain"
+          />
         )}
         {!isMobile && (
           <button

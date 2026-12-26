@@ -36,8 +36,8 @@ import type {
   SafeUser,
   StoreSettings,
   SupportTicketRecord,
-} from '../../types';
-import { apiFetch, formatINR } from '../../lib/api';
+} from '@/types';
+import { apiFetch, formatINR } from '@/services/api';
 import {
   downloadCsv,
   ROLE_META,
